@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi Chain File Changes</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 700px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 16px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.2; }
+  .stat span { font-size: 13px; color: var(--text-muted); }
+  h2 { font-size: 22px; margin: 52px 0 16px; }
+  h3 { font-size: 18px; margin: 0; }
+  h4 { font-size: 15px; margin: 22px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card ul, .card ol { margin: 8px 0 0; padding-left: 20px; }
+  .card li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .findings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .finding { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .finding h3 { font-size: 16px; margin-bottom: 6px; }
+  .finding p { font-size: 15px; margin: 0; color: var(--text-muted); }
+  .tablecard { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  td.grp { font-weight: 600; color: var(--accent); background: var(--surface-soft); font-size: 13px; }
+  .callout { border-left: 4px solid var(--wait); background: var(--wait-soft); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .callout p { margin: 0; }
+  .callout.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .issue { display: grid; grid-template-columns: 28px 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--bad); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .issue .n { font-weight: 700; color: var(--bad); }
+  .issue p { margin: 0; font-size: 15px; }
+  .issue .where { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .ticket { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; }
+  .ticket-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .num { min-width: 44px; height: 34px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .tag.now { background: var(--ok-soft); color: var(--ok); }
+  .tag.wait { background: var(--wait-soft); color: var(--wait); }
+  .tag.size { background: var(--surface-soft); color: var(--text-muted); }
+  .tag.new { background: var(--warn-soft); color: var(--warn); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+  .rows { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; font-size: 15px; margin: 0; }
+  .rows dt { color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+  .rows dd { margin: 0; }
+  .rows dd p { margin: 0 0 8px; }
+  pre.snip { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; line-height: 1.5; background: var(--surface-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; overflow-x: auto; white-space: pre; }
+  ol.qs { counter-reset: q; list-style: none; padding: 0; margin: 0; }
+  ol.qs li { counter-increment: q; position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px 14px 56px; margin-bottom: 10px; }
+  ol.qs li::before { content: counter(q); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  ol.qs b { display: block; margin-bottom: 2px; }
+  ol.qs span { color: var(--text-muted); font-size: 15px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .findings { grid-template-columns: 1fr; }
+    .card, .ticket { padding: 18px; }
+    .rows { grid-template-columns: 1fr; gap: 2px 0; }
+    .rows dt { padding-top: 10px; }
+    ol.qs li { padding-left: 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Multi chain marketplace · file changes</p>
+      <h1>Multi chain: every file touched</h1>
+      <p class="lede">Every code file the multi chain work touched, explained in plain words: what the file is, how it worked before, what it does now, and why it had to change. Branch <code>multichain-frontend</code>, base uat <code>d3bfeed</code>, up to phase 6 (<code>08ba8d6</code>). Rewritten 30 Nov.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <nav class="toc"><a href="#read">How to read this page</a><a href="#map">The folders</a><a href="#setup">Setup and config</a><a href="#chain">Talking to the chain</a><a href="#orders">Writing orders</a><a href="#money">Money and decimals</a><a href="#rows">Rows and chains</a><a href="#listing">Listing flows</a><a href="#buying">Buying and Trails</a><a href="#screens">Screens and pages</a><a href="#types">Types</a><a href="#tests">Tests</a><a href="#removed">Removed</a><a href="#watch">Hotspot counts</a></nav>
+
+  <div class="stats">
+    <div class="stat"><b>6</b><span>commits, phases 1 to 6</span></div>
+    <div class="stat"><b>19</b><span>new code files (6 are tests or fixtures)</span></div>
+    <div class="stat"><b>61</b><span>changed code files (1 of them moved)</span></div>
+    <div class="stat"><b>22</b><span>removed files (20 in git, 2 local only)</span></div>
+  </div>
+
+  <h2 id="read">How to read this page</h2>
+  <div class="card">
+    <p>Every file the multi chain work touched, from the first commit on top of uat (<code>d3bfeed</code>) to now, grouped by the job it does rather than by folder. Each card answers four questions in plain words:</p>
+    <ul>
+      <li><b>What it is</b>: the file's job in the app.</li>
+      <li><b>Before</b>: how it worked on uat before our branch.</li>
+      <li><b>Now</b>: what it does after our changes.</li>
+      <li><b>Why</b>: what would go wrong with several chains if we hadn't changed it.</li>
+    </ul>
+    <p>The tag on each card says which phase changed it. Almost none of these changes are visible today: uat's backend is still Polygon only, so every file falls back to Polygon and behaves as before. The point is that the same code keeps working the day Guru's multi chain backend arrives.</p>
+  </div>
+
+  <h2 id="map">The folders, in one line each</h2>
+  <div class="tablecard"><table>
+    <tr><th>Folder</th><th>Its job (CLAUDE.md §8)</th></tr>
+    <tr><td><code>src/core/redux</code>, <code>src/core/services</code></td><td>The only places that call our backend</td></tr>
+    <tr><td><code>src/hooks</code></td><td>Fetch data and hold state for a screen (React hooks)</td></tr>
+    <tr><td><code>src/helpers</code></td><td>Pure functions: same input, same output, no network, no React</td></tr>
+    <tr><td><code>src/data</code></td><td>Fixed values and sample data</td></tr>
+    <tr><td><code>src/types</code></td><td>The shapes of data (TypeScript types), shared by everything</td></tr>
+    <tr><td><code>src/design-system</code></td><td>What you see: components that only draw</td></tr>
+    <tr><td><code>src/lib</code></td><td>Low level tools: the order builder, the blockchain readers, the backend wrapper</td></tr>
+    <tr><td><code>src/config</code></td><td>App wide setup (the wallet connection)</td></tr>
+    <tr><td><code>pages/</code></td><td>One file per page (URL); wires hooks to components</td></tr>
+  </table></div>
+
+  <h2 id="setup">1. Setup and config: one source of truth</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/data/marketplace/marketplaceConfig.ts</code><span class="tag new">New</span><span class="tag size">Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The local copy of the marketplace setup: which chains exist, which NFT collections can be listed, which coin each chain uses and with how many decimals, the 2.5% fee and who receives it, and the Seaport contract address.</dd>
+      <dt>Before</dt><dd>These facts were typed into one object called <code>DEFAULTS</code> inside <code>lib/marketplace-order-client.ts</code>, Polygon only.</dd>
+      <dt>Now</dt><dd>Holds two copies: <code>MOCK_CONFIG_POLYGON</code> (exactly the old <code>DEFAULTS</code> values, used while the backend's config endpoint doesn't exist) and <code>MOCK_CONFIG_FULL</code> (all 5 chains and 7 collections from Guru's guide, for previewing locally). Also <code>SUPPORTED_PROVIDERS = ['UD']</code>: the collections our frontend can handle today, plus the Polygon UD entries other files use as the fallback.</dd>
+      <dt>Why</dt><dd>With several chains, "which chain, which coin" depends on the name. One place that knows all chains replaces many places that each assumed Polygon.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/core/redux/marketplaceConfig.ts</code><span class="tag new">New</span><span class="tag size">Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The call to the backend's <code>GET /marketplacev2/config</code>, which will return the real setup.</dd>
+      <dt>Now</dt><dd>Asks once and remembers the answer for an hour. A 404 (the endpoint isn't on uat yet) is remembered as "not there", so the app doesn't ask again on every screen (the double request fix).</dd>
+      <dt>Why</dt><dd>Guru's backend decides which chains are switched on; the frontend reads it instead of guessing.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/marketplace/useMarketplaceConfig.ts</code><span class="tag new">New</span><span class="tag size">Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The "reception desk" every flow asks for the setup.</dd>
+      <dt>Now</dt><dd>Gives the backend's config when it exists, otherwise the Polygon copy (also while loading, on errors, or on an unexpected reply). Keeps only the supported collections. Hands out <code>primary</code> (Polygon UD: what every flow uses until phases 9 and 10 use each name's own chain) and the list of contracts the approval step checks.</dd>
+      <dt>Why</dt><dd>One question, one answer, everywhere; and nothing breaks while the endpoint is missing.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/marketplace/config.ts</code><span class="tag new">New</span><span class="tag size">Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Small lookup tools over the config, all pure.</dd>
+      <dt>Now</dt><dd><code>chainFor</code> (find a chain by id), <code>collectionFor</code> (find a collection by chain and contract, ignoring upper or lower case), <code>listingContextFor</code>, <code>isListable</code>, <code>supportedConfig</code> (drop collections we don't support yet), <code>approvalContractsFor</code>, <code>explorerTxUrl</code>, and <code>parseMarketplaceConfig</code> (checks the backend's reply has the right shape before we trust it).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/core/enum/api-endpoint.enum.ts</code><span class="tag size">Changed · Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The list of backend URLs the app calls.</dd>
+      <dt>Now</dt><dd>Adds <code>MARKETPLACE_CONFIG = '/marketplacev2/config'</code>.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/config/appKit.ts</code><span class="tag new">New</span><span class="tag size">Phase 3</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The one setup for the "Connect wallet" window (Reown AppKit: MetaMask, WalletConnect, Phantom and so on).</dd>
+      <dt>Before</dt><dd>Seven screens each set the window up themselves, with their own copy of the settings and of old test networks.</dd>
+      <dt>Now</dt><dd><code>setUpAppKit({ analytics, extra })</code> holds the only setup. Networks: Ethereum, Arbitrum, Polygon, BNB, Base, in the same order as before. Profile's link wallet passes Solana as <code>extra</code>, so Solana code is only loaded there.</dd>
+      <dt>Why</dt><dd>Mohit sir's C2: "fold the createAppKit calls into one". A network change is now one line, not seven files.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/config/wagmi.ts</code><span class="tag size">Changed · Phase 3</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The setup for wagmi, the library that talks to the connected wallet.</dd>
+      <dt>Now</dt><dd>Its network list (<code>EVM_NETWORKS</code>) is the five mainnets; the six test networks (Goerli, Sepolia, Mumbai, Arbitrum Goerli and Sepolia, BNB testnet) are gone. Ethereum stays first, as before. Whether to keep the live testnets is question Q14 for Mohit sir.</dd>
+    </dl>
+  </div>
+
+  <h2 id="chain">2. Talking to the blockchain</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/lib/read-providers.ts</code><span class="tag new">New</span><span class="tag size">Phase 3</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The app's way of reading a blockchain without the wallet (for example "did this seller approve Seaport?", "how much USDT does this wallet hold?").</dd>
+      <dt>Before</dt><dd>One function, <code>getPolygonReadProvider</code>, could read only Polygon.</dd>
+      <dt>Now</dt><dd><code>getReadProvider(chainId)</code> gives a reader for Polygon, Ethereum, Base, Arbitrum or BNB. Each chain has a list of servers tried in order: our own paid server if <code>NEXT_PUBLIC_&lt;CHAIN&gt;_RPC_URL</code> is set, then three free public ones. Each server gets 4 seconds before the next is tried; a real contract error is not retried. Same logic Polygon had, moved here unchanged.</dd>
+      <dt>Why</dt><dd>Mohit sir's C2. A BNB name can't be checked by a Polygon reader.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/lib/marketplace-order-client.ts</code><span class="tag size">Changed · Phases 3</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The wrapper that calls our backend with your login (<code>callBackend</code>), its error type, and the wallet proof (signing the nonce).</dd>
+      <dt>Before</dt><dd>Also held <code>DEFAULTS</code> (the Polygon settings) and the Polygon reader.</dd>
+      <dt>Now</dt><dd>Both removed: settings come from the config, readers from <code>read-providers.ts</code>. <code>callBackend</code> uses the app's normal backend URL directly. This finishes Mohit sir's C1 ("replace DEFAULTS").</dd>
+    </dl>
+  </div>
+
+  <h2 id="orders">3. Writing orders (what the seller signs)</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/lib/seaport-order-builder-v5.ts</code><span class="tag size">Changed · Phase 4</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Builds the Seaport order a seller signs: what is sold (the NFT), what is paid (the coin), to whom (seller and fee), and for how long. Our copy of the backend's own order writer.</dd>
+      <dt>Before</dt><dd>Always wrote "an ERC721 NFT, paid in USDT".</dd>
+      <dt>Now</dt><dd>Takes the coin (<code>currency</code>; the old <code>usdt</code> name still works) and the NFT kind (<code>itemType</code>: 2 for normal NFTs, 3 for wrapped ENS). The chain goes into the signing stamp, decimals are applied before. This mirrors the backend's package version 0.3.0 exactly, and the tests prove our orders and signatures are identical to it.</dd>
+      <dt>Why</dt><dd>Mohit sir's C3. Wrapped ENS is ERC1155; Base and Ethereum pay in USDC.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/core/services/my-domains/listingOrder.service.ts</code><span class="tag new">New (moved)</span><span class="tag size">Phases 1, 2, 4</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Builds, signs and sends one listing to the backend (<code>signAndPostListingOrder</code>).</dd>
+      <dt>Before</dt><dd>Lived inside a design system folder (<code>listing-flow/listingOrder.ts</code>), which breaks the rule that design system files only draw.</dd>
+      <dt>Now</dt><dd>Phase 1 moved it to services (where backend calls belong). Phase 2: it takes a "listing context" (the chain and collection) instead of <code>DEFAULTS</code>, turns the price into units with the chain's own decimals, and sends <code>chainId</code> with every new listing (you saw <code>chainId: 137</code> in the request). Phase 4: passes the coin and NFT kind to the builder.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/my-domains/listingErrors.ts</code><span class="tag new">New (moved)</span><span class="tag size">Phase 1</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Turns a listing failure into a clear reason (login expired, wallet rejected, already listed and so on), plus the "you pressed Cancel" signal.</dd>
+      <dt>Now</dt><dd>Split out of the old <code>listingOrder.ts</code> in phase 1. Gate A found it imports three small error checks from <code>lib/marketplace-order-client.ts</code>, which our rules don't allow for a helper; a small fix is offered.</dd>
+    </dl>
+  </div>
+
+  <h2 id="money">4. Money and decimals</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/token-format/units.ts</code><span class="tag new">New</span><span class="tag size">Phase 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The one place that turns the backend's stored amounts into prices. The backend stores 25.50 USDT0 as <code>25500000</code> (6 decimals) and 25.50 BNB USDT as <code>25500000000000000000</code> (18 decimals).</dd>
+      <dt>Before</dt><dd>Fourteen files each divided by 1,000,000, which would show a BNB price about a trillion times too big.</dd>
+      <dt>Now</dt><dd><code>readListingAmounts(row)</code>: when the reply says how many decimals its coin has (Guru's backend), it uses them, and the backend's ready dollar price; otherwise (today's uat) it divides by 1,000,000 as before. Plus exact converters (<code>unitsToDecimalString</code>, <code>decimalToUnits</code>) that never lose a digit, even with 18 decimals.</dd>
+      <dt>Why</dt><dd>Mohit sir's C5.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/token-format/tokenFormat.ts</code><span class="tag size">Changed · Phase 2</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Number and price formatting.</dd>
+      <dt>Before</dt><dd>Had its own copy of the fee (<code>0.025</code>) for the "2.5%" text, separate from the fee used to sign orders.</dd>
+      <dt>Now</dt><dd>That copy is gone; <code>computeFeeBreakdown</code> takes the chain's fee from the config, so the text and the signed order can't disagree (Mohit sir: "one source stops the fee label and fee math drifting apart").</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/data/my-domains/pricing.ts</code><span class="tag size">Changed · Phase 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Limits for typed prices.</dd>
+      <dt>Now</dt><dd>Adds <code>PRICE_MAX_DECIMALS = 6</code>: a typed price can have up to 6 decimal places. That is the fewest any coin has, so every allowed price is exact on every chain. Used by the price field and bulk listing instead of a bare "6".</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/core/services/profile-settings.service.ts</code><span class="tag size">Changed · Phase 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Profile page backend calls, including the account summary.</dd>
+      <dt>Now</dt><dd>"Volume sold" is the backend's dollar total when it sends one, else its per coin totals added up, else the old single number divided by 1,000,000.</dd>
+    </dl>
+  </div>
+
+  <h2 id="rows">5. Rows and chains</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/marketplace/chains.ts</code><span class="tag new">New</span><span class="tag size">Phase 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Tells which chain a row lives on and gives each listing a unique ID.</dd>
+      <dt>Before</dt><dd>Names were told apart by token id alone, and everything was assumed to be Polygon. The same token id can exist on two chains, so two different names could be mixed up.</dd>
+      <dt>Now</dt><dd><code>listingKey</code> makes the ID <code>chainId:contract:tokenId</code> (the exact format Guru's backend uses). <code>chainBadgeFor</code> picks the right chain badge for a chain id. <code>listingTargetOf</code> reads a row's chain and contract, falling back to Polygon UD when the reply has none.</dd>
+      <dt>Why</dt><dd>Mohit sir's C6.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/marketplace/useWatchlist.ts</code><span class="tag size">Changed · Phases 2, 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The real watchlist: loads it, and adds or removes a name when you press the heart.</dd>
+      <dt>Now</dt><dd>Phase 2: the contract comes from the config. Phase 6: a heart is for one exact NFT (chain + contract + token id); the add also sends <code>chainId</code>. Callers can say which chain and contract; left out, it is Polygon UD.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/marketplace/watchlist/useWatchlistItems.ts</code><span class="tag size">Changed · Phase 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The Watchlist page's list, with remove and Undo.</dd>
+      <dt>Now</dt><dd>Remove passes the entry's own chain and contract, and Undo re-adds that same NFT.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/my-domains/useMyDomainsData.ts</code><span class="tag size">Changed · Phases 3, 5, 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Loads your domains for My Domains and turns each into a row.</dd>
+      <dt>Now</dt><dd>Prices go through the money helper (phase 5). Each row's ID is the backend's own row key when it sends one, else <code>chainId:contract:tokenId</code>, so bulk selection can't mix up two names with the same token id (phase 6). The badge uses the listing's own chain when the reply has it.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/marketplace/useLiveListings.ts</code><span class="tag size">Changed · Phases 5, 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Loads the marketplace's live listings.</dd>
+      <dt>Now</dt><dd>The price is the dollar figure (so sorting and the price filter compare different coins fairly), and each listing carries its own chain and contract, with the right badge.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/marketplace/watchlist.ts</code><span class="tag size">Changed · Phases 5, 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Turns watchlist entries into what the Watchlist page shows.</dd>
+      <dt>Now</dt><dd>Prices through the money helper, chain badge from the entry instead of always Polygon.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/marketplace/orderDetails.ts</code><span class="tag size">Changed · Phases 5, 6</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Turns an order into the order page and the receipt.</dd>
+      <dt>Now</dt><dd>Price, fee and "seller received" through the money helper; chain badge from the order's own chain.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/history/mapApiActivity.ts</code> and <code>summarizeHistory.ts</code><span class="tag size">Changed · Phases 2, 5, 6</span></div>
+    <dl class="rows">
+      <dt>What they are</dt><dd>Turn History rows into what the page shows, and add up the Summary card.</dd>
+      <dt>Now</dt><dd>The collections come from the config (phase 2). Amounts through the money helper; spent and earned in dollars, so different coins add up (phase 5). Each row's chain from the reply, else from which collection its contract belongs to, else Polygon (phase 6).</dd>
+    </dl>
+  </div>
+
+  <h2 id="listing">6. Listing flows (single, bulk, approval, delist)</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/my-domains/useListingFlowActions.ts</code><span class="tag size">Moved and changed · Phases 1, 2, 3</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The single listing drawer's actions: switch network, check approval, approve, sign and send.</dd>
+      <dt>Now</dt><dd>Moved from a design system folder to <code>hooks/</code> (phase 1). Uses the config's chain, Seaport and fee (phase 2) and reads through <code>getReadProvider(chainId)</code> (phase 3).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/my-domains/useBulkListingActions.ts</code><span class="tag size">Changed · Phases 2, 3, 4</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Bulk listing's actions: one signature for many names, sending the batch, reading expiry dates from the chain.</dd>
+      <dt>Now</dt><dd>Chain, collection, coin and fee from the config (phase 2); every chain read through the per chain reader, including the smart wallet check and the expiry read (phase 3); the coin and NFT kind passed to the builder (phase 4).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/hooks/my-domains/useBulkListingDraft.ts</code>, <code>useNftApprovals.ts</code>, <code>useOnChainCancel.ts</code><span class="tag size">Changed · Phases 2, 3</span></div>
+    <dl class="rows">
+      <dt>What they are</dt><dd>The bulk drawer's form state, the approval check, and the on chain delist.</dd>
+      <dt>Now</dt><dd>The fee, the contracts to check and the chain and Seaport to cancel on all come from the config. The approval check can now answer for any chain with a reader instead of "unknown" for everything except Polygon.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/helpers/my-domains/bulkListing.ts</code><span class="tag size">Changed · Phase 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>Bulk listing's price checks and the drawer's totals (combined, fee, you receive).</dd>
+      <dt>Now</dt><dd>Uses <code>PRICE_MAX_DECIMALS</code> instead of its own "6". The signed amounts are still worked out again with the chain's own decimals.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Listing drawer components<span class="tag size">Changed · Phases 2, 3</span></div>
+    <dl class="rows">
+      <dt>Files</dt><dd><code>ListingFlowModal</code>, <code>ListingFormStep</code>, <code>ConfirmToSignStep</code>, <code>FeeBreakdownRow</code>, <code>BulkListingFlowModal</code>, <code>BulkListingFormStep</code></dd>
+      <dt>Now</dt><dd>They receive the fee as a value (<code>feeBps</code>) instead of reading a fixed 2.5%, and the two drawers use the shared wallet setup. Nothing they draw changed.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/design-system/primitives/inputs/price-input/PriceInput.tsx</code><span class="tag size">Changed · Phase 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The price field in the listing drawers.</dd>
+      <dt>Now</dt><dd>Its "at most 6 decimal places" rule reads <code>PRICE_MAX_DECIMALS</code>; comments updated. Behaviour unchanged.</dd>
+    </dl>
+  </div>
+
+  <h2 id="buying">7. Buying and Trails</h2>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>src/design-system/composites/marketplace/buying-flow/useBuyFlowActions.ts</code><span class="tag size">Changed · Phases 2, 3, 5</span></div>
+    <dl class="rows">
+      <dt>What it is</dt><dd>The buy drawer's actions: check the order is still live, read your balance and allowance, approve, buy.</dd>
+      <dt>Now</dt><dd>Chain, Seaport and coin from the config (phase 2); reads through the per chain reader (phase 3); your balance in the coin's own decimals, and the approval amount is the order's own exact total, which is what Seaport takes (phase 5).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>BuyFlowModal.tsx</code><span class="tag size">Changed · Phase 3</span></div>
+    <dl class="rows">
+      <dt>Now</dt><dd>Uses the shared wallet setup instead of its own.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Trails files<span class="tag size">Changed · Phases 2 to 5</span></div>
+    <dl class="rows">
+      <dt>Files</dt><dd><code>core/services/trails/browserCheckoutSource.ts</code>, <code>orderChecks.service.ts</code>, <code>helpers/trails/orderChecks.ts</code>, <code>checkoutGate.ts</code>, <code>usdtAmount.ts</code>, <code>TrailsWidget.tsx</code></dd>
+      <dt>Now</dt><dd>Trails stays Polygon only (Mohit sir set per chain Trails aside, Q10), but it now reads Polygon's contracts, chain and decimals from the config instead of typed values (phases 2, 5); its chain reads go through the per chain reader (phase 3); its order check also accepts ERC1155 domains (phase 4).</dd>
+    </dl>
+  </div>
+
+  <h2 id="screens">8. Screens and pages</h2>
+
+  <div class="ticket">
+    <div class="ticket-head">Pages<span class="tag size">Changed · Phases 2, 6</span></div>
+    <dl class="rows">
+      <dt>Files</dt><dd><code>pages/index.tsx</code> (marketplace), <code>pages/details/[orderId].tsx</code> (order page), <code>pages/receipt/[orderHash].tsx</code>, <code>pages/seller-hub/my-domains/index.tsx</code></dd>
+      <dt>Now</dt><dd>The order page and receipt pass the chain's fee to their cards (phase 2); My Domains gets the approval contracts from the config (phase 2); the marketplace and order page pass each listing's chain and contract to the heart (phase 6).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head"><code>DomainHeroCard.tsx</code>, <code>OrderReceiptCard.tsx</code><span class="tag size">Changed · Phase 2</span></div>
+    <dl class="rows">
+      <dt>Now</dt><dd>The "2.5% fee" text comes from the fee they are given, not a fixed number.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Other screens<span class="tag size">Changed · Phase 3</span></div>
+    <dl class="rows">
+      <dt>Files</dt><dd><code>src/component/wallet-connect</code>, <code>src/component/wallet-signup</code> (login), <code>hooks/history/useHistoryActivities.ts</code>, <code>hooks/profile/useLinkWallet.ts</code></dd>
+      <dt>Now</dt><dd>Use the shared wallet setup. In the two <code>src/component</code> files only the import and that one line changed. History also gets its collections from the config (phase 2).</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Sample data<span class="tag size">Changed · Phases 2, 5</span></div>
+    <dl class="rows">
+      <dt>Files</dt><dd><code>data/marketplace/watchlistItems.ts</code>, <code>data/marketplace/orders.ts</code></dd>
+      <dt>Now</dt><dd>Read the Polygon config instead of <code>DEFAULTS</code>; sample prices are made with exact units.</dd>
+    </dl>
+  </div>
+
+  <h2 id="types">9. Types (the shapes of data)</h2>
+  <div class="tablecard"><table>
+    <tr><th>File</th><th>Phase</th><th>What it describes now</th></tr>
+    <tr><td><code>types/marketplace/config.ts</code> (new)</td><td>2</td><td>The marketplace setup: chain, collection, coin, listing rules, provider names, and a "listing context" (a collection with its chain)</td></tr>
+    <tr><td><code>types/marketplace/amounts.ts</code> (new)</td><td>5, 6</td><td>The new money fields Guru's backend adds to every listing reply (<code>priceAmount</code>, <code>currencyDecimals</code>, <code>priceUsd</code>, <code>chainId</code>), per coin totals, and the helper's result</td></tr>
+    <tr><td><code>types/my-domains/listing.ts</code> (new)</td><td>1, 2</td><td>What a single listing needs (moved out of the old composite file), now including its listing context</td></tr>
+    <tr><td><code>types/Domain.ts</code></td><td>5, 6</td><td>Browse, My Domains and recent sale rows gain the new money fields, <code>tokenContract</code>, and My Domains' <code>rowId</code></td></tr>
+    <tr><td><code>types/marketplace/domain.ts</code>, <code>order.ts</code>, <code>index.ts</code></td><td>2, 5, 6</td><td>Listings carry their chain and contract; the order details row gains the money fields; exports</td></tr>
+    <tr><td><code>types/history/index.ts</code></td><td>5</td><td>History rows gain the money fields; the summary gains dollar totals</td></tr>
+    <tr><td><code>types/my-domains/approvals.ts</code>, <code>index.ts</code></td><td>1, 2</td><td>Each approval row says which Seaport it approves; exports</td></tr>
+    <tr><td><code>types/trails/checkout.ts</code></td><td>2</td><td>Trails' destination chain is any number instead of only 137</td></tr>
+  </table></div>
+
+  <h2 id="tests">10. Tests and fixtures</h2>
+  <div class="tablecard"><table>
+    <tr><th>File</th><th>Phase</th><th>What it proves</th></tr>
+    <tr><td><code>helpers/marketplace/config.test.ts</code> (new)</td><td>2</td><td>13 tests: lookups, the supported filter, the reply shape check</td></tr>
+    <tr><td><code>lib/__fixtures__/orderBuilder.fixtures.json</code> (new)</td><td>4</td><td>Orders, hashes and signatures made by the backend's own package for Polygon, Base, BNB (18 decimals), Ethereum ERC1155 and a bulk tree of 4</td></tr>
+    <tr><td><code>lib/seaport-order-builder-v5.test.ts</code> (new)</td><td>4</td><td>22 tests: our builder makes identical orders and identical signatures to the backend's</td></tr>
+    <tr><td><code>helpers/token-format/units.test.ts</code> (new)</td><td>5</td><td>12 tests: exact conversion with 6 and 18 decimals, zero, huge numbers</td></tr>
+    <tr><td><code>helpers/token-format/multichainAmounts.test.ts</code> (new)</td><td>5</td><td>9 tests: every money screen shows the same dollars for today's reply and for a BNB 18 decimal reply</td></tr>
+    <tr><td><code>helpers/marketplace/chains.test.ts</code> (new)</td><td>6</td><td>8 tests: the row key matches the backend's, chain fallbacks and badges</td></tr>
+    <tr><td><code>helpers/trails/orderChecks.test.ts</code></td><td>4</td><td>One new test: ERC1155 domains accepted</td></tr>
+    <tr><td><code>nftApprovals.test.ts</code>, <code>browserCheckoutSource.test.ts</code>, <code>buildDestinationCalls.test.ts</code></td><td>2, 3</td><td>Small updates (new field, a removed stub, a comment)</td></tr>
+  </table></div>
+
+  <h2 id="removed">11. Removed</h2>
+  <div class="tablecard"><table>
+    <tr><th>File</th><th>Phase</th><th>Why</th></tr>
+    <tr><td><code>design-system/composites/my-domains/listing-flow/listingOrder.ts</code></td><td>1</td><td>Split into the service, the error helper and the types above</td></tr>
+    <tr><td><code>constants/nftContracts.ts</code></td><td>2</td><td>Replaced by the config's approval list</td></tr>
+    <tr><td><code>listing-flow/format.ts</code></td><td>2</td><td>Dead code: nothing used it</td></tr>
+    <tr><td><code>pages/bulk-listing-testing/</code>, <code>src/bulk-listing-testing/</code> (16 files), <code>scripts/bulk-signing-check.ts</code>, one line in <code>next-sitemap.config.js</code></td><td>3</td><td>Guru's internal test page, removed at your request</td></tr>
+    <tr><td><code>pages/trails-spike.tsx</code> and its styles</td><td>3</td><td>Local only (never in git), removed at your request; a backup was kept in the scratchpad</td></tr>
+  </table></div>
+
+  <h2 id="watch">Hotspot counts (plan §3 rule 2: only go down)</h2>
+  <p class="muted">Counted on <code>src/</code>, excluding <code>_archive</code> and the internal bulk listing test page. Rechecked after every phase.</p>
+  <div class="tablecard"><table>
+    <tr><th>What</th><th>Baseline 26 Nov</th><th>After phase 2</th><th>After phase 3</th><th>After phase 4</th><th>After phase 5</th><th>After phase 6</th><th>Goal</th></tr>
+    <tr><td>Files importing <code>DEFAULTS</code> (besides its definition and tests)</td><td>21</td><td><b>0</b> in app code (only the Trails spike page, Guru's test page, <code>_archive</code>)</td><td><b>0</b>; <code>DEFAULTS</code> deleted, both pages removed</td><td>0</td><td>0</td><td>same as phase 5</td><td>0 outside the config loader (phase 2) ✓</td></tr>
+    <tr><td>Files with <code>1e6</code> or <code>USDT_DECIMALS</code></td><td>16</td><td>16</td><td>12 by a fresh count on 30 Nov (the earlier 16 was counted differently; phase 3 did not touch decimals)</td><td>12</td><td><b>0</b> outside <code>units.ts</code> (only <code>LEGACY_USDT_DECIMALS</code> as the old reply fallback) ✓</td><td>same as phase 5</td><td>Only <code>units.ts</code> (phase 5)</td></tr>
+    <tr><td>Live <code>createAppKit</code> calls</td><td>7</td><td>7</td><td><b>1</b> (<code>config/appKit.ts</code>) ✓</td><td>1</td><td>1</td><td>same as phase 5</td><td>1 (phase 3)</td></tr>
+    <tr><td>Files using <code>getPolygonReadProvider</code> (outside lib)</td><td>about 10</td><td>5</td><td><b>0</b> (function deleted) ✓</td><td>0</td><td>0</td><td>same as phase 5</td><td>0 (phase 3)</td></tr>
+    <tr><td>Hardcoded <code>ItemType.ERC721</code> in the builder</td><td>1</td><td></td><td>1</td><td><b>0</b> (item type is a parameter) ✓</td><td>0</td><td>same as phase 5</td><td>0 (phase 4)</td></tr>
+  </table></div>
+
+  <h2 id="phase1">Phase 1 · 27 Nov 2026 · listing files moved to their layers</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">1</span><h3>Where each piece went</h3><span class="tag size">Pure move</span></div>
+    <p><b>The old <code>listing-flow/listingOrder.ts</code></b> held four kinds of thing, now split by what each does: the function that builds, signs and posts an order (<code>signAndPostListingOrder</code>) is a backend call, so it is a service; the function that turns an error into a reason and message (<code>classifyListingError</code>), the drawer's Cancel error (<code>FlowCancelledError</code>) and the login expired text are pure, so they are a helper; the two shared types went to <code>types/</code>.</p>
+    <p><b><code>useListingFlowActions</code></b> is a hook that switches network, reads approval and calls the backend, so it moved to <code>hooks/</code>. Its code is unchanged apart from its imports.</p>
+    <p><b>Hotspot counts:</b> unchanged by this phase (the same <code>DEFAULTS</code> and decimal uses, now in their new files).</p>
+  </div>
+
+  <h2 id="phase0">Phase 0 · 27 Nov 2026 · documents only</h2>
+  <div class="tablecard"><table>
+    <tr><th>File</th><th>New or changed</th><th>What</th></tr>
+    <tr><td><code>dev-docs/multichain/multichain-review.html</code></td><td>New (24 to 27 Nov)</td><td>Review of the requirements against our code and the backend</td></tr>
+    <tr><td><code>dev-docs/multichain/multichain-plan.md</code></td><td>New (26 Nov), changed 27 Nov</td><td>The 14 phase plan; 27 Nov: support list, chainId on create, OP15 confirmation</td></tr>
+    <tr><td><code>dev-docs/multichain/multichain-tickets-explained.html</code></td><td>New (26 Nov)</td><td>Tickets in simple words</td></tr>
+    <tr><td><code>dev-docs/multichain/multichain-progress.html</code>, this page, <code>multichain-flow-explained.html</code>, <code>wording/</code></td><td>New (27 Nov)</td><td>Logs for every phase</td></tr>
+  </table></div>
+  <p class="muted">dev-docs stay out of git (plan §3 rule 9).</p>
+
+  <footer>Started 27 Nov 2026.</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

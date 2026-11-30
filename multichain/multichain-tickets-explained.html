@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi Chain Tickets Explained</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  h2 { font-size: 22px; margin: 48px 0 14px; }
+  h3 { font-size: 18px; margin: 0; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card ul { margin: 6px 0 12px; padding-left: 20px; }
+  .card li { margin-bottom: 4px; }
+  .phase-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .num { min-width: 44px; height: 34px; padding: 0 10px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .tag.now { background: var(--ok-soft); color: var(--ok); }
+  .tag.wait { background: var(--wait-soft); color: var(--wait); }
+  .tag.size { background: var(--surface-soft); color: var(--text-muted); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+  .example { background: var(--surface-soft); border-radius: 12px; padding: 14px 16px; margin: 0 0 12px; font-size: 15px; }
+  .example b { color: var(--accent); }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  .ba div { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+  .ba .lbl { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 4px; }
+  .ba .after { border-color: var(--ok); }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .tablecard { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .ba { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Multi chain · C1 to C9, ENS and rigs explained</p>
+      <h1>Mohit sir's multi chain tickets, in simple words</h1>
+      <p class="lede">Written 26 Nov 2026. Each ticket from the frontend part of Mohit sir's requirements, explained with an everyday example: what it means, what our code does today, what changes, what you will see, and which phase of <code>multichain-plan.md</code> does it. Read section 1 first; everything after it builds on those few ideas. The deeper version with file lists and backend status is <code>multichain-review.html</code>.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <nav class="toc"><a href="#basics">1. Basics</a><a href="#c1">C1</a><a href="#c2">C2</a><a href="#c3">C3</a><a href="#c5">C5</a><a href="#c6">C6</a><a href="#gatea">Gate A</a><a href="#rigs">Rigs</a><a href="#c4list">C4 listing</a><a href="#c4buy">C4 buying</a><a href="#ens">ENS</a><a href="#c7">C7</a><a href="#c8">C8</a><a href="#c9">C9</a><a href="#gateb">Gate B</a><a href="#map">Map</a></nav>
+
+  <h2 id="basics">1. The basics you need first</h2>
+  <div class="card">
+    <h3>One picture for the whole project</h3>
+    <p>Think of the marketplace as a chain of shops. Today there is one shop, in the city called Polygon, selling only UD names and taking only one currency, USDT0. Multi chain opens shops in four more cities: Base, Arbitrum, BNB and Ethereum. Each shop sells its own city's names and takes its own city's money.</p>
+    <p>Three rules follow from that picture, and every ticket below is one of them applied somewhere in our code:</p>
+    <ul>
+      <li><b>A sale happens in the name's city.</b> The seller's wallet must be "in" that chain to approve and sign, and the buyer pays on that chain.</li>
+      <li><b>Each city has its own money.</b> USDT0, USDC or USDT, and BNB's USDT counts in much smaller pieces (18 decimals instead of 6).</li>
+      <li><b>Nobody hardcodes the city list.</b> The backend tells us which shops are open, so opening a new one needs no frontend release.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Two halves, two gates</h3>
+    <p><b>Foundation (C1, C2, C3, C5, C6):</b> rewire every flow to ask "which chain is this name on?" instead of assuming Polygon. Users see nothing change. Closed by <b>Gate A</b>: everything still works exactly as before.</p>
+    <p><b>Providers (C4, ENS, C7, C8, C9):</b> actually open the new shops. Closed by <b>Gate B</b>: every flow tested on every collection with real names.</p>
+  </div>
+
+  <h2 id="c1">C1. Ask the backend for the setup</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C1</span><h3>One source of truth for chains, coins and fees</h3><span class="tag size">Plan phase 2</span><span class="tag wait">Mock until Guru's branch reaches uat</span></div>
+    <div class="example"><b>Example:</b> a shop chain where every branch keeps its own handwritten price list. Head office changes the fee, one branch forgets, and customers are charged one thing while the sign says another. The fix: every branch reads the price list from head office each morning.</div>
+    <div class="ba">
+      <div><span class="lbl">Today</span>Our code has its own handwritten copy of the setup (<code>DEFAULTS</code>): chain 137, one Seaport, USDT0, the UD contract, fee 2.5%. 21 files read it.</div>
+      <div class="after"><span class="lbl">After</span>The page loads the setup from <code>GET /marketplacev2/config</code> once. A file asks "this name is on chain 8453, what is its currency?" and gets USDC with 6 decimals.</div>
+    </div>
+    <p><b>What you'll see:</b> nothing. While the backend is not ready, a local copy with only Polygon is used, so every number stays the same.</p>
+  </div>
+
+  <h2 id="c2">C2. Read from any chain, set the wallet up once</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C2</span><h3>A phone line to every city</h3><span class="tag size">Plan phase 3</span><span class="tag now">Needs nothing from the backend</span></div>
+    <div class="example"><b>Example:</b> to check who owns a name, or whether the seller gave Seaport permission, we "phone" the chain. Today we only have Polygon's number, with a few backup numbers in case it's busy. C2 gives us a number, with backups, for every city.</div>
+    <div class="ba">
+      <div><span class="lbl">Today</span><code>getPolygonReadProvider</code> only talks to Polygon. The wallet popup library (AppKit) is set up in 7 separate places.</div>
+      <div class="after"><span class="lbl">After</span><code>getReadProvider(chainId)</code> talks to any chain with the same backup logic. AppKit is set up once and shared. Old test networks nobody uses are removed.</div>
+    </div>
+    <p><b>Good news:</b> all 7 setups already know the five chains, so no network has to be added. <b>What you'll see:</b> nothing; wallet connect works as before.</p>
+  </div>
+
+  <h2 id="c3">C3. The order writer takes chain, kind and coin</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C3</span><h3>Fill in the blanks instead of a preprinted form</h3><span class="tag size">Plan phase 4</span><span class="tag now">Needs nothing from the backend</span></div>
+    <div class="example"><b>Example:</b> our order form is preprinted "Polygon, one ERC721 token, paid in USDT0 with 6 decimals". C3 turns those into blanks filled per name. The chain matters most: each chain stamps its own id into the signature, so an order signed for Base can never be used on Polygon.</div>
+    <p><b>NFT kind:</b> most names are ERC721 ("one token, one owner"). Wrapped ENS and ENSv2 are ERC1155 ("a balance of a token"), written differently in the order (item type 3 instead of 2).</p>
+    <p><b>How we know it's right:</b> Guru's backend has its own order builder package. We produce sample orders with it (Base, BNB with 18 decimals, an ERC1155 ENS order, a small bulk batch) and our builder must produce exactly the same result. <b>What you'll see:</b> nothing.</p>
+  </div>
+
+  <h2 id="c5">C5. Money counted in each coin's pieces</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C5</span><h3>Decimals, the trillion times bug</h3><span class="tag size">Plan phase 5</span><span class="tag wait">Uses new field names, with fallbacks</span></div>
+    <div class="example"><b>Example:</b> prices are stored as whole numbers of a coin's smallest piece, like counting rupees in paise. USDT0 has 6 decimal places, so $25 is stored as 25,000,000. BNB's USDT has 18, so $25 is 25 followed by 18 zeros. Our code divides every price by 1,000,000. On BNB that would show $25 as $25,000,000,000,000.</div>
+    <div class="ba">
+      <div><span class="lbl">Today</span>16 files divide by 1,000,000 or use a fixed "6 decimals" constant.</div>
+      <div class="after"><span class="lbl">After</span>Two exact helpers, "pieces to dollars" and "dollars to pieces", take the coin's decimals. All 16 files use them. Sorting and filtering across coins use the backend's ready <code>priceUsd</code>.</div>
+    </div>
+    <p><b>Why "exact":</b> ordinary JavaScript numbers lose precision with 18 decimals, so raw amounts stay as text or big integers until the final display. <b>What you'll see:</b> prices shown as USD, same as today.</p>
+  </div>
+
+  <h2 id="c6">C6. Every row knows its chain and contract</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C6</span><h3>A full address instead of a house number</h3><span class="tag size">Plan phase 6</span><span class="tag wait">Uses new field names, with fallbacks</span></div>
+    <div class="example"><b>Example:</b> today rows are found by token id alone, like finding a house by its number with no street or city. With one city that works. With five, two different names on two chains could share a number. The full address becomes <code>chainId:contract:tokenId</code>.</div>
+    <p>It also removes places where the code simply writes "Polygon" as the chain (history, watchlist, listings, order details) and reads the chain from the data instead. Freename stops being treated as a chain; it's a provider. <b>What you'll see:</b> nothing; watchlist, bulk selection and history work as before.</p>
+  </div>
+
+  <h2 id="gatea">Gate A. Prove nothing broke</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">A</span><h3>Polygon regression against the baseline</h3><span class="tag size">Plan phase 7</span><span class="tag now">Can run on today's uat</span></div>
+    <p>Before any change (plan phase 0) you record what single list, bulk list, buy, Trails, delist, history, watchlist, Portfolio and Profile show today. After the foundation, every check is repeated and must match. Because every change falls back to today's backend shape, this runs on today's uat without waiting for Guru, and runs once more when his branch lands.</p>
+    <p>Once it passes, the foundation could even ship on its own, since users see no change.</p>
+  </div>
+
+  <h2 id="rigs">Rigs. A practice copy of each chain</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">Rigs</span><h3>Forks and real test names</h3><span class="tag size">Plan phase 8</span><span class="tag wait">Real names need Mohit sir's budget</span></div>
+    <div class="example"><b>Example:</b> a fork is a flight simulator for a blockchain. It copies a real chain onto your computer with the real contracts, but with fake money, so you can list, buy and cancel as often as you like for free.</div>
+    <p>We build one fork per chain (with Foundry's <code>anvil</code>, using Guru's MC-21 fork helpers as a guide), give the test wallet one name from each collection, and test there first. Then Mohit sir's rule: one real, cheap name per collection, tested once for real. <b>What you'll see:</b> a README and scripts; no app change.</p>
+  </div>
+
+  <h2 id="c4list">C4, part 1. List and delist on the name's chain</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C4</span><h3>The wallet goes to the name's city</h3><span class="tag size">Plan phase 9</span><span class="tag wait">Real listings need Guru's checks on uat</span></div>
+    <p>Before approving or signing, we ask the wallet to switch to the name's chain. The "wrong network" banner Figma already draws now names the right chain. Approval is asked once per contract per chain. Expiry is read per provider (UD, SPACE ID and ENS each ask differently), with the 14 day minimum and 7 day buffer. Delisting sends the cancel on the order's chain.</p>
+    <p>The deep link from the main website changes too: <code>?list=example.arb&amp;chainId=42161</code> opens the right name on the right chain, instead of today's "Only Polygon domains can be listed".</p>
+    <p><b>What you'll see:</b> UD Base, SPACE ID .arb and .bnb names become listable, with the right fee and expiry; new short error messages for an unsupported chain or a name that expires too soon (wording shown to you first).</p>
+  </div>
+
+  <h2 id="c4buy">C4, part 2. Buy on the listing's chain, Trails per chain</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C4</span><h3>The buyer pays in the shop's city</h3><span class="tag size">Plan phase 10</span><span class="tag wait">Trails needs Guru to open his Polygon guard</span></div>
+    <p>A direct buy checks the buyer's balance and allowance in that chain's coin, then completes the sale on that chain. Trails already lets a buyer pay with any coin from anywhere; it only changes where it delivers: the listing's chain and coin, instead of always Polygon USDT0. Guru's backend also blocks non Polygon Trails today, so both sides open together.</p>
+    <p><b>What you'll see:</b> buying works on every open chain; receipts link to the right explorer (Basescan, Arbiscan, BscScan, Etherscan).</p>
+  </div>
+
+  <h2 id="ens">ENS. Three kinds of .eth name</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">ENS</span><h3>Unwrapped, wrapped and v2</h3><span class="tag size">Plan phase 11</span><span class="tag wait">Refusals come from Guru's MC-17</span></div>
+    <div class="example"><b>Example:</b> the same .eth name can be held three ways: as a plain token (unwrapped), inside a "wrapper" contract that adds permission switches called fuses (wrapped), or in the new ENSv2 registry whose token id can change.</div>
+    <ul>
+      <li><b>Wrapped and v2</b> use the ERC1155 kind from C3, and ownership is checked by balance.</li>
+      <li><b>A wrapped name with its "cannot transfer" fuse burned</b> can never be sold, so listing it is refused with a clear message.</li>
+      <li><b>If an ENSv2 token id changes,</b> any open listing dies; the seller is told why.</li>
+      <li><b>Ethereum is expensive:</b> approving or cancelling costs a few dollars, not cents. The copy says so before the wallet opens.</li>
+    </ul>
+  </div>
+
+  <h2 id="c7">C7. Providers and chain filters from the config</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C7</span><h3>Logos, badges and filters for every open chain</h3><span class="tag size">Plan phase 12</span></div>
+    <p>The provider lists learn SPACE ID and Freename, keyed by the backend's exact names (<code>UD</code>, <code>UDBASE</code>, <code>SPACEID_ARB</code>, <code>SPACEID_BNB</code>, <code>ENS_V1</code>, <code>ENS_WRAPPED</code>, <code>ENS_V2</code>). The chain filters (Figma's "All Chain") list only the chains the config says are open, so a new chain appears by itself when Guru switches it on.</p>
+    <p>Freename stays off at launch (its token ids are still an open question), so it is prepared but not tested yet.</p>
+  </div>
+
+  <h2 id="c8">C8. One chain per bulk batch</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C8</span><h3>Already built in bulk listing</h3><span class="tag now">Built 24 Nov (bulk v2 phase 7)</span></div>
+    <p>One bulk signature only works on one chain, so a batch can only hold names from one chain, and select mode asks you to pick a chain first. That was built during bulk listing v2. Multi chain only checks it with real second chains and makes the batch switch the wallet to its chain (plan phase 9).</p>
+  </div>
+
+  <h2 id="c9">C9. Tell some buyers to claim control</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">C9</span><h3>Keys to the house, not just the deed</h3><span class="tag size">Plan phase 12</span></div>
+    <div class="example"><b>Example:</b> buying a house gives you the deed, but the old owner may still hold the keys. For SPACE ID .arb, SPACE ID .bnb and unwrapped ENS names, the buyer gets the NFT (the deed) but the seller still controls the name's records (the keys) until the buyer presses "reclaim".</div>
+    <p>The buy receipt for exactly those three collections tells the buyer to claim control and links to the main website's manage page, which does the reclaim (webui ticket W5). UD, Freename, wrapped ENS and ENSv2 hand over control automatically, so they show nothing extra. The wording is shown to you first.</p>
+  </div>
+
+  <h2 id="gateb">Gate B. Every flow, every collection, for real</h2>
+  <div class="card">
+    <div class="phase-head"><span class="num">B</span><h3>The final test, then the PR</h3><span class="tag size">Plan phase 13</span><span class="tag bad">Needs Guru's branch on uat, chains switched on</span></div>
+    <p>For each open collection: list one and many, buy directly, buy through Trails (one real buy per chain), delist on chain, and move a listed name away to see its listing end. Plus Mohit sir's special checks: a BNB listing keeps its 18 decimal amount exactly; a SPACE ID name too close to expiry can't be listed; the main website's List link opens the right name; all three ENS kinds list and sell; a burned fuse is refused; a changed ENSv2 id ends the listing.</p>
+  </div>
+
+  <h2 id="map">Ticket to phase map</h2>
+  <div class="tablecard"><table>
+    <tr><th>Ticket</th><th>In one line</th><th>Plan phase</th><th>Waits on</th></tr>
+    <tr><td>Setup</td><td>Baseline, messages, MetaMask networks, Foundry</td><td>0</td><td>Nothing</td></tr>
+    <tr><td>Q6</td><td>Move two listing files to their proper folders</td><td>1</td><td>Nothing</td></tr>
+    <tr><td>C1</td><td>Setup from the backend</td><td>2</td><td>Mock until uat</td></tr>
+    <tr><td>C2</td><td>Reads from any chain, one AppKit</td><td>3</td><td>Nothing</td></tr>
+    <tr><td>C3</td><td>Order writer takes chain, kind, coin</td><td>4</td><td>Nothing</td></tr>
+    <tr><td>C5</td><td>Money in each coin's decimals</td><td>5</td><td>Fallbacks until uat</td></tr>
+    <tr><td>C6</td><td>Rows carry chain and contract</td><td>6</td><td>Fallbacks until uat</td></tr>
+    <tr><td>Gate A</td><td>Nothing broke on Polygon</td><td>7</td><td>Today's uat</td></tr>
+    <tr><td>Rigs</td><td>Practice chains and real test names</td><td>8</td><td>Mohit sir's budget for real names</td></tr>
+    <tr><td>C4, C8</td><td>List and delist on the name's chain</td><td>9</td><td>Guru's checks on uat</td></tr>
+    <tr><td>C4</td><td>Buy and Trails on the listing's chain</td><td>10</td><td>Guru's Trails guard</td></tr>
+    <tr><td>ENS</td><td>Three kinds of .eth name</td><td>11</td><td>Guru's MC-17 on uat</td></tr>
+    <tr><td>C7, C9</td><td>Providers, filters, claim control</td><td>12</td><td>Config on uat</td></tr>
+    <tr><td>Gate B</td><td>Everything, everywhere, for real</td><td>13</td><td>Backend on uat, chains on</td></tr>
+  </table></div>
+
+  <footer>Sources: Mohit sir's requirements (10 Nov 2026, pages 8 to 21); <code>multichain-plan.md</code> and <code>multichain-review.html</code> (26 Nov); the backend team's Webui Multichain API Guide (26 Nov).</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

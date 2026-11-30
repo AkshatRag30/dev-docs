@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · code review fixes</p>
+      <h1>New wording: delist confirmation and the expiry rule</h1>
+      <p class="lede">Every new line from the fixes for Mohit sir's 30 Nov review, drawn where it appears. Branch <code>fix/uat-review-30nov</code>; nothing is committed until you approve these. Approved bulk wording is reused where it already exists.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New wording to approve</span><span class="o">Already approved, unchanged</span></div>
+
+  <h2>Part A · Delist waits for the chain (point 2, option A)</h2>
+  <p class="muted">"Delisted" is only shown once Polygon has mined the cancel (usually a few seconds; we wait up to 2 minutes).</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · Bulk delist, while waiting</h3>
+      <p class="when">After "Confirm in your wallet" and "Saving"</p>
+      <div class="drawer">
+        <div class="dhead"><span>Delisting</span><span>×</span></div>
+        <div class="dbody"><div class="spin"></div><h4 class="new">Confirming on Polygon</h4><p class="new">Waiting for the network to confirm the cancel. This usually takes a few seconds.</p></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>A2 · Bulk delist, confirmed</h3>
+      <p class="when">Unchanged, but now only after the chain confirms</p>
+      <div class="drawer">
+        <div class="dhead"><span>Delisted</span><span>×</span></div>
+        <div class="dbody"><div class="icon ok">✓</div><h4>2 listings cancelled</h4></div>
+        <div class="dfoot"><span class="btn">Done</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>A3 · Bulk delist, the cancel failed</h3>
+      <p class="when">The transaction reverted or was dropped</p>
+      <div class="drawer">
+        <div class="dhead"><span>Delisting</span><span>×</span></div>
+        <div class="dbody"><div class="icon bad">!</div><h4>Nothing was cancelled</h4><p class="new">The cancel didn't go through on the blockchain, so these listings are still live. Please try again.</p></div>
+        <div class="dfoot"><span class="btn">Back</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>A4 · Bulk delist, not confirmed in 2 minutes</h3>
+      <p class="when">Sent, but the chain hasn't mined it yet</p>
+      <div class="drawer">
+        <div class="dhead"><span>Delisting</span><span>×</span></div>
+        <div class="dbody"><div class="icon wait">…</div><h4 class="new">Not confirmed yet</h4><p class="new">Your cancel is sent but not confirmed yet. Until it is, these listings can still be bought. They show as Cancelling on My Domains.</p></div>
+        <div class="dfoot"><span class="btn">Done</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>A5 · Single Delist button, the cancel failed</h3>
+      <p class="when">Toast on My Domains or the marketplace</p>
+      <div class="toast err"><div><b>Error</b><span class="new">The cancel didn't go through on the blockchain, so this listing is still live. Please try again.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>A6 · Single Delist button, not confirmed in 2 minutes</h3>
+      <p class="when">Toast; the row keeps its "Cancelling" chip</p>
+      <div class="toast inf"><div><b>Info</b><span class="new">Your cancel is sent but not confirmed yet. Until it is, this listing can still be bought. It shows as Cancelling on My Domains.</span></div></div>
+    </div>
+  </div>
+  <p class="muted">Unchanged: "Listing cancelled. It's off the marketplace and can't be bought at this price any more." and "…You don't need to delist it again." now appear only after the chain confirms. The single Delist button shows no extra toast while waiting; its spinner keeps turning.</p>
+
+  <h2>Part B · The expiry rule in the single List and Edit price drawer (point 4)</h2>
+  <p class="muted">The same rule as bulk (decision 8): at least 14 days left to list; the listing ends 7 days before the name expires.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Under 14 days left</h3>
+      <p class="when">"How long it runs" section; the List button is disabled</p>
+      <div class="drawer">
+        <div class="dhead"><span>List a domain</span><span>×</span></div>
+        <div class="form"><p class="label">How long it runs</p><div class="seg"><div>7<br><small>days</small></div><div class="on">30<br><small>days</small></div><div>90<br><small>days</small></div></div>
+          <p class="warnbox new">This name expires on 10 Dec 2026. A name needs at least 14 days left to be listed, so renew it first.</p>
+          <p class="help">Maximum 90 days. The signed order stays valid until it expires, so shorter runs keep more control with you.</p></div>
+        <div class="dfoot"><span class="btn off">Sign to list</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>B2 · Cut short (40 days left, 90 chosen)</h3>
+      <p class="when">The Expires date is the real, shorter one</p>
+      <div class="drawer">
+        <div class="dhead"><span>List a domain</span><span>×</span></div>
+        <div class="form"><p class="label">How long it runs</p><div class="seg"><div>7<br><small>days</small></div><div>30<br><small>days</small></div><div class="on">90<br><small>days</small></div></div>
+          <p class="exp">◷ Expires <b>2 Jan 2027, 12:00</b></p>
+          <p class="help new">Ends sooner, 7 days before the domain itself expires.</p>
+          <p class="help">Maximum 90 days. The signed order stays valid until it expires, so shorter runs keep more control with you.</p></div>
+        <div class="dfoot"><span class="btn">Sign to list</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>B3 · Blocked at signing (rare)</h3>
+      <p class="when">Only if the 14 days ran out while the drawer was open</p>
+      <div class="toast err"><div><b>Could not list this domain</b><span class="new">This name expires within 14 days, so it can't be listed. Renew it first.</span></div></div>
+    </div>
+  </div>
+  <p class="muted">B2's sentence reuses bulk's approved "Ends sooner, 7 days before the domain itself expires"; B1 and B3 follow bulk's approved "Expires within 14 days. Renew it to list it."</p>
+
+  <h2>Part C · Price too low (point 7)</h2>
+  <p class="muted">The 2.5% fee is rounded down, so on a price under 0.00004 USDT it becomes 0 and no order can be made. The form now says so before signing, and in bulk one such name no longer stops the others.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>C1 · Bulk drawer, one row too low</h3>
+      <p class="when">Under that row's price; "List" stays disabled until it's fixed</p>
+      <div class="drawer">
+        <div class="dhead"><span>List 2 domains</span><span>×</span></div>
+        <div class="form"><p class="label">The names</p>
+          <p class="exp">name1.xyz · <b>5.00 USDT</b></p>
+          <p class="exp">name2.xyz · <b>0.00003 USDT</b></p>
+          <p class="warnbox new">Price too low</p></div>
+        <div class="dfoot"><span class="btn off">List 2 domains</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>C2 · Bulk result, a name that couldn't be built</h3>
+      <p class="when">"Not listed" list after signing (a safety net if the form check is ever missed); not in "Try these again"</p>
+      <div class="drawer">
+        <div class="dhead"><span>1 of 2 listed</span><span>×</span></div>
+        <div class="form"><p class="label">Not listed</p>
+          <p class="exp">name2.xyz</p>
+          <p class="help new">Price too low to list</p></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>C3 · Single List drawer</h3>
+      <p class="when">Under the price field; "Sign to list" is disabled</p>
+      <div class="drawer">
+        <div class="dhead"><span>List a domain</span><span>×</span></div>
+        <div class="form"><p class="label">Price</p><p class="exp"><b>0.00003</b> USDT</p>
+          <p class="warnbox new">Price too low. The lowest price you can list at is 0.00004 USDT.</p></div>
+        <div class="dfoot"><span class="btn off">Sign to list</span></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="muted"><b>Approved by the user on 30 Nov 2026: all of Parts A, B and C, as drawn.</b></p>
+
+  <h2>What to tell me</h2>
+  <ol class="ask">
+    <li>Approve all, or name the part (A1 to A6, B1 to B3, C1 to C3) and the change.</li>
+    <li>A1 says "Polygon": correct on uat today; multi chain later shows the listing's own chain.</li>
+  </ol>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

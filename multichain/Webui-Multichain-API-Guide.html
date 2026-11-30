@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webui Multichain API Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one reading column, a sticky step index on wide screens, each API as a numbered integration step */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #16202c;
+  --muted: #586579;
+  --line: #dde2e9;
+  --accent: #2f5fd0;
+  --accent-soft: #e7eefc;
+  --code-bg: #0f1724;
+  --code-fg: #dbe6f6;
+  --get: #0f7b56;
+  --post: #9a5b00;
+  --warn-bg: #fff4e0;
+  --warn-fg: #6b4200;
+  --ok-bg: #e6f5ee;
+  --ok-fg: #0d5c40;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d131c; --surface: #141c27; --fg: #e3e9f2; --muted: #9aa7ba; --line: #263243;
+    --accent: #7ea2ff; --accent-soft: #1b2a47; --code-bg: #080d14; --code-fg: #d3def0;
+    --get: #4cc99a; --post: #f0b45a; --warn-bg: #33270f; --warn-fg: #f3cf8f; --ok-bg: #10291f; --ok-fg: #7fdcb4;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d131c; --surface: #141c27; --fg: #e3e9f2; --muted: #9aa7ba; --line: #263243;
+  --accent: #7ea2ff; --accent-soft: #1b2a47; --code-bg: #080d14; --code-fg: #d3def0;
+  --get: #4cc99a; --post: #f0b45a; --warn-bg: #33270f; --warn-fg: #f3cf8f; --ok-bg: #10291f; --ok-fg: #7fdcb4;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } .toc { display: none; } }
+.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 13px; }
+.toc p { text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 0 0 10px; font-size: 11px; }
+.toc a { display: block; color: var(--muted); text-decoration: none; padding: 5px 0 5px 10px; border-left: 2px solid var(--line); }
+.toc a:hover, .toc a:focus-visible { color: var(--accent); border-left-color: var(--accent); outline: none; }
+main { min-width: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; }
+h1 { font-size: clamp(28px, 4vw, 38px); margin: 0 0 8px; letter-spacing: -.01em; }
+h2 { font-size: 24px; margin: 0 0 6px; }
+h3 { font-size: 16px; margin: 24px 0 8px; }
+.lede { color: var(--muted); max-width: 68ch; margin: 0 0 24px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 6px; }
+.notice { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 8px; margin: 0 0 16px; }
+.notice.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.notice.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.notice strong { font-weight: 600; }
+section.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 24px; margin: 0 0 24px; scroll-margin-top: 24px; }
+.step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 4px; }
+.step-no { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 14px; margin: 12px 0 4px; min-width: 0; }
+.endpoint code { overflow-wrap: anywhere; }
+.verb { font-weight: 600; font-size: 12px; padding: 2px 8px; border-radius: 4px; border: 1px solid currentColor; }
+.verb.get { color: var(--get); }
+.verb.post { color: var(--post); }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-family: var(--font-body); }
+p { margin: 0 0 12px; max-width: 72ch; }
+.table-scroll { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--bg); }
+tr:last-child td { border-bottom: none; }
+td code, p code, li code { font-family: var(--font-mono); font-size: 13px; background: var(--accent-soft); color: var(--fg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.code-block { position: relative; margin: 0 0 12px; }
+pre { margin: 0; background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); font-size: 13px; line-height: 1.55; padding: 16px; border-radius: 8px; overflow-x: auto; }
+.copy { position: absolute; top: 8px; right: 8px; font: 500 12px var(--font-body); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+ol.where, ul.plain { margin: 0 0 12px; padding-left: 20px; }
+ol.where li, ul.plain li { margin-bottom: 8px; }
+.path { font-family: var(--font-mono); font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
+.loc { display: grid; gap: 10px; margin: 0 0 12px; }
+.loc-row { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+@media (max-width: 560px) { .loc-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.loc-row .page { font-weight: 600; }
+.loc-row .what { min-width: 0; }
+footer { color: var(--muted); font-size: 13px; margin-top: 32px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Steps">
+    <p>Integration steps</p>
+    <a href="#before">Before you start</a>
+    <a href="#step-1">1. Marketplace config</a>
+    <a href="#step-2">2. My domains with listing</a>
+    <a href="#step-3">3. List for sale action</a>
+    <a href="#step-4">4. List several</a>
+    <a href="#step-5">5. Claim control</a>
+    <a href="#not-webui">Not for webui</a>
+  </nav>
+
+  <main>
+    <p class="eyebrow">Endless Domains · Multichain marketplace · Webui handoff</p>
+    <h1>Webui Multichain API Guide</h1>
+    <p class="lede">Everything the webui needs from the backend for multichain listing: which API to call, its parameters, a sample response, and the exact webui page and file where it plugs in. Follow the steps in order.</p>
+
+    <div class="notice warn" role="note">
+      <strong>These APIs are built but not on uat yet.</strong>
+      <span>They are merged in the backend branch <code>feature/multichain_sprints</code>, which has not been merged to uat. Build against the sample responses below now; switch to the live API once the backend team confirms the uat deploy. The request and response shapes will not change.</span>
+    </div>
+
+    <section class="step" id="before">
+      <div class="step-head"><span class="step-no">Step 0</span><h2>Before you start</h2></div>
+      <h3>Base URL and auth</h3>
+      <ul class="plain">
+        <li>Every path below sits under the same API host the webui already uses, with the <code>/api/v1</code> prefix (the existing <code>apiService.getApi</code> in <span class="path">src/core/services/api.service.ts</span> adds it).</li>
+        <li>Logged in APIs take the existing access token as <code>Authorization: Bearer &lt;accessToken&gt;</code>, exactly like the current <code>/domain/detail</code> call (<code>apiService.getApi(url, true)</code>).</li>
+      </ul>
+      <h3>Response envelope (same as every existing API)</h3>
+      <div class="code-block"><pre>{
+  "success": true,
+  "statusCode": 200,
+  "message": "…",
+  "result": { … }
+}</pre></div>
+      <h3>Amounts and chains</h3>
+      <ul class="plain">
+        <li><code>priceAmount</code> is a string in the currency's smallest unit. Divide by <code>10^decimals</code> to show it, where <code>decimals</code> comes from the config API (Step 1) for that <code>chainId</code>. USDT0 and USDC use 6 decimals; BNB USDT uses 18, so never use <code>Number</code> for the raw value.</li>
+        <li><code>priceUsd</code> is a ready to show USD string with 6 decimal places.</li>
+        <li>Chain ids: <code>137</code> Polygon, <code>8453</code> Base, <code>42161</code> Arbitrum, <code>56</code> BNB Chain, <code>1</code> Ethereum. Only chains listed by the config API are live.</li>
+      </ul>
+    </section>
+
+    <section class="step" id="step-1">
+      <div class="step-head"><span class="step-no">Step 1</span><h2>Marketplace config</h2><span class="tag">W1 · W5</span></div>
+      <p>Tells the webui which chains, collections and currencies can be listed. Fetch it once when the domains page loads and keep it in memory; refetch only when <code>version</code> changes.</p>
+      <div class="endpoint"><span class="verb get">GET</span><code>/api/v1/marketplacev2/config</code></div>
+
+      <h3>Parameters</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Name</th><th>In</th><th>Required</th><th>Notes</th></tr></thead>
+        <tbody><tr><td colspan="4">None. Public endpoint, no auth header needed.</td></tr></tbody>
+      </table></div>
+
+      <div class="notice warn" role="note">
+        <strong>Why a live call can still show only Polygon</strong>
+        <span>The response is not fixed in code. It lists whatever ops have enabled in the backend registry setting. Until that setting is loaded on a server, the backend falls back to Polygon UD only. The code for every chain below is finished; each chain is switched on by configuration after its real money check. Build the webui against the full response below and read it dynamically, never assume Polygon.</span>
+      </div>
+
+      <h3>Sample response (full launch: all chains and collections)</h3>
+      <div class="code-block"><pre>{
+  "success": true,
+  "statusCode": 200,
+  "message": "marketplacev2 config",
+  "result": {
+    "version": "8c41d07a2e95",
+    "chains": [
+      {
+        "chainId": 137,
+        "name": "Polygon",
+        "seaportAddress": "0x0000000000000068F116a894984e2DB1123eB395",
+        "conduitKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "feeBps": 250,
+        "feeRecipient": "0x…",
+        "explorerUrl": "https://polygonscan.com",
+        "currency": { "token": "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", "symbol": "USDT0", "decimals": 6 }
+      },
+      {
+        "chainId": 8453,
+        "name": "Base",
+        "seaportAddress": "0x0000000000000068F116a894984e2DB1123eB395",
+        "conduitKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "feeBps": 250,
+        "feeRecipient": "0x…",
+        "explorerUrl": "https://basescan.org",
+        "currency": { "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", "symbol": "USDC", "decimals": 6 }
+      },
+      {
+        "chainId": 42161,
+        "name": "Arbitrum",
+        "seaportAddress": "0x0000000000000068F116a894984e2DB1123eB395",
+        "conduitKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "feeBps": 250,
+        "feeRecipient": "0x…",
+        "explorerUrl": "https://arbiscan.io",
+        "currency": { "token": "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9", "symbol": "USDT0", "decimals": 6 }
+      },
+      {
+        "chainId": 56,
+        "name": "BNB",
+        "seaportAddress": "0x0000000000000068F116a894984e2DB1123eB395",
+        "conduitKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "feeBps": 250,
+        "feeRecipient": "0x…",
+        "explorerUrl": "https://bscscan.com",
+        "currency": { "token": "0x55d398326f99059fF775485246999027B3197955", "symbol": "USDT", "decimals": 18 }
+      },
+      {
+        "chainId": 1,
+        "name": "Ethereum",
+        "seaportAddress": "0x0000000000000068F116a894984e2DB1123eB395",
+        "conduitKey": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "feeBps": 250,
+        "feeRecipient": "0x…",
+        "explorerUrl": "https://etherscan.io",
+        "currency": { "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "symbol": "USDC", "decimals": 6 }
+      }
+    ],
+    "collections": [
+      { "chainId": 137, "contract": "0xa9a6A3626993D487d2Dbda3173cf58cA1a9D9e9f", "provider": "UD",
+        "standard": "ERC721", "itemType": 2, "tlds": [], "expires": false, "graceDays": 0, "needsClaimControl": false },
+      { "chainId": 8453, "contract": "0xF6c1b83977DE3dEffC476f5048A0a84d3375d498", "provider": "UDBASE",
+        "standard": "ERC721", "itemType": 2, "tlds": [".ud"], "expires": false, "graceDays": 0, "needsClaimControl": false },
+      { "chainId": 42161, "contract": "0x5d482D501b369F5bA034DEC5c5fb7A50d2D6Ca20", "provider": "SPACEID_ARB",
+        "standard": "ERC721", "itemType": 2, "tlds": [".arb"], "expires": true, "graceDays": 90, "needsClaimControl": true },
+      { "chainId": 56, "contract": "0xE3b1D32e43Ce8d658368e2CBFF95D57Ef39Be8a6", "provider": "SPACEID_BNB",
+        "standard": "ERC721", "itemType": 2, "tlds": [".bnb"], "expires": true, "graceDays": 90, "needsClaimControl": true },
+      { "chainId": 1, "contract": "0x57f1887a8BF19b14fC0dF6Fd9B2acc9Af147eA85", "provider": "ENS_V1",
+        "standard": "ERC721", "itemType": 2, "tlds": [".eth"], "expires": true, "graceDays": 90, "needsClaimControl": true },
+      { "chainId": 1, "contract": "0xD4416b13d2b3a9aBae7AcD5D6C2BbDBE25686401", "provider": "ENS_WRAPPED",
+        "standard": "ERC1155", "itemType": 3, "tlds": [".eth"], "expires": true, "graceDays": 90, "needsClaimControl": false },
+      { "chainId": 1, "contract": "0xf60aba43E1f7F3DAB1186Ff03B561401C9Df85E2", "provider": "ENS_V2",
+        "standard": "ERC1155", "itemType": 3, "tlds": [".eth"], "expires": true, "graceDays": 28, "needsClaimControl": false }
+    ],
+    "listing": { "minDaysBeforeExpiry": 14, "endBufferDays": 7, "durationsDays": [7, 30, 90], "maxBulkOrders": 50 }
+  }
+}</pre></div>
+
+      <h3>What the webui should expect</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Provider</th><th>Chain</th><th>Currency</th><th>Claim control</th></tr></thead>
+        <tbody>
+          <tr><td>Unstoppable Domains</td><td>Polygon (137)</td><td>USDT0, 6 decimals</td><td>No</td></tr>
+          <tr><td>Unstoppable Domains Base</td><td>Base (8453)</td><td>USDC, 6 decimals</td><td>No</td></tr>
+          <tr><td>SPACE ID .arb</td><td>Arbitrum (42161)</td><td>USDT0, 6 decimals</td><td>Yes</td></tr>
+          <tr><td>SPACE ID .bnb</td><td>BNB (56)</td><td>USDT, 18 decimals</td><td>Yes</td></tr>
+          <tr><td>ENS unwrapped</td><td>Ethereum (1)</td><td>USDC, 6 decimals</td><td>Yes</td></tr>
+          <tr><td>ENS wrapped</td><td>Ethereum (1)</td><td>USDC, 6 decimals</td><td>No</td></tr>
+          <tr><td>ENS v2</td><td>Ethereum (1)</td><td>USDC, 6 decimals</td><td>No</td></tr>
+        </tbody>
+      </table></div>
+      <p>Freename is not in the response: it stays switched off until its token id question is answered. The exact <code>version</code> and <code>feeRecipient</code> values come from the server; the ones above are examples.</p>
+      <p>Until every chain is switched on, a live call returns a subset of this. For example, before any chain beyond Polygon is enabled, <code>chains</code> has only the 137 entry and <code>collections</code> has only the UD entry. The webui needs no change as chains are added.</p>
+
+      <h3>Fields the webui uses</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Field</th><th>Use in webui</th></tr></thead>
+        <tbody>
+          <tr><td><code>collections[].chainId</code> + <code>contract</code></td><td>A domain row is listable only when its <code>chainId</code> and <code>registryAddress</code> (Step 2) match one collection here. Compare addresses in lowercase.</td></tr>
+          <tr><td><code>collections[].needsClaimControl</code></td><td>When true (ENS v1, SPACE ID), a buyer must reclaim control after a purchase. Drives the claim action in Step 5.</td></tr>
+          <tr><td><code>chains[].currency.decimals</code></td><td>Formats <code>listing.priceAmount</code> for that chain.</td></tr>
+          <tr><td><code>listing.minDaysBeforeExpiry</code></td><td>Optional hint: names expiring within 14 days cannot be listed, so the List button can be hidden for them.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Where it integrates</h3>
+      <div class="loc">
+        <div class="loc-row"><span class="page">Profile › My Domains</span><span class="what"><span class="path">pages/profile/domains/index.tsx</span>: fetch the config once on load and pass it down to the domain views.</span></div>
+        <div class="loc-row"><span class="page">Domain manage pages</span><span class="what"><span class="path">pages/ens/manage.tsx</span>, <span class="path">pages/arb/manage.tsx</span>, <span class="path">pages/bnb/manage.tsx</span>: read <code>needsClaimControl</code> for Step 5.</span></div>
+        <div class="loc-row"><span class="page">New service call</span><span class="what">Add <code>MARKETPLACE_CONFIG = '/marketplacev2/config'</code> to <span class="path">src/core/enum/api-endpoint.enum.ts</span> and a <code>getMarketplaceConfig()</code> beside <code>getDomains</code> in <span class="path">src/core/services/domain.service.ts</span>.</span></div>
+      </div>
+    </section>
+
+    <section class="step" id="step-2">
+      <div class="step-head"><span class="step-no">Step 2</span><h2>My domains with listing status</h2><span class="tag">W3 · W4</span></div>
+      <p>The existing domains API now returns two more fields on every row: <code>chainId</code> and a separate <code>listing</code> object. Nothing existing was removed or renamed. <code>expiryStatus</code> only ever means registration expiry and never says <code>Listed</code>.</p>
+      <div class="endpoint"><span class="verb get">GET</span><code>/api/v1/domain/detail</code><span class="tag">existing API, new fields</span></div>
+
+      <h3>Parameters (all unchanged)</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Name</th><th>In</th><th>Required</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>Authorization</code></td><td>header</td><td>Yes</td><td><code>Bearer &lt;accessToken&gt;</code></td></tr>
+          <tr><td><code>page</code></td><td>query</td><td>No</td><td>Page number, default 1.</td></tr>
+          <tr><td><code>limit</code></td><td>query</td><td>No</td><td>Rows per page, default 10. The webui uses 100 per page in <code>getDomains</code>.</td></tr>
+          <tr><td><code>sort</code></td><td>query</td><td>No</td><td><code>ASC</code> (default) or <code>DESC</code>.</td></tr>
+          <tr><td><code>search</code></td><td>query</td><td>No</td><td>Domain name text search.</td></tr>
+          <tr><td><code>tlds</code></td><td>query</td><td>No</td><td>Repeat for several, e.g. <code>tlds=.crypto&amp;tlds=.eth</code>.</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Sample response</h3>
+      <div class="code-block"><pre>{
+  "success": true,
+  "statusCode": 200,
+  "message": "Domain Fetch Success",
+  "result": {
+    "data": [
+      {
+        "domainName": "example.crypto",
+        "domainProvider": "UnstoppableDomains",
+        "blockchain": "Polygon",
+        "ownerAddress": "0x1234…abcd",
+        "registryAddress": "0xa9a6A3626993D487d2Dbda3173cf58cA1a9D9e9f",
+        "token_id": "53115498937382692782103703677178119840631903773202805882273058578308100329417",
+        "expiryDate": null,
+        "expiryStatus": "Normal",
+        "chainId": 137,
+        "listing": {
+          "status": "listed",
+          "priceAmount": "25000000",
+          "priceUsd": "25.000000",
+          "currencySymbol": "USDT0",
+          "chainId": 137,
+          "orderHash": "0x9f1c…7e2a"
+        }
+      },
+      {
+        "domainName": "example.eth",
+        "domainProvider": "ENS",
+        "blockchain": "ENS",
+        "ownerAddress": "0x1234…abcd",
+        "registryAddress": "0x57f1887a8BF19b14fC0dF6Fd9B2acc9Af147eA85",
+        "token_id": "35894389512535590296087214917939553148658232315585124151394542155262163632787",
+        "expiryDate": "1798761600",
+        "expiryStatus": "Normal",
+        "chainId": 1,
+        "listing": {
+          "status": "not_listed",
+          "priceAmount": null,
+          "priceUsd": null,
+          "currencySymbol": null,
+          "chainId": 1,
+          "orderHash": null
+        }
+      },
+      {
+        "domainName": "olddomain.nft",
+        "domainProvider": "UnstoppableDomains",
+        "blockchain": "Polygon",
+        "ownerAddress": "0x1234…abcd",
+        "registryAddress": "0xa9a6A3626993D487d2Dbda3173cf58cA1a9D9e9f",
+        "token_id": "7709…",
+        "expiryDate": null,
+        "expiryStatus": "Normal",
+        "chainId": null,
+        "listing": null
+      }
+    ],
+    "paginationInfo": { "total": 3, "page": 1, "nextPage": null, "prevPage": null, "lastPage": 1 }
+  }
+}</pre></div>
+      <p>Rows also keep every other field they return today (id, resolver, zone_uuid, domain_key and so on); the sample shows the ones this guide uses.</p>
+
+      <h3>New fields</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Field</th><th>Type</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>chainId</code></td><td>number or null</td><td>Chain the domain lives on. Null for rows not yet re-synced since the release; it fills on the user's next login or refresh.</td></tr>
+          <tr><td><code>listing</code></td><td>object or null</td><td>Marketplace state. <strong>null means unknown</strong> (no chain or token id yet, or the lookup failed): show no badge and do not treat it as unlisted.</td></tr>
+          <tr><td><code>listing.status</code></td><td>string</td><td><code>listed</code> (live), <code>cancel_pending</code> (seller cancelled, waiting for chain confirmation; show as still listed), <code>not_listed</code>.</td></tr>
+          <tr><td><code>listing.priceAmount</code></td><td>string or null</td><td>Smallest units; format with the chain's decimals from Step 1.</td></tr>
+          <tr><td><code>listing.priceUsd</code></td><td>string or null</td><td>USD value, 6 decimal places.</td></tr>
+          <tr><td><code>listing.currencySymbol</code></td><td>string or null</td><td>e.g. <code>USDT0</code>, <code>USDC</code>, <code>USDT</code>.</td></tr>
+          <tr><td><code>listing.orderHash</code></td><td>string or null</td><td>Use it to link to the marketplace order page.</td></tr>
+          <tr><td><code>token_id</code>, <code>registryAddress</code></td><td>string</td><td>Already sent today; the webui drops them. Map them now (W4).</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Where it integrates</h3>
+      <div class="loc">
+        <div class="loc-row"><span class="page">Domain data mapping</span><span class="what"><span class="path">src/core/services/domain.service.ts</span>, <code>toDomainItem</code>: also map <code>token_id</code>, <code>registryAddress</code>, <code>chainId</code> and <code>listing</code>.</span></div>
+        <div class="loc-row"><span class="page">Domain type</span><span class="what"><span class="path">src/design-system/composites/profile/domains/domains.utils.ts</span>, <code>interface DomainItem</code>: add <code>tokenId</code>, <code>registryAddress</code>, <code>chainId</code>, <code>listing</code>.</span></div>
+        <div class="loc-row"><span class="page">Profile › My Domains › Listed tab</span><span class="what"><span class="path">domains.utils.ts</span>, the Listed tab filter (today <code>item.expiryStatus === 'Listed'</code>, which never matches): use <code>listing?.status === 'listed' || listing?.status === 'cancel_pending'</code>.</span></div>
+        <div class="loc-row"><span class="page">Domain cards and table</span><span class="what"><span class="path">DomainCardView.tsx</span> and <span class="path">DomainTableView.tsx</span> in <span class="path">src/design-system/composites/profile/domains/</span>: show a Listed badge with the formatted price when listed.</span></div>
+        <div class="loc-row"><span class="page">Reputation</span><span class="what"><span class="path">src/helpers/reputation-eligibility.ts</span>: keep using <code>expiryStatus === 'normal'</code>. A listed name now always keeps its real expiry status, so it is no longer dropped.</span></div>
+      </div>
+    </section>
+
+    <section class="step" id="step-3">
+      <div class="step-head"><span class="step-no">Step 3</span><h2>List for sale action</h2><span class="tag">W1</span></div>
+      <p>No new API. Uses Step 1 and Step 2 together: show <strong>List for sale</strong> on a domain only when its <code>chainId</code> and <code>registryAddress</code> match an entry in <code>config.collections</code> and <code>listing?.status</code> is <code>not_listed</code>.</p>
+      <h3>Action</h3>
+      <p>Hand the session to the marketplace with the existing <code>redirectToMarketplace</code> (in <span class="path">domains.utils.ts</span>) and open <code>/seller-hub/my-domains?list=&lt;domainName&gt;&amp;chainId=&lt;chainId&gt;</code> on the marketplace site.</p>
+      <h3>Where it integrates</h3>
+      <div class="loc">
+        <div class="loc-row"><span class="page">Domain card menu</span><span class="what"><span class="path">DomainCardActionMenu.tsx</span>: add the List for sale item.</span></div>
+        <div class="loc-row"><span class="page">Card and table views</span><span class="what"><span class="path">DomainCardView.tsx</span>, <span class="path">DomainTableView.tsx</span>: same button, same visibility rule.</span></div>
+      </div>
+    </section>
+
+    <section class="step" id="step-4">
+      <div class="step-head"><span class="step-no">Step 4</span><h2>List several</h2><span class="tag">W2</span></div>
+      <p>No API. Add a <strong>List several</strong> action on the Listed tab and in the header that opens the marketplace in select mode with <code>?bulk=1</code>, through the same <code>redirectToMarketplace</code> handoff. The marketplace owns the bulk drawer; the webui does not build a second one.</p>
+      <div class="loc">
+        <div class="loc-row"><span class="page">Profile › My Domains</span><span class="what"><span class="path">pages/profile/domains/index.tsx</span>, Listed tab toolbar.</span></div>
+        <div class="loc-row"><span class="page">Header</span><span class="what"><span class="path">src/design-system/layouts/header/index.tsx</span>, next to the existing Marketplace item.</span></div>
+      </div>
+    </section>
+
+    <section class="step" id="step-5">
+      <div class="step-head"><span class="step-no">Step 5</span><h2>Claim control after purchase</h2><span class="tag">W5</span></div>
+      <p>No backend API for the action itself. When a buyer gets an ENS v1 or SPACE ID name through the marketplace, the registry owner can still be the seller. Show a <strong>Claim control</strong> action when the domain's collection has <code>needsClaimControl: true</code> (Step 1) and the registry owner is not the connected wallet. The button calls <code>reclaim</code> on that collection's base registrar from the user's wallet.</p>
+      <div class="loc">
+        <div class="loc-row"><span class="page">ENS manage</span><span class="what"><span class="path">pages/ens/manage.tsx</span> (ENS v1 BaseRegistrar names).</span></div>
+        <div class="loc-row"><span class="page">SPACE ID manage</span><span class="what"><span class="path">pages/arb/manage.tsx</span> and <span class="path">pages/bnb/manage.tsx</span>.</span></div>
+      </div>
+    </section>
+
+    <section class="step" id="not-webui">
+      <div class="step-head"><span class="step-no">Reference</span><h2>Not for webui</h2></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>API</th><th>Why the webui does not need it</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /api/v1/marketplacev2/orders/listing-status/sync</code></td><td>The marketplace calls it before opening its bulk drawer. The webui keeps its existing refresh, <code>GET /api/v1/domain/detail/refresh_domain</code>, unchanged.</td></tr>
+          <tr><td><code>GET /api/v1/domain/detail/marketplace</code></td><td>Same new fields as Step 2, but the webui has no caller for it today; it serves the marketplace's public seller view.</td></tr>
+          <tr><td><code>GET /api/v1/domain/detail/user-analytic</code></td><td>The analytics page (<span class="path">pages/profile/user-analytics</span>) keeps its own API; it was not changed by the multichain work.</td></tr>
+          <tr><td>Search price on taken names</td><td>Dropped by product (W6). Search keeps the disabled Taken button.</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <div class="notice ok" role="note">
+      <strong>Checklist for the webui developer</strong>
+      <span>1. Add the config call. 2. Map the four new domain fields. 3. Switch the Listed tab to <code>listing.status</code>. 4. Add List for sale and List several. 5. Add Claim control on the ENS and SPACE ID manage pages. Treat <code>listing: null</code> as unknown, never as unlisted.</span>
+    </div>
+
+    <footer>Source: backend branch feature/multichain_sprints (sprints MC-05, MC-19, MC-20), checked against the code. Webui paths checked against the webui uat branch.</footer>
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.code-block').forEach(function (block) {
+  var pre = block.querySelector('pre');
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'copy';
+  btn.textContent = 'Copy';
+  btn.addEventListener('click', function () {
+    var text = pre.innerText;
+    var done = function () { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy'; }, 1500); };
+    var fallback = function () { var r = document.createRange(); r.selectNodeContents(pre); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = 'Selected'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, fallback); } else { fallback(); }
+  });
+  block.appendChild(btn);
+});
+</script>
+</body>
+</html>
