@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forks Explained</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 24px; margin: 44px 0 12px; }
+  h3 { font-size: 18px; margin: 24px 0 8px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; margin: 14px 0; }
+  .big { font-size: 19px; }
+  .note { background: var(--accent-soft); border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+  .ok { background: var(--ok-soft); border-radius: 12px; padding: 14px 16px; }
+  .no { background: var(--bad-soft); border-radius: 12px; padding: 14px 16px; }
+  .warn { background: var(--warn-soft); border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps li { counter-increment: s; position: relative; padding: 12px 14px 12px 52px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin: 8px 0; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; display: grid; place-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+  .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; background: var(--surface-soft); padding: 1px 6px; border-radius: 6px; }
+  pre { background: var(--surface-soft); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 14px; }
+  pre code { background: none; padding: 0; }
+  svg text { font-family: system-ui, sans-serif; }
+  .diagram { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .d-box { fill: var(--surface-soft); stroke: var(--border); }
+  .d-real { fill: var(--accent-soft); stroke: var(--accent); }
+  .d-local { fill: var(--ok-soft); stroke: var(--ok); }
+  .d-text { fill: var(--text); font-size: 14px; }
+  .d-muted { fill: var(--text-muted); font-size: 12px; }
+  .d-line { stroke: var(--text-muted); stroke-width: 1.5; fill: none; }
+  @media (max-width: 640px) { .two { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Multi chain marketplace · phase 8</p>
+      <h1>Forks and Foundry, in plain English</h1>
+      <p class="lede">What a fork is, what Foundry is, how they work, and how our test script uses them. No blockchain knowledge needed. Written 1 Dec 2026.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <nav class="toc">
+    <a href="#short">The short version</a>
+    <a href="#chain">A blockchain first</a>
+    <a href="#fork">What a fork is</a>
+    <a href="#how">How a fork works</a>
+    <a href="#pretend">Pretending to be someone</a>
+    <a href="#foundry">What Foundry is</a>
+    <a href="#ours">Our script</a>
+    <a href="#limits">What it can't do</a>
+    <a href="#why">Why Mohit sir wants it</a>
+    <a href="#safety">Is it safe?</a>
+    <a href="#words">Words</a>
+  </nav>
+
+  <h2 id="short">The short version</h2>
+  <div class="card big">
+    A <b>fork</b> is a private copy of a real blockchain that runs on your own computer. You can do anything on it (list, buy, cancel, move names) with free fake money, and the real chain never notices. <b>Foundry</b> is the free toolbox that makes the copy; its tool <b>Anvil</b> is the copy machine.
+  </div>
+
+  <h2 id="chain">A blockchain first, in one minute</h2>
+  <p>Think of a blockchain (Polygon, Base, BNB…) as a <b>giant shared notebook</b> that thousands of computers keep identical copies of. Every page records who owns what: how many coins each wallet has, who owns which domain name, and the rules (programs called <b>contracts</b>, like Seaport, the marketplace contract).</p>
+  <p>To change the notebook (send coins, list or buy a name) you write a <b>transaction</b>. It costs a small <b>gas</b> fee, needs your wallet's signature, and once it's in, it's permanent. That's great for real money, and terrible for testing: every test costs real gas, and a mistake can't be undone.</p>
+
+  <h2 id="fork">What a fork is</h2>
+  <p>A fork is like <b>photocopying that notebook at this exact moment</b> and taking the copy home. The copy has everything: every wallet, every balance, every domain name, every contract, exactly as they were when you copied it.</p>
+  <div class="diagram" role="img" aria-label="The real chain is copied once into a fork on your computer; your tests change only the copy">
+    <svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">
+      <rect class="d-real" x="20" y="40" width="250" height="140" rx="14"/>
+      <text class="d-text" x="40" y="72" font-weight="700">Real Base chain</text>
+      <text class="d-muted" x="40" y="96">Everyone uses it</text>
+      <text class="d-muted" x="40" y="118">Real money, real gas</text>
+      <text class="d-muted" x="40" y="140">Changes are permanent</text>
+      <text class="d-muted" x="40" y="162">Keeps moving on</text>
+      <path class="d-line" d="M275 110 L440 110" marker-end="url(#arrow)"/>
+      <text class="d-muted" x="300" y="98">copied when you start</text>
+      <text class="d-muted" x="318" y="132">(Anvil)</text>
+      <rect class="d-local" x="450" y="40" width="250" height="140" rx="14"/>
+      <text class="d-text" x="470" y="72" font-weight="700">Your fork</text>
+      <text class="d-muted" x="470" y="96">Only your computer</text>
+      <text class="d-muted" x="470" y="118">Free fake money</text>
+      <text class="d-muted" x="470" y="140">Reset with Ctrl+C</text>
+      <text class="d-muted" x="470" y="162">127.0.0.1:8546</text>
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" style="fill: var(--text-muted)"/></marker></defs>
+    </svg>
+  </div>
+  <p>From then on the two go separate ways. The real chain keeps moving with everyone else's transactions; your copy only changes when <b>you</b> change it. Close it and start again, and you get a fresh copy of the chain as it is right now.</p>
+  <div class="note"><b>Why it's so useful for us:</b> the copy has the <b>real</b> Seaport contract and the <b>real</b> domain contracts. So if listing or buying works on the fork, it is very likely to work on the real chain too. A made up "test chain" can't promise that.</div>
+
+  <h2 id="how">How a fork works, a little deeper</h2>
+  <p>Copying a whole blockchain would take hundreds of gigabytes. Anvil is smarter: it copies <b>lazily</b>.</p>
+  <ol class="steps">
+    <li>When it starts, it only remembers <b>which moment</b> (block number) it is copying, for example "Base, block 64,608,681".</li>
+    <li>When something on your fork needs a piece of data (say, "who owns this name?"), Anvil <b>asks the real chain once</b> through a public connection (an RPC), keeps the answer, and serves it locally after that.</li>
+    <li>When you <b>change</b> something (send coins, move a name), the change is stored <b>only on your computer</b>. The real chain is never written to.</li>
+    <li>Anvil also makes new blocks instantly, so a transaction that takes seconds on the real chain is done immediately.</li>
+  </ol>
+  <p>To the app and to MetaMask, the fork looks exactly like the real chain: same chain id (8453 for Base), same contracts. The only difference is its address: <code>http://127.0.0.1:8546</code> instead of a public URL. <code>127.0.0.1</code> always means "this computer".</p>
+
+  <h2 id="pretend">The trick: pretending to be someone</h2>
+  <p>On the real chain, only the owner of a wallet (whoever has its secret key) can move its coins or names. On a fork, Anvil has a special power called <b>impersonation</b>: you can tell it "act as this address", and it lets you send transactions from that address <b>without its key</b>.</p>
+  <p>That's how our script gives you a real domain name to test with: it looks up who owns a name today, pretends to be them <b>on the fork only</b>, and moves the name to your test wallet. On the real chain, nothing happened; the real owner still has it.</p>
+  <p>Anvil can also simply <b>set</b> balances. That's how your wallet gets 100 ETH for gas and 1,000 USDC: the script writes the numbers straight into the copy. For one coin (USDT0 on Arbitrum) that stores its numbers in an unusual place, the script instead borrows from a real holder by impersonating them, just as Guru's backend fork tests do.</p>
+
+  <h2 id="foundry">What Foundry is</h2>
+  <p><b>Foundry</b> is a free, open source toolbox for people who build on Ethereum style blockchains. It's one of the most widely used, and our backend team already uses it for its own fork tests. It comes with four tools; we mainly use the first two:</p>
+  <div class="tablewrap"><table>
+    <tr><th>Tool</th><th>What it does</th><th>Do we use it?</th></tr>
+    <tr><td><b>anvil</b></td><td>Runs a local blockchain, including forks of real chains. The "copy machine".</td><td>Yes, the script starts it for you</td></tr>
+    <tr><td><b>cast</b></td><td>A command line helper to read from or write to a chain: "who owns this token?", "what's this balance?"</td><td>Yes, for checking things by hand</td></tr>
+    <tr><td><b>forge</b></td><td>Builds and tests smart contracts (Solidity).</td><td>No, we don't write contracts</td></tr>
+    <tr><td><b>chisel</b></td><td>A playground to try Solidity code line by line.</td><td>No</td></tr>
+  </table></div>
+  <p>It was installed on 1 Dec 2026 into <code>C:\Users\ACER\.foundry\bin</code> (version 1.10.1), from Foundry's official GitHub releases, which the installer checks before using. It doesn't change anything else on the computer. To update it later, run <code>~/.foundry/bin/foundryup</code> in Git Bash.</p>
+
+  <h2 id="ours">Our script, step by step</h2>
+  <p><code>scripts/multichain-forks/fork.mjs</code>, run with for example:</p>
+  <pre><code>node scripts/multichain-forks/fork.mjs base --wallet 0xYourAddress --name gurugracias.u</code></pre>
+  <ol class="steps">
+    <li><b>Starts Anvil</b> with a copy of the chain you named (polygon, base, arbitrum, bnb or ethereum), each on its own port so several can run side by side.</li>
+    <li><b>Waits</b> until the copy answers, and prints the block it copied.</li>
+    <li><b>Gives your wallet 100</b> of the chain's gas coin (POL, ETH or BNB).</li>
+    <li><b>Gives your wallet 1,000</b> of the chain's stablecoin (USDT0, USDC or USDT), the coin buyers pay with.</li>
+    <li><b>Gives your wallet a real domain name</b> from that chain's collection: the one you name, or else one that changed hands recently. It checks afterwards that you really own it on the fork.</li>
+    <li><b>Prints what to put in MetaMask</b> and in <code>.env.local</code>, and stays open. Ctrl+C stops it and everything resets.</li>
+  </ol>
+  <p>It refuses to send anything anywhere except <code>127.0.0.1</code> (this computer), so it can't touch a real chain by mistake.</p>
+  <h3>Tested on 1 Dec 2026 (by Claude, with a made up wallet address)</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Chain</th><th>Gas</th><th>Stablecoin</th><th>Name</th></tr>
+    <tr><td>Polygon</td><td>✓ POL</td><td>✓ USDT0</td><td>✓ with your own name (<code>--name westbengal.og</code>); recent names there are often held by UD's own contracts, so picking one at random didn't work</td></tr>
+    <tr><td>Base</td><td>✓ ETH</td><td>✓ USDC</td><td>✓ <code>gurugracias.u</code></td></tr>
+    <tr><td>Arbitrum</td><td>✓ ETH</td><td>✓ USDT0 (borrowed from a holder)</td><td>✓ <code>hello.arb</code></td></tr>
+    <tr><td>BNB</td><td>✓ BNB</td><td>✓ USDT (18 decimals)</td><td>✓ a recent <code>.bnb</code> name</td></tr>
+    <tr><td>Ethereum</td><td>✓ ETH</td><td>✓ USDC</td><td>✓ a recent <code>.eth</code> name (ENS v1)</td></tr>
+  </table></div>
+  <div class="warn"><b>Found while testing:</b> names on UD's Base contract end in <b><code>.u</code></b> (for example <code>gurugracias.u</code>, which is also what the backend's own tests use), but Guru's API guide and our mock config list <code>.ud</code>. That's a question for Guru before phase 9.</div>
+  <p>Not handled yet: wrapped ENS and ENSv2, which work differently (ERC1155). Phase 11 adds them.</p>
+
+  <h2 id="limits">What a fork can and can't do</h2>
+  <div class="two">
+    <div class="ok"><b>Can</b>
+      <ul>
+        <li>Test approvals, signatures, cancels and purchases against the real contracts</li>
+        <li>Test chains our backend doesn't support yet (Base, Arbitrum, BNB, Ethereum)</li>
+        <li>Test 18 decimal money (BNB USDT) end to end on the chain side</li>
+        <li>Use real names without owning them</li>
+        <li>Cost nothing and be reset any time</li>
+      </ul>
+    </div>
+    <div class="no"><b>Can't</b>
+      <ul>
+        <li>Talk to our backend: uat never sees the fork, so a listing signed there can't be saved, and My Domains won't show a name moved on the fork</li>
+        <li>Be shared: only your computer can reach it</li>
+        <li>Prove everything: Gate B on uat, with one real low value name per collection, is still the final test</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="why">Why Mohit sir's document asks for it</h2>
+  <p>His multi chain requirements say every collection must pass list, buy, delist and transfer away <b>"on a fork, then once with a real low value name"</b>, and they have a separate ticket, <b>"Rigs: fork scripts and one low value name per collection for testing"</b>, marked as something that can start right away without the backend. This script is that rig. The real low value names are the second half; they need his budget (plan question Q4).</p>
+
+  <h2 id="safety">Is it safe?</h2>
+  <ul>
+    <li><b>No real money moves.</b> Everything happens in the copy on your computer.</li>
+    <li><b>No private keys are used</b> by the script. Impersonation works only on a fork.</li>
+    <li><b>MetaMask:</b> while MetaMask is pointed at the fork RPC, what you see is the copy, not your real balance. Switch back to the normal network afterwards so you don't get confused.</li>
+    <li><b>The app:</b> if you put the fork address in <code>.env.local</code>, remove it when you're done, or the app keeps reading the fork.</li>
+  </ul>
+
+  <h2 id="words">Words used here</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Word</th><th>Meaning</th></tr>
+    <tr><td>Fork</td><td>A private copy of a real chain, on your computer</td></tr>
+    <tr><td>Anvil</td><td>Foundry's tool that runs the copy</td></tr>
+    <tr><td>RPC</td><td>The web address an app uses to talk to a chain</td></tr>
+    <tr><td>Block</td><td>One page of the chain's notebook; the fork copies "as of" one block</td></tr>
+    <tr><td>Chain id</td><td>A chain's number: Polygon 137, Base 8453, Arbitrum 42161, BNB 56, Ethereum 1</td></tr>
+    <tr><td>Gas</td><td>The small fee paid in the chain's own coin for every transaction</td></tr>
+    <tr><td>Stablecoin</td><td>A coin worth about 1 US dollar (USDT, USDT0, USDC); buyers pay in it</td></tr>
+    <tr><td>Contract</td><td>A program living on the chain, such as Seaport or a domain registry</td></tr>
+    <tr><td>Impersonation</td><td>On a fork only: acting as any address without its key</td></tr>
+    <tr><td>Token id</td><td>The number that identifies one domain name inside its collection</td></tr>
+  </table></div>
+  <p style="margin-top:24px">How to run it: <code>scripts/multichain-forks/README.md</code>.</p>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

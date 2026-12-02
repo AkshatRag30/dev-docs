@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 9 Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · multi chain phase 9</p>
+      <h1>Listing and delisting on the name's own chain</h1>
+      <p class="lede">Every line phase 9 adds or changes, drawn where it appears. Examples use a Base name (gas in ETH); the app fills in each name's own chain and gas coin. Branch <code>multichain-frontend</code>; nothing is built until you approve.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New or changed wording to approve</span><span class="o">Already approved, unchanged</span></div>
+
+  <h2>Part A · Listing asks for the name's chain</h2>
+  <p class="muted">Same approved sentences as today; only "Polygon" becomes the name's chain.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · Single listing, wallet on another network</h3>
+      <p class="when">Banner in the listing drawer (bulk drawer says "the orders")</p>
+      <div class="drawer"><div class="form">
+        <div class="warnbox"><b>Wrong network</b><br><span class="new">Listings for this name settle on Base, so the order cannot be signed from another network.</span></div>
+        <span class="btn">Switch to Base</span>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>A2 · The switch didn't work</h3>
+      <p class="when">Toast, single and bulk</p>
+      <div class="toast err"><div><b>Could not switch networks</b><span class="new">Please switch to Base manually in your wallet.</span></div></div>
+      <p class="when" style="margin-top:12px">Toast when signing starts on the wrong network</p>
+      <div class="toast err"><div><b>Wrong network</b><span class="new">Listings for this name settle on Base, so this token cannot be signed from another network.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>A3 · Bulk, the wallet moved off the chain</h3>
+      <p class="when">Bulk result after pressing List</p>
+      <div class="drawer"><div class="dbody"><div class="icon bad">!</div><h4>Nothing was listed</h4><p class="new">Your wallet is on the wrong network. Switch to Base and try again. Nothing was listed.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>A4 · Bulk, the chain didn't answer</h3>
+      <p class="when">Bulk result (backend code CHAIN_UNAVAILABLE)</p>
+      <div class="drawer"><div class="dbody"><div class="icon bad">!</div><h4>Not listed yet</h4><p class="new">We couldn't reach Base to check your names. Try again in a moment. You won't need to sign again.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>A5 · Any read failed (all flows)</h3>
+      <p class="when">Toast. It's shared by many flows that don't know the chain, so it names none</p>
+      <div class="toast err"><div><b>Error</b><span class="new">We couldn't reach the blockchain network. Please try again in a moment.</span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Was: "We couldn't reach the Polygon network. Please try again in a moment."</p>
+    </div>
+  </div>
+
+  <h2>Part B · Which names can be listed</h2>
+  <p class="muted">Today only Polygon names can. After phase 9, any name whose chain and collection the marketplace has switched on can. Until the backend switches a chain on, nothing changes for users.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Select button tooltip, name not supported</h3>
+      <p class="when">Bulk select mode, on a name the marketplace can't list yet</p>
+      <div class="toast inf"><div><b>Tooltip</b><span class="new">This name can't be listed on the marketplace yet</span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Was: "Only Polygon names can be listed for now". The row's own button stays "Coming soon" (unchanged).</p>
+    </div>
+    <div class="shot">
+      <h3>B2 · Select button tooltip, other chain</h3>
+      <p class="when">Bulk select or delist mode, the name is on a different chain from the batch</p>
+      <div class="toast inf"><div><b>Tooltip</b><span class="new">This name is on another chain. One batch works on one chain.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>B3 · Bulk delist, no chain picked</h3>
+      <p class="when">Delist mode with several chains and the filter on All chains</p>
+      <div class="toast inf"><div><b>Tooltip</b><span class="new">Pick a chain in the chain filter to start selecting. One batch cancels on one chain.</span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Listing keeps its approved "…One batch lists on one chain."</p>
+    </div>
+    <div class="shot">
+      <h3>B4 · Link from the domains site, name not supported</h3>
+      <p class="when">Toast on My Domains after <code>?list=hello.arb&amp;chainId=42161</code></p>
+      <div class="toast inf"><div><b>hello.arb can't be listed here yet</b><span class="new">This name's chain isn't open for listing on the marketplace yet.</span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Was: "Only Polygon domains can be listed on the marketplace for now." The "isn't here yet" toast stays as approved.</p>
+    </div>
+  </div>
+
+  <h2>Part C · The backend refuses a listing (new codes)</h2>
+  <p class="muted">Single listing shows the toast; bulk shows the short reason next to the name in the "Not listed" list.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>C1 · CHAIN_NOT_SUPPORTED</h3>
+      <div class="toast err"><div><b>Error</b><span class="new">Listing on Base isn't open yet. Nothing was listed.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Chain not open for listing yet</p>
+    </div>
+    <div class="shot">
+      <h3>C2 · COLLECTION_NOT_SUPPORTED</h3>
+      <div class="toast err"><div><b>Error</b><span class="new">This kind of name can't be listed on the marketplace yet. Nothing was listed.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">This kind of name can't be listed yet</p>
+    </div>
+    <div class="shot">
+      <h3>C3 · CURRENCY_NOT_SUPPORTED</h3>
+      <p class="when">The marketplace changed Base's currency while the page was open</p>
+      <div class="toast err"><div><b>Error</b><span class="new">The marketplace's settings for Base changed. Refresh the page and try again.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Settings changed, refresh and try again</p>
+    </div>
+    <div class="shot">
+      <h3>C4 · NAME_EXPIRES_TOO_SOON</h3>
+      <p class="when">Reuses the approved expiry lines (30 Nov); "14" comes from the marketplace settings</p>
+      <div class="toast err"><div><b>Error</b><span>This name expires within 14 days, so it can't be listed. Renew it first.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Expires within 14 days. Renew it to list it</p>
+    </div>
+  </div>
+
+  <h2>Part D · Delisting on the listing's chain</h2>
+  <p class="muted">Same approved sentences; "Polygon" and "POL" become the listing's chain and its gas coin.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>D1 · Bulk delist, before confirming</h3>
+      <div class="drawer"><div class="form"><p class="new" style="margin:0">One transaction cancels all 3 on the blockchain. You pay a small network fee in ETH, once. After that, nobody can buy them at these prices.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>D2 · Waiting for the wallet and the chain</h3>
+      <div class="toast inf"><div><b>Info</b><span class="new">Confirm the cancel in your wallet. It costs a small network fee in ETH.</span></div></div>
+      <div class="drawer" style="margin-top:12px"><div class="dbody"><div class="spin"></div><h4 class="new">Confirming on Base</h4><p>Waiting for the network to confirm the cancel. This usually takes a few seconds.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>D3 · Wallet on another network</h3>
+      <div class="toast err"><div><b>Error</b><span class="new">Switch your wallet to Base to cancel this listing.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>D4 · Not enough gas</h3>
+      <div class="toast err"><div><b>Error</b><span class="new">Not enough ETH to pay the network fee. Add a little ETH and try again.</span></div></div>
+    </div>
+  </div>
+
+  <h2>Not in this page</h2>
+  <ol class="ask">
+    <li>Ethereum gas notes and the ENS refusals: phase 11, with their own page.</li>
+    <li>The Q15 question (<code>.u</code> or <code>.ud</code> on Base) changes no wording; only the mock settings.</li>
+  </ol>
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('toggle');
+    btn.addEventListener('click', function () {
+      var root = document.documentElement;
+      var dark = root.getAttribute('data-theme') === 'dark' || (!root.getAttribute('data-theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      var next = dark ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

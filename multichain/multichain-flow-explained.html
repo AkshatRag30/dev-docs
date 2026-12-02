@@ -130,6 +130,68 @@
 
   <nav class="toc"><a href="#phase6easy">Phase 6 in easy words</a><a href="#phase5easy">Phase 5 in easy words</a><a href="#phase4easy">Phase 4 in easy words</a><a href="#phase3easy">Phase 3 in easy words</a><a href="#phase2easy">Phase 2 in easy words</a><a href="#start">Page load</a><a href="#list">Listing</a><a href="#bulk">Bulk listing</a><a href="#delist">Delist</a><a href="#buy">Buying</a><a href="#trails">Trails</a><a href="#show">Showing prices</a></nav>
 
+  <h2 id="phase12easy">Phase 12 explained in easy words (2 Dec 2026)</h2>
+  <div class="card">
+    <p><b>Two logos per name:</b> the round one beside the name says who issued it (Unstoppable Domains, ENS, now SPACE ID for .arb and .bnb); the small badge says which chain it lives on (Polygon, Base, Arbitrum …). Before, .arb and .bnb showed the chain logo in both places.</p>
+    <p><b>Chain filters follow the backend:</b> the dropdown lists exactly the chains the backend has switched on, so nothing in the frontend changes when a new chain goes live.</p>
+    <p class="muted">Claim control after buying ENS or SPACE ID names waits for the main website (decided 2 Dec: marketplace only for this deployment).</p>
+  </div>
+
+  <h2 id="phase11easy">Phase 11 explained in easy words (1 Dec 2026)</h2>
+  <div class="callout ok"><p><b>ENS names come in three kinds, each its own contract on Ethereum. The app now treats each kind the way that contract needs.</b></p></div>
+  <div class="tablecard"><table>
+    <tr><th>Kind</th><th>Token type</th><th>Expiry is read from</th><th>Approval row says</th></tr>
+    <tr><td>ENS (plain)</td><td>ERC721</td><td><code>nameExpires</code>, or the earlier ENSv2 date if it moved there</td><td>ENS · Ethereum</td></tr>
+    <tr><td>Wrapped ENS</td><td>ERC1155</td><td>The wrapper's date minus the 90 grace days</td><td>Wrapped ENS · Ethereum</td></tr>
+    <tr><td>ENS v2</td><td>ERC1155</td><td><code>getState</code> on the new registry</td><td>ENS v2 · Ethereum</td></tr>
+  </table></div>
+  <p>A bulk batch on Ethereum can mix all three: each name is signed with its own contract and token type, and the seller approves each contract once. Because Ethereum's fees are much higher than the other chains', the approval, delist and buy screens say so there.</p>
+  <p class="muted">When an ENS listing ends by itself (the owner moved the name, locked it, or an ENS v2 token changed), the order page now says why in a sentence instead of a code.</p>
+
+  <h2 id="phase10easy">Phase 10 explained in easy words (1 Dec 2026)</h2>
+  <div class="callout ok"><p><b>The buyer pays on the chain the name is listed on, in that chain's stablecoin, with that chain's gas coin.</b></p></div>
+<pre class="snip">Listing on Base      → wallet switched to Base
+                     → balance and approval in Base USDC
+                     → Seaport on Base fills the order
+                     → "You need ETH for gas" if the wallet has none
+Listing on Polygon   → exactly as before, and "Pay with any token" (Trails) is offered
+Listing on BNB       → USDT with 18 decimals, read from the order's own amounts</pre>
+  <p class="muted">Safety check: if an order doesn't pay in its chain's stablecoin, the drawer refuses to load it instead of approving the wrong token.</p>
+
+  <h2 id="phase9easy">Phase 9 explained in easy words (1 Dec 2026)</h2>
+
+  <h4>The problem</h4>
+  <div class="card"><p>Listing and delisting were wired to one place: Polygon. A Base name would have been signed for Polygon's marketplace, approved on the wrong contract, and cancelled on the wrong chain.</p></div>
+
+  <h4>What phase 9 did, in one sentence</h4>
+  <div class="callout ok"><p><b>Each name now carries its own address on the blockchain (chain + contract), and every step of listing and delisting happens there.</b></p></div>
+
+  <h4>Following one Base name through the flow</h4>
+<pre class="snip">My Domains row  gurugracias.u   rowId "8453:0xf6c1…d498:…"
+  → listingTarget  Base, UD Base contract       (useMyDomainsData)
+  → context        Base Seaport, USDC, 2.5%     (domainListingContext)
+  → wallet         "Switch to Base"             (checkNetwork / switchNetwork)
+  → approval       UD Base contract on Base     (useNftApprovals)
+  → expiry         expiryOf on Base, 0 = never  (expiryReadFor)
+  → signature      Seaport on Base, priced in USDC
+  → backend        POST with chainId 8453
+Delist           cancel on Base's Seaport, "fee in ETH"</pre>
+
+  <h4>Which names can be listed</h4>
+  <div class="tablecard"><table>
+    <tr><th>The row says</th><th>Result</th></tr>
+    <tr><td>A rowId with chain and contract (new backend)</td><td>That collection, if the config lists it</td></tr>
+    <tr><td>Only a listing order</td><td>The order's chain and contract</td></tr>
+    <tr><td>Neither (today's uat)</td><td>The provider's chain, if the config has exactly one collection there (Polygon UD today)</td></tr>
+    <tr><td><code>not_supported</code>, or a collection the config doesn't list</td><td>"Coming soon"; tooltip "This name can't be listed on the marketplace yet"</td></tr>
+  </table></div>
+
+  <h4>Batches</h4>
+  <p>One bulk listing signature and one cancel transaction each run on one chain, so both batches keep to one chain, picked in the chain filter when there are several.</p>
+
+  <h4>What you will see on uat today</h4>
+  <p class="muted">Nothing new: the backend's settings only offer Polygon, so every name behaves exactly as before. Base, Arbitrum and BNB light up when Guru's backend switches them on, or locally with the full mock config on a fork.</p>
+
   <h2 id="phase6easy">Phase 6 explained in easy words (30 Nov 2026)</h2>
 
   <h4>The problem in one picture</h4>

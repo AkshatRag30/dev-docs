@@ -57,11 +57,11 @@ Rough size for one developer: phases 1 to 7 about a week and a half; phases 8 to
 | 5 | C5 money and decimals | MC-06, MC-18 field names (fallbacks) | now |
 | 6 | C6 rows know their chain | MC-07, MC-18, MC-20 shapes (fallbacks) | now |
 | 7 | Gate A: Polygon regression | today's uat | after 6 |
-| 8 | Rigs: forks and test names | none; names need Mohit sir's budget | now, in parallel |
-| 9 | C4 list on the name's chain, C8 check | MC-13 to MC-17 on uat | build now, test on forks |
-| 10 | C4 buy on each chain (Trails per chain set aside, Q10, 30 Nov) | nothing | build now, test on forks |
-| 11 | ENS | MC-12, MC-14, MC-17, MC-19 on uat | build now, test on forks |
-| 12 | C7 providers and filters, C9 claim control, Q13 | config on uat | now |
+| 8 | Rigs: forks and test names | none; names need Mohit sir's budget | **done 1 Dec (b07f33d)** |
+| 9 | C4 list on the name's chain, C8 check | MC-13 to MC-17 on uat | **done 1 Dec (bce370b); other chains tested in Gate B** |
+| 10 | C4 buy on each chain (Trails per chain set aside, Q10, 30 Nov) | nothing | **done 1 Dec (212e3b6); other chains tested in Gate B** |
+| 11 | ENS | MC-12, MC-14, MC-17, MC-19 on uat | **done 1 Dec (e6a0070); ENS tested in Gate B** |
+| 12 | C7 providers and filters, C9 claim control, Q13 | config on uat | **C7 built 2 Dec; C9 after deployment (webui, Mohit sir 2 Dec: marketplace only); Q13 waits** |
 | 13 | Gate B: every collection on uat, PR | everything on uat, chains switched on | last |
 
 ### Phase 0: setup, baseline and messages (no code)
@@ -256,7 +256,9 @@ The file changes page keeps the exact list per phase.
 | Q12 | UD expiry checked per name on the backend | Our drawer keeps checking `expiryOf` | Nothing for us |
 | Q13 | Meaning of Profile's Default network | Preselected chain filter | Phase 12 item 4 |
 | Q14 | Keep the live test networks (Sepolia, Arbitrum Sepolia, BNB testnet) in the wallet? Phase 3 removed all six testnets; not in Mohit sir's C2 (added 30 Nov, the user asks him on 1 Dec) | Removed | Two line change in `src/config/wagmi.ts` and `src/config/appKit.ts` |
-| Designer | Claim control, ENS refusals, several approvals, Ethereum gas | Approved wording mockups in our existing components | Phases 9, 11, 12 polish |
+| Q15 | UD names on Base end in `.u` on chain (backend tests use `gurugracias.u`); the guide and `MOCK_CONFIG_FULL` say `.ud`. Which is right? (found 1 Dec in phase 8) | `.ud` in the mock until answered | Phase 9 UD Base listing |
+| Q16 | The single listing price field and the "lowest price" message say "USDT" on every chain; a Base listing is in USDC. Show the chain's own coin (Polygon would then read "USDT0")? (found 1 Dec in phase 9, tied to Q8) | **Answered 1 Dec (user):** keep "USDT" for now | Nothing |
+| Designer | Claim control, ENS refusals, several approvals, Ethereum gas; also (1 Dec) the remaining "small network fee" lines on Ethereum (approval waiting screen, success notes) | Approved wording mockups in our existing components | Phases 9, 11, 12 polish |
 
 ## 8. Paste ready prompts, one per phase
 

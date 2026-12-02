@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 10 Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · multi chain phase 10</p>
+      <h1>Buying on the listing's own chain</h1>
+      <p class="lede">Every line phase 10 changes in the buy drawer, drawn where it appears. Examples use a name listed on Base (gas in ETH); the app fills in each listing's chain and gas coin. Prices stay in USDT for now (your answer to Q16). Nothing is built until you approve.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New or changed wording to approve</span><span class="o">Already approved, unchanged</span></div>
+
+  <h2>Part A · The buy drawer names the listing's chain</h2>
+  <p class="muted">Same sentences as today; only "Polygon" and "POL" change.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · Not enough gas</h3>
+      <p class="when">Review step, warning banner</p>
+      <div class="drawer"><div class="form">
+        <div class="warnbox"><b class="new">You need ETH for gas</b><br><span class="new">Buying needs a small amount of ETH for network fees, separate from the 50.00 USDT price. Add ETH to your wallet on Base to continue.</span></div>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>A2 · What you pay</h3>
+      <p class="when">Review step, the fee row</p>
+      <div class="drawer"><div class="form">
+        <p class="help" style="display:flex;justify-content:space-between"><span>Listing price</span><b>50.00 USDT</b></p>
+        <p class="help" style="display:flex;justify-content:space-between"><span>Marketplace fee</span><b>Paid by the seller</b></p>
+        <p class="help" style="display:flex;justify-content:space-between"><span>Network fee</span><b class="new">Paid in ETH, shown in your wallet</b></p>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>A3 · The chain didn't answer</h3>
+      <p class="when">Blocked screen when the listing can't be read</p>
+      <div class="drawer"><div class="dhead"><span>Connection issue</span><span>×</span></div>
+        <div class="dbody"><div class="icon bad">!</div><h4 class="new">Couldn't reach the Base network</h4><p>We couldn't reach the blockchain network. Please try again in a moment.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>A4 · The switch didn't work</h3>
+      <p class="when">Toast</p>
+      <div class="toast err"><div><b>Could not switch networks</b><span class="new">Please switch to Base manually in your wallet.</span></div></div>
+      <p class="when" style="margin-top:12px">Wrong network banner (already names the chain, unchanged)</p>
+      <div class="warnbox"><b>Your wallet is on Polygon</b><br>Listings settle on Base, so the order cannot be signed from another network.</div>
+    </div>
+  </div>
+
+  <h2>Part B · Pay with any token (Trails)</h2>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Only for Polygon listings</h3>
+      <p class="when">Payment method on the review step, for a Base, Arbitrum or BNB listing</p>
+      <div class="drawer"><div class="form">
+        <p class="label">Payment method</p>
+        <div class="seg" style="grid-template-columns:1fr"><div class="on">USDT from your wallet<br><span class="help">Balance 120.00 USDT on base</span></div></div>
+        <p class="muted" style="font-size:13px">The "Pay with any token" option is simply not shown. No new words: Trails stays Polygon only (Mohit sir, 30 Nov).</p>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>B2 · Unchanged</h3>
+      <p class="when">Kept as "USDT" on every chain for now (Q16)</p>
+      <div class="drawer"><div class="form">
+        <div class="warnbox"><b>Not enough USDT</b><br>You hold 20.00 and this costs 50.00. Top up or pick a cheaper name.</div>
+        <span class="btn">Buy for 50.00 USDT</span>
+      </div></div>
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

@@ -526,15 +526,55 @@
     <tr><td><code>pages/trails-spike.tsx</code> and its styles</td><td>3</td><td>Local only (never in git), removed at your request; a backup was kept in the scratchpad</td></tr>
   </table></div>
 
+  <div class="ticket">
+    <div class="ticket-head">Phase 9: listing and delisting on the name's chain<span class="tag size">Changed · Phase 9 (1 Dec)</span></div>
+    <dl class="rows">
+      <dt>Hooks</dt><dd><code>useListingFlowActions</code> (name's own context, expiry per provider, chain name, gas coin, listing rules), <code>useBulkListingActions</code> (batch's chain, per provider expiry in one Multicall3), <code>useOnChainCancel</code> (cancel on a given chain, <code>wordingFor</code>), <code>useDelistListing</code> (takes the chain), <code>useMyDomainsData</code> (<code>listingTarget</code> per row, chain badge from it), <code>useBulkSelection</code> (cap from the config).</dd>
+      <dt>Helpers</dt><dd><code>chains.ts</code>: <code>listingTargetFromRowId</code>, <code>myDomainsRowKey</code>. <code>config.ts</code>: <code>domainListingContext</code>, <code>soleCollectionOnChain</code>, <code>chainWording</code>, <code>expiryReadFor</code>, <code>expiryFromChain</code>. <code>bulkListing.ts</code>: <code>isListableDomain</code>, <code>delistReasonInBatch</code>, rules as a parameter. <code>listingErrors.ts</code>: <code>listingRefusalText</code>. <code>bulkBatch.ts</code>, <code>bulkSigning.ts</code>: rules in deps, four new codes. <code>onChainCancel.ts</code>: chips keyed by row, chain in the messages. <code>error-messages</code>: chain neutral network message.</dd>
+      <dt>Data and types</dt><dd><code>EXPIRY_READS</code>, wider <code>SUPPORTED_PROVIDERS</code>; <code>MyDomainListing.listingTarget</code>; new select reasons.</dd>
+      <dt>Screens</dt><dd>My Domains page (delist batches by chain, rules, deep link with chainId), <code>MyDomainRow</code>, <code>MyDomainCard</code>, <code>MyDomainsTable</code>, <code>ListingFlowModal</code>, <code>ListingFormStep</code>, <code>BulkListingFlowModal</code>, <code>BulkListingFormStep</code> (chain logo), <code>BulkListingSigningStep</code>, <code>BulkDelistModal</code>, <code>BulkSelectBanner</code>, <code>BulkSelectButton</code>, marketplace home (delist passes the chain).</dd>
+      <dt>Tests</dt><dd>New <code>multichainPhase9.test.ts</code>; <code>config.test.ts</code> and <code>onChainCancel.test.ts</code> updated.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Phase 10: buying on the listing's chain<span class="tag size">Changed · Phase 10 (1 Dec)</span></div>
+    <dl class="rows">
+      <dt>Hook</dt><dd><code>useBuyFlowActions</code>: listing's chain, stablecoin check, <code>getGasBalance</code>, <code>chainName</code>, <code>gasSymbol</code>, <code>minGas</code>, <code>trailsChain</code>; purchase callback dependencies fixed.</dd>
+      <dt>Helpers and data</dt><dd><code>config.ts</code>: <code>feeBpsFor</code>, <code>minGasFor</code>, <code>paysInToken</code>. <code>CHAIN_DISPLAY.minGas</code>.</dd>
+      <dt>Screens</dt><dd><code>BuyFlowModal</code> (gas banner, switch toast, connection heading, Trails only on Polygon), <code>ReviewPurchaseStep</code> and <code>WhatYouPaySection</code> (gas coin), receipt and order details pages (fee per chain), <code>useBulkListingDraft</code> (batch chain's fee).</dd>
+      <dt>Tests</dt><dd>New <code>helpers/marketplace/multichainPhase10.test.ts</code>.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Phase 11: ENS<span class="tag size">Changed · Phase 11 (1 Dec)</span></div>
+    <dl class="rows">
+      <dt>New</dt><dd><code>helpers/marketplace/expiryReads.ts</code> (expiry plan per collection), <code>core/services/marketplace/chainExpiry.service.ts</code> (one Multicall3 read), <code>helpers/marketplace/multichainPhase11.test.ts</code>.</dd>
+      <dt>Data and helpers</dt><dd><code>marketplaceConfig.ts</code>: ENS providers supported, <code>ENS_V2_REGISTRIES</code>, <code>highFees</code>, ENS labels; <code>EXPIRY_READS</code> removed. <code>config.ts</code>: <code>ensV2RegistryFor</code>, <code>chainWording().highFees</code>, approval rows carry <code>highFees</code>; <code>expiryReadFor</code>, <code>expiryFromChain</code> removed. <code>nftApprovals.ts</code>: group by each name's contract. <code>onChainCancel.ts</code>: <code>cancelConfirmText</code>. <code>listingErrors.ts</code>, <code>bulkBatch.ts</code>: three ENS codes. <code>orderDetails.ts</code>: <code>invalidReasonText</code>.</dd>
+      <dt>Hooks</dt><dd><code>useListingFlowActions</code> (expiry plan, <code>highFees</code>), <code>useBulkListingActions</code> (collection per name, expiry plans), <code>useNftApprovals</code> (accepts the contract), <code>useDelistListing</code>, <code>useBuyFlowActions</code> (<code>highFees</code>).</dd>
+      <dt>Screens</dt><dd><code>OneTimeApprovalStep</code>, <code>ListingFlowModal</code>, <code>BulkListingFlowModal</code>, <code>BulkDelistModal</code>, <code>BuyFlowModal</code>, <code>ReviewPurchaseStep</code>, <code>WhatYouPaySection</code>, order details page.</dd>
+      <dt>Script</dt><dd><code>scripts/multichain-forks/fork.mjs</code> and README: ERC1155 names.</dd>
+    </dl>
+  </div>
+
+  <div class="ticket">
+    <div class="ticket-head">Phase 12: provider logos and chain filters<span class="tag size">Changed · Phase 12 (2 Dec)</span></div>
+    <dl class="rows">
+      <dt>New</dt><dd><code>public/assets/img/marketplace/providers/spaceid.svg</code>, <code>helpers/marketplace/multichainPhase12.test.ts</code>.</dd>
+      <dt>Changed</dt><dd><code>helpers/chaincurrency/chaincurrency.ts</code> (SPACE ID, config provider names), <code>helpers/marketplace/config.ts</code> (<code>chainFilterOptions</code>), <code>hooks/marketplace/useListingFilters.ts</code>, <code>hooks/my-domains/useMyDomainsData.ts</code> (badge for config provider names), <code>ListingFilterBar</code>, <code>WatchlistFilterBar</code>, <code>pages/index.tsx</code>, <code>pages/watchlist/index.tsx</code>.</dd>
+    </dl>
+  </div>
+
   <h2 id="watch">Hotspot counts (plan §3 rule 2: only go down)</h2>
   <p class="muted">Counted on <code>src/</code>, excluding <code>_archive</code> and the internal bulk listing test page. Rechecked after every phase.</p>
   <div class="tablecard"><table>
-    <tr><th>What</th><th>Baseline 26 Nov</th><th>After phase 2</th><th>After phase 3</th><th>After phase 4</th><th>After phase 5</th><th>After phase 6</th><th>Goal</th></tr>
-    <tr><td>Files importing <code>DEFAULTS</code> (besides its definition and tests)</td><td>21</td><td><b>0</b> in app code (only the Trails spike page, Guru's test page, <code>_archive</code>)</td><td><b>0</b>; <code>DEFAULTS</code> deleted, both pages removed</td><td>0</td><td>0</td><td>same as phase 5</td><td>0 outside the config loader (phase 2) ✓</td></tr>
-    <tr><td>Files with <code>1e6</code> or <code>USDT_DECIMALS</code></td><td>16</td><td>16</td><td>12 by a fresh count on 30 Nov (the earlier 16 was counted differently; phase 3 did not touch decimals)</td><td>12</td><td><b>0</b> outside <code>units.ts</code> (only <code>LEGACY_USDT_DECIMALS</code> as the old reply fallback) ✓</td><td>same as phase 5</td><td>Only <code>units.ts</code> (phase 5)</td></tr>
-    <tr><td>Live <code>createAppKit</code> calls</td><td>7</td><td>7</td><td><b>1</b> (<code>config/appKit.ts</code>) ✓</td><td>1</td><td>1</td><td>same as phase 5</td><td>1 (phase 3)</td></tr>
-    <tr><td>Files using <code>getPolygonReadProvider</code> (outside lib)</td><td>about 10</td><td>5</td><td><b>0</b> (function deleted) ✓</td><td>0</td><td>0</td><td>same as phase 5</td><td>0 (phase 3)</td></tr>
-    <tr><td>Hardcoded <code>ItemType.ERC721</code> in the builder</td><td>1</td><td></td><td>1</td><td><b>0</b> (item type is a parameter) ✓</td><td>0</td><td>same as phase 5</td><td>0 (phase 4)</td></tr>
+    <tr><th>What</th><th>Baseline 26 Nov</th><th>After phase 2</th><th>After phase 3</th><th>After phase 4</th><th>After phase 5</th><th>After phase 6</th><th>After phase 9</th><th>Goal</th></tr>
+    <tr><td>Files importing <code>DEFAULTS</code> (besides its definition and tests)</td><td>21</td><td><b>0</b> in app code (only the Trails spike page, Guru's test page, <code>_archive</code>)</td><td><b>0</b>; <code>DEFAULTS</code> deleted, both pages removed</td><td>0</td><td>0</td><td>same as phase 5</td><td>same</td><td>0 outside the config loader (phase 2) ✓</td></tr>
+    <tr><td>Files with <code>1e6</code> or <code>USDT_DECIMALS</code></td><td>16</td><td>16</td><td>12 by a fresh count on 30 Nov (the earlier 16 was counted differently; phase 3 did not touch decimals)</td><td>12</td><td><b>0</b> outside <code>units.ts</code> (only <code>LEGACY_USDT_DECIMALS</code> as the old reply fallback) ✓</td><td>same as phase 5</td><td>same</td><td>Only <code>units.ts</code> (phase 5)</td></tr>
+    <tr><td>Live <code>createAppKit</code> calls</td><td>7</td><td>7</td><td><b>1</b> (<code>config/appKit.ts</code>) ✓</td><td>1</td><td>1</td><td>same as phase 5</td><td>same</td><td>1 (phase 3)</td></tr>
+    <tr><td>Files using <code>getPolygonReadProvider</code> (outside lib)</td><td>about 10</td><td>5</td><td><b>0</b> (function deleted) ✓</td><td>0</td><td>0</td><td>same as phase 5</td><td>same</td><td>0 (phase 3)</td></tr>
+    <tr><td>Hardcoded <code>ItemType.ERC721</code> in the builder</td><td>1</td><td></td><td>1</td><td><b>0</b> (item type is a parameter) ✓</td><td>0</td><td>same as phase 5</td><td>same</td><td>0 (phase 4)</td></tr>
   </table></div>
 
   <h2 id="phase1">Phase 1 · 27 Nov 2026 · listing files moved to their layers</h2>

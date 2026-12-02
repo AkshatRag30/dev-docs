@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 12 Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · multi chain phase 12</p>
+      <h1>Provider logos, chain filters and claiming control after a purchase</h1>
+      <p class="lede">Everything phase 12 adds or changes, drawn where it appears. Examples use hello.arb (SPACE ID on Arbitrum). Figma has the chain filter but nothing for the claim step, so that wording goes in meanwhile and the designer is asked. Nothing is built until you approve.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New or changed to approve</span><span class="o">Already there, unchanged</span></div>
+
+  <h2>Part A · Who issued the name (the round logo beside it)</h2>
+  <p class="muted">The logo shows the naming service. Today a .arb or .bnb name shows the Arbitrum or BNB chain logo there, which is the chain, not the issuer.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · SPACE ID names</h3>
+      <p class="when">My Domains, marketplace rows, watchlist, order pages</p>
+      <div class="drawer"><div class="form">
+        <p class="help" style="display:flex;gap:10px;align-items:center"><span class="new" style="display:inline-flex;width:22px;height:22px;border-radius:50%;background:#1EEFA4"></span><b>hello.arb</b> · SPACE ID logo <span class="muted">(was the Arbitrum logo)</span></p>
+        <p class="help" style="display:flex;gap:10px;align-items:center"><span class="new" style="display:inline-flex;width:22px;height:22px;border-radius:50%;background:#1EEFA4"></span><b>binance.bnb</b> · SPACE ID logo <span class="muted">(was the BNB logo)</span></p>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>A2 · Unchanged</h3>
+      <p class="when">Already right today</p>
+      <div class="drawer"><div class="form">
+        <p class="help">.eth (all three ENS kinds) · ENS logo</p>
+        <p class="help">UD on Polygon and Base (.og, .u, .crypto …) · Unstoppable Domains logo</p>
+        <p class="help">Freename · Freename logo (stays switched off)</p>
+      </div></div>
+    </div>
+  </div>
+
+  <h2>Part B · Chain filters from the marketplace settings</h2>
+  <p class="muted">The lists come from the chains the backend has switched on, so a new chain appears by itself.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Marketplace listings: Chain filter</h3>
+      <p class="when">Figma's "All Chain" dropdown, shown once two or more chains are on (hidden today, as now)</p>
+      <div class="drawer"><div class="form">
+        <div class="seg" style="grid-template-columns:1fr"><div class="on new">All Chain ▾</div></div>
+        <p class="help">All Chain · Polygon · Base · Arbitrum · BNB Chain · Ethereum</p>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>B2 · Watchlist: Chain filter</h3>
+      <p class="when">Today "All chains, Polygon"; then every chain that's on</p>
+      <div class="drawer"><div class="form">
+        <div class="seg" style="grid-template-columns:1fr"><div class="on">All chains ▾</div></div>
+        <p class="help new">All chains · Polygon · Base · Arbitrum · BNB Chain · Ethereum</p>
+      </div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">My Domains keeps its filter as it is: it lists the chains of the names you own.</p>
+    </div>
+  </div>
+
+  <h2>Part C · Claim control after buying (ENS .eth and SPACE ID)</h2>
+  <p class="muted">For these names the seller still manages the records (where the name points) until the buyer claims control. Only shown for plain ENS, SPACE ID .arb and .bnb (the backend's needsClaimControl). The button opens the name's manage page on Endless Domains in a new tab, already logged in, as Renew does.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>C1 · Buy drawer, after a successful purchase</h3>
+      <div class="drawer"><div class="dhead"><span>Bought</span><span>×</span></div>
+        <div class="dbody"><div class="icon ok">✓</div><h4>hello.arb is yours</h4><p>Ownership transferred in the same transaction as the payment. It will appear in your account within 10 to 15 minutes.</p></div>
+        <div class="form"><div class="warnbox"><b class="new">One more step: claim control</b><br><span class="new">You own hello.arb, but the seller still manages its records (like the address it points to) until you claim control. It's one transaction on Arbitrum.</span><br><b class="new">Claim control ↗</b></div></div>
+        <div class="dfoot"><span class="btn">View Receipt</span></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>C2 · Receipt page, "What next"</h3>
+      <p class="when">A banner above the three tiles (the tiles stay as Figma draws them)</p>
+      <div class="drawer"><div class="form">
+        <div class="warnbox"><b class="new">One more step: claim control</b><br><span class="new">You own hello.arb, but the seller still manages its records (like the address it points to) until you claim control. It's one transaction on Arbitrum.</span><br><b class="new">Claim control ↗</b></div>
+        <p class="help">See it in My domains · Point it somewhere · List it for sale</p>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>C3 · On Ethereum (plain .eth)</h3>
+      <div class="drawer"><div class="form"><div class="warnbox"><b>One more step: claim control</b><br><span class="new">You own vitalik.eth, but the seller still manages its records (like the address it points to) until you claim control. It's one transaction on Ethereum, where fees are higher.</span><br><b>Claim control ↗</b></div></div></div>
+    </div>
+  </div>
+
+  <h2>Not in this page</h2>
+  <ol class="ask">
+    <li>The "Claim control" button itself lives on the main website's manage pages (webui W5), which nobody has built yet. Until it is, our link opens the right manage page without that button.</li>
+    <li>Profile's "Default network" waits for Mohit sir's answer (Q13).</li>
+  </ol>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

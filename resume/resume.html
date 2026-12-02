@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume</title>
+<style>
+@page{size:A4;margin:11mm 13mm}
+*{box-sizing:border-box}
+html{background:#e9e9ee}
+body{margin:0;color:#111;font:9.6pt/1.36 Calibri,"Segoe UI",Arial,sans-serif}
+.page{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:11mm 13mm;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+h1{font-size:19pt;margin:0;letter-spacing:.3px}
+.role{font-size:10.5pt;font-weight:600;color:#1f2a8a;margin:1px 0 3px}
+.contact{font-size:9pt;color:#333}
+h2{font-size:10pt;text-transform:uppercase;letter-spacing:.8px;color:#1f2a8a;margin:8px 0 3px;padding-bottom:1px;border-bottom:1.2px solid #1f2a8a}
+p{margin:2px 0}
+.job{display:flex;justify-content:space-between;align-items:baseline;margin-top:2px}
+.job b{font-size:10pt}
+.date{font-size:9pt;color:#333;white-space:nowrap}
+.sub{font-weight:600;font-size:9.4pt;margin:5px 0 1px;color:#222}
+.sub span{font-weight:400;color:#444}
+ul{margin:1px 0 0;padding-left:14px}
+li{margin:1.5px 0}
+.skills p{margin:1.5px 0}
+.ph{background:#fff3c4}
+@media print{html{background:#fff}.page{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}.ph{background:none}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1><span class="ph">[Your Name]</span></h1>
+<div class="role">Frontend Engineer · React, Next.js, TypeScript, Web3</div>
+<div class="contact"><span class="ph">[City, Country]</span> | <span class="ph">[phone]</span> | <span class="ph">[email]</span> | <span class="ph">[linkedin.com/in/you]</span> | <span class="ph">[github.com/you]</span></div>
+
+<h2>Summary</h2>
+<p>Frontend engineer who owns Web3 product surfaces end to end: Figma driven design systems, on chain signing flows across 5 EVM chains, and cross chain checkout. Works plan first, phase by phase, with unit tests and written testing logs, and uses AI coding agents under explicit architecture rules.</p>
+
+<h2>Skills</h2>
+<div class="skills">
+<p><b>Frontend:</b> TypeScript, React 18, Next.js 14 and 15, Redux Toolkit, RTK Query, TanStack Query, React Hook Form, SCSS Modules, design tokens, responsive design, dark theming, i18n (next-i18next), Recharts, GSAP</p>
+<p><b>Web3:</b> ethers.js, viem, wagmi, Reown AppKit, Seaport 1.6, EIP712 signing, Merkle bulk orders, ERC721 and ERC1155, ENS, multi chain EVM (Polygon, Base, Arbitrum, BNB, Ethereum), local chain forks</p>
+<p><b>Testing and tooling:</b> Vitest, ESLint, Git, Bitbucket PRs, AWS CodeDeploy, PM2, Next bundle analyzer, REST API integration (NestJS, Swagger)</p>
+<p><b>AI and process:</b> Claude Code, Figma MCP, repo rules for AI agents, documentation driven development, phased delivery, code review</p>
+</div>
+
+<h2>Experience</h2>
+<div class="job"><b>Frontend Engineer, <span class="ph">[Company]</span> (Web3 domain name platform)</b><span class="date"><span class="ph">May 2026</span> to Present</span></div>
+
+<div class="sub">Web3 Domain Marketplace <span>· Next.js 15, TypeScript, wagmi, Seaport · Aug 2026 to Present</span></div>
+<ul>
+<li>Owned the marketplace frontend end to end: 112 commits and 726 source files across 10+ screens, including marketplace, My Domains, listing and buying flows, watchlist, history, profile, portfolio and promotions.</li>
+<li>Built a Figma driven design system of 132 composite components and 104 primitives on one semantic token layer, responsive on mobile, tablet and desktop, with a full dark theme (73 tokens, 4.5:1 text contrast).</li>
+<li>Engineered single signature bulk listing: up to 50 Seaport orders combined into an EIP712 Merkle tree, so sellers sign once instead of 50 times.</li>
+<li>Expanded listing and buying from Polygon to 5 EVM chains including ENS over 11 planned phases, adding per currency decimals, ERC721 and ERC1155 support, server driven chain config and a local fork test harness for every chain.</li>
+<li>Integrated cross chain "pay with any token" checkout (0xtrails) with server side tracking, rate limit backoff, login retry and purchase resume after reload for up to 24 hours.</li>
+<li>Ported the backend's ethers v6 order builder to ethers v5 field for field, verified against backend generated fixtures so browser signed orders validate on the NestJS API.</li>
+<li>Introduced unit testing (Vitest, 24 suites, 324 tests on signing, token math and checkout state) and a layered architecture of services, hooks, pure helpers and components, enforced by automated audit checks.</li>
+</ul>
+
+<div class="sub">Main Website <span>· Next.js 14, React, SCSS, i18n · May 2026 to Oct 2026</span></div>
+<ul>
+<li>Built the UI for 12 product areas, including Reputation, About Us, Blog, Parked Domains, Events, Community, Bug Bounty, OG TLD, ENS and the landing page, developed in a staging repo of 124 components and 49 routes and shipped through senior code review.</li>
+<li>Shipped the affiliate program (landing page plus a dashboard for KPIs, referral keys and payouts) in 8 languages, plus the Identity OS and Builder Profile pages.</li>
+<li>Cut about 390 kB of JavaScript from 8 domain registration pages by removing a duplicate Web3 library and adding bundle analysis to the build.</li>
+</ul>
+
+<div class="sub">Engineering Practice</div>
+<ul>
+<li>Practised documentation driven development: 91 documents across 8 features (plans, progress logs with per phase testing logs, explainers, status reports and incident write ups), so every release could be audited.</li>
+<li>Ran an AI assisted workflow (Claude Code, Figma MCP) under a repo rules file of architecture checks; every phase was verified with tests and manual wallet testing before review.</li>
+</ul>
+
+<h2>Education</h2>
+<div class="job"><b><span class="ph">[Degree], [Institution]</span></b><span class="date"><span class="ph">[Year]</span></span></div>
+
+</div>
+</body>
+</html>

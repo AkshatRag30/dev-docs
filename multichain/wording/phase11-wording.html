@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 11 Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · multi chain phase 11</p>
+      <h1>ENS names: three kinds, Ethereum fees, and why a listing ended</h1>
+      <p class="lede">Every new line phase 11 adds, drawn where it appears. ENS names come in three kinds (plain, wrapped, ENSv2), each its own contract on Ethereum, where network fees are much higher than on other chains. Figma has nothing for these, so this wording goes in meanwhile and the designer is asked. Nothing is built until you approve.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New wording to approve</span><span class="o">Already approved, unchanged</span></div>
+
+  <h2>Part A · Telling the three ENS kinds apart</h2>
+  <p class="muted">A batch with several ENS kinds needs one approval per kind. Today every one would read "ENS", so the list couldn't tell them apart.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · Bulk approval list on Ethereum</h3>
+      <p class="when">Approval step, one row per contract</p>
+      <div class="drawer"><div class="form">
+        <p class="help" style="display:flex;justify-content:space-between"><span>Approve <b>ENS</b> on Ethereum · 2 names</span><b>≈ 0.0011 ETH</b></p>
+        <p class="help" style="display:flex;justify-content:space-between"><span>Approve <b class="new">Wrapped ENS</b> on Ethereum · 1 name</span><b>≈ 0.0011 ETH</b></p>
+        <p class="help" style="display:flex;justify-content:space-between"><span>Approve <b class="new">ENS v2</b> on Ethereum · 1 name</span><b>≈ 0.0011 ETH</b></p>
+      </div></div>
+    </div>
+  </div>
+
+  <h2>Part B · Ethereum's higher network fees</h2>
+  <p class="muted">Only shown for names and listings on Ethereum. Every other chain keeps today's "small network fee" lines.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Approval (single and bulk)</h3>
+      <p class="when">Under the approval fee</p>
+      <div class="drawer"><div class="form"><p class="help new">Fees on Ethereum are higher than on other chains. Your wallet shows the exact amount before you confirm.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>B2 · Delisting</h3>
+      <p class="when">Bulk delist confirm, and the "confirm in your wallet" toast</p>
+      <div class="drawer"><div class="form"><p class="new" style="margin:0">One transaction cancels all 3 on the blockchain. You pay a network fee in ETH, once, and fees on Ethereum are higher than on other chains. After that, nobody can buy them at these prices.</p></div></div>
+      <div class="toast inf" style="margin-top:12px"><div><b>Info</b><span class="new">Confirm the cancel in your wallet. It costs a network fee in ETH, higher on Ethereum than on other chains.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>B3 · Buying</h3>
+      <p class="when">"What you pay", the network fee row</p>
+      <div class="drawer"><div class="form">
+        <p class="help" style="display:flex;justify-content:space-between"><span>Network fee</span><b class="new">Paid in ETH, higher on Ethereum, shown in your wallet</b></p>
+      </div></div>
+    </div>
+  </div>
+
+  <h2>Part C · The backend refuses an ENS listing (new codes)</h2>
+  <p class="muted">Single listing shows the toast; bulk shows the short reason next to the name.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>C1 · NAME_NOT_TRANSFERABLE</h3>
+      <p class="when">A wrapped ENS name whose owner locked transfers</p>
+      <div class="toast err"><div><b>Error</b><span class="new">This wrapped ENS name is locked against transfers, so it can't be listed.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Locked against transfers</p>
+    </div>
+    <div class="shot">
+      <h3>C2 · TOKEN_ID_MISMATCH</h3>
+      <p class="when">An ENS v2 name's token changed after the page loaded</p>
+      <div class="toast err"><div><b>Error</b><span class="new">This name's token changed since the page loaded. Refresh the page and try again.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Token changed, refresh and try again</p>
+    </div>
+    <div class="shot">
+      <h3>C3 · EXPIRY_UNAVAILABLE</h3>
+      <p class="when">The marketplace couldn't read the name's expiry</p>
+      <div class="toast err"><div><b>Error</b><span class="new">We couldn't check this name's expiry on Ethereum just now. Please try again in a moment.</span></div></div>
+      <p class="when" style="margin-top:10px">Bulk reason</p><p class="new" style="margin:0;font-size:14px">Expiry couldn't be checked, try again</p>
+    </div>
+  </div>
+
+  <h2>Part D · Why a listing ended (order page)</h2>
+  <p class="muted">Today the order page shows the backend's raw code (for example <code>owner_changed</code>). Each code gets a sentence; an unknown one keeps "No longer available".</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>D1 · The order page for an ended listing</h3>
+      <div class="drawer"><div class="dbody"><h4>No longer available</h4><p class="new">This listing ended because the ENS name's token changed. The seller needs to list it again.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>D2 · Every reason</h3>
+      <div class="drawer"><div class="form">
+        <p class="help"><code>owner_changed</code> · <span class="new">This listing ended because the name moved to another wallet.</span></p>
+        <p class="help"><code>approval_revoked</code> · <span class="new">This listing ended because the seller removed the marketplace's permission to sell it.</span></p>
+        <p class="help"><code>counter_incremented</code> · <span class="new">This listing ended because the seller cancelled all their listings.</span></p>
+        <p class="help"><code>token_id_changed</code> · <span class="new">This listing ended because the ENS name's token changed. The seller needs to list it again.</span></p>
+        <p class="help"><code>not_transferable</code> · <span class="new">This listing ended because the ENS name was locked against transfers, so it can't be bought.</span></p>
+      </div></div>
+    </div>
+  </div>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

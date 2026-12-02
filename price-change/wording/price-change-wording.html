@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Change Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · price change on chain</p>
+      <h1>Delist first, and every price change cancels the old listing on chain</h1>
+      <p class="lede">The team's decision (1 Dec): Delist becomes the main button and Edit price a small link beside it; any new price, lower or higher, cancels the old listing on the blockchain and lists again, so no old cheaper listing is ever left live. Examples use Polygon (POL); other chains name their own gas coin, and Ethereum adds its higher fees note. Nothing is built until you approve.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New or changed to approve</span><span class="o">Already approved, unchanged</span></div>
+
+  <h2>Part A · The listed name's buttons (My Domains row and card)</h2>
+  <div class="grid">
+    <div class="shot">
+      <h3>A1 · Today</h3>
+      <div class="drawer"><div class="form" style="display:flex;justify-content:space-between;align-items:center"><b>westbengal.og</b><span class="btn" style="padding:6px 14px">Edit price</span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Delist sits inside the Edit price drawer.</p>
+    </div>
+    <div class="shot">
+      <h3>A2 · New (approved 2 Dec: Delist left, Edit price right)</h3>
+      <div class="drawer"><div class="form" style="display:flex;justify-content:space-between;align-items:center"><b>westbengal.og</b><span style="display:flex;gap:12px;align-items:center"><span class="btn new" style="padding:6px 14px">Delist</span><span class="new" style="font-size:13px;text-decoration:underline">Edit price →</span></span></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Delist works as today (one cancel on the blockchain). The drawer no longer has its own Delist button.</p>
+    </div>
+  </div>
+
+  <h2>Part B · The Edit price drawer</h2>
+  <div class="grid">
+    <div class="shot">
+      <h3>B1 · Form, the note under the price</h3>
+      <div class="drawer"><div class="form">
+        <p class="label">New price</p><div class="seg" style="grid-template-columns:1fr"><div>60.00 USDT</div></div>
+        <p class="help new">Changing the price cancels your current listing on the blockchain and lists the name again at the new price. You sign once for free and pay one small network fee in POL.</p>
+        <p class="exp new">That's the current price. Enter a different one.</p>
+      </div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Removed: "Lowering the price is free. To raise it, delist first…" and "Raising the price needs a delist first…". Raising and lowering now work the same way.</p>
+    </div>
+    <div class="shot">
+      <h3>B2 · Confirm screen</h3>
+      <div class="drawer"><div class="dhead"><span>Sign to list</span><span>×</span></div><div class="form">
+        <p class="new" style="margin:0 0 10px">Sign the new price (free), then confirm one transaction that cancels the old listing on the blockchain. westbengal.og goes live at the new price as soon as the cancel is confirmed.</p>
+        <p class="help" style="display:flex;justify-content:space-between"><span>Network fee for signing</span><b>None</b></p>
+        <p class="help" style="display:flex;justify-content:space-between"><span class="new">Network fee to cancel the old listing</span><b class="new">Small, paid in POL</b></p>
+        <span class="btn">Sign new price</span>
+      </div></div>
+    </div>
+    <div class="shot">
+      <h3>B3 · On Ethereum</h3>
+      <div class="drawer"><div class="form"><p class="help new">Changing the price cancels your current listing on the blockchain and lists the name again at the new price. You sign once for free and pay one network fee in ETH, higher on Ethereum than on other chains.</p>
+      <p class="help" style="display:flex;justify-content:space-between"><span>Network fee to cancel the old listing</span><b class="new">Paid in ETH, higher on Ethereum</b></p></div></div>
+    </div>
+  </div>
+
+  <h2>Part C · The steps while it runs</h2>
+  <div class="grid">
+    <div class="shot">
+      <h3>C1 · 1 of 2, sign the new price</h3>
+      <div class="drawer"><div class="dbody"><div class="spin"></div><h4 class="new">Sign the new price (1 of 2)</h4><p>Your wallet is open. This is a signature, not a transaction, so there is nothing to wait for.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>C2 · 2 of 2, cancel the old listing</h3>
+      <div class="drawer"><div class="dbody"><div class="spin"></div><h4 class="new">Cancel the old listing (2 of 2)</h4><p class="new">Your wallet is open. This transaction cancels the old listing on the blockchain and costs a small network fee in POL.</p></div></div>
+    </div>
+    <div class="shot">
+      <h3>C3 · Waiting for the chain, then publishing</h3>
+      <div class="drawer"><div class="dbody"><div class="spin"></div><h4>Confirming on Polygon</h4><p>Waiting for the network to confirm the cancel. This usually takes a few seconds.</p></div></div>
+      <p class="muted" style="font-size:13px;margin-top:8px">Then the existing "Publishing" screen. If a wallet check is needed first, the existing "Verify your wallet" step comes before C1, as today.</p>
+    </div>
+    <div class="shot">
+      <h3>C4 · Done</h3>
+      <div class="drawer"><div class="dbody"><div class="icon ok">✓</div><h4>westbengal.og is live at the new price.</h4><p class="new">The old listing is cancelled on the blockchain, so it can't be bought any more.</p></div></div>
+    </div>
+  </div>
+
+  <h2>Part D · When something stops it</h2>
+  <p class="muted">Toasts. Until the cancel is confirmed nothing has changed, so most of these say the listing is unchanged.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>D1 · Rejected in the wallet</h3>
+      <div class="toast inf"><div><b>Sign</b><span>Signature cancelled. Nothing was signed or submitted.</span></div></div>
+      <div class="toast inf" style="margin-top:10px"><div><b>Cancel</b><span class="new">You cancelled in your wallet. Your listing is unchanged at the old price.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>D2 · The cancel didn't go through</h3>
+      <div class="toast err"><div><b>Reverted or dropped</b><span class="new">The cancel didn't go through on the blockchain, so your listing is unchanged at the old price. Please try again.</span></div></div>
+      <div class="toast err" style="margin-top:10px"><div><b>Wrong network, no gas</b><span>Switch your wallet to Polygon to cancel this listing. / Not enough POL to pay the network fee. Add a little POL and try again.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>D3 · Not confirmed within 2 minutes</h3>
+      <div class="toast inf"><div><b>Info</b><span class="new">Your cancel is sent but not confirmed yet, so the new price wasn't published. Until it's confirmed the old listing can still be bought. Once it shows as cancelled, list the name again at the new price.</span></div></div>
+    </div>
+    <div class="shot">
+      <h3>D4 · Cancelled, but publishing failed</h3>
+      <div class="toast err"><div><b>Error</b><span class="new">Your old listing is cancelled, but the new price didn't go live. List the name again; listing is free.</span></div></div>
+    </div>
+  </div>
+
+  <h2>Not changing</h2>
+  <ol class="ask">
+    <li>Bulk listing's "Cancel the older listing" button stays, for names whose old cheaper listing was hidden before this change (like westbengal.og).</li>
+    <li>Bulk delist, the Cancelling and Cancel again labels, and the List drawer for unlisted names are unchanged.</li>
+  </ol>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

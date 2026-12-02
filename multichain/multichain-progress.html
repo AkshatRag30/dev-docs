@@ -151,13 +151,200 @@
     <tr><td>5</td><td>C5 money and decimals</td><td><span class="tag now">Tested by you on every money screen; committed eeede2e (30 Nov), not pushed</span></td></tr>
     <tr><td>6</td><td>C6 rows know their chain</td><td><span class="tag now">Tested by you on localhost:3002 against the uat backend; committed 08ba8d6 (30 Nov), not pushed</span></td></tr>
     <tr><td>7</td><td>Gate A: Polygon regression</td><td><span class="tag wait">Run 1 started 30 Nov: automated part done, your 14 checks pending</span></td></tr>
-    <tr><td>8</td><td>Rigs: forks</td><td><span class="tag size">Not started</span></td></tr>
-    <tr><td>9</td><td>C4 listing on the name's chain, C8</td><td><span class="tag size">Not started</span></td></tr>
-    <tr><td>10</td><td>C4 buying on each chain (Trails per chain set aside 30 Nov)</td><td><span class="tag size">Not started</span></td></tr>
-    <tr><td>11</td><td>ENS</td><td><span class="tag size">Not started</span></td></tr>
-    <tr><td>12</td><td>C7, C9, Q13</td><td><span class="tag size">Not started</span></td></tr>
+    <tr><td>8</td><td>Rigs: forks</td><td><span class="tag now">Built and tested on 5 chains; committed b07f33d (1 Dec), not pushed; your MetaMask try moved to after phase 9</span></td></tr>
+    <tr><td>9</td><td>C4 listing on the name's chain, C8</td><td><span class="tag wait">You tested the Polygon regression (pass); committed bce370b (1 Dec), not pushed</span></td></tr>
+    <tr><td>10</td><td>C4 buying on each chain (Trails per chain set aside 30 Nov)</td><td><span class="tag now">You tested a Polygon buy and its receipt (pass); committed 212e3b6 (1 Dec), not pushed</span></td></tr>
+    <tr><td>11</td><td>ENS</td><td><span class="tag now">You tested the Polygon regression (pass); committed e6a0070 (1 Dec), not pushed</span></td></tr>
+    <tr><td>12</td><td>C7, C9, Q13</td><td><span class="tag wait">C7 built 2 Dec (logos, filters), your check pending, not committed; C9 after deployment (webui); Q13 waits for Mohit sir</span></td></tr>
     <tr><td>13</td><td>Gate B and the PR</td><td><span class="tag size">Not started</span></td></tr>
   </table></div>
+
+  <h2 id="phase12">Phase 12 · Provider logos and chain filters (C7) · built 2 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">12</span><h3>SPACE ID logo; chain filters from the marketplace settings</h3><span class="tag wait">Built, not committed; your check pending</span></div>
+    <p class="meta">2 Dec 2026 · branch <code>multichain-frontend</code> on top of <code>e6a0070</code> · wording page <code>wording/phase12-wording.html</code>: parts A and B approved 2 Dec; part C (claim control, C9) left out</p>
+    <h4>Scope decision (Mohit sir, 2 Dec, through you)</h4>
+    <p>Every change stays inside the marketplace; main website (webui) work comes after this deployment because the deadline is past. So C9 (claim control after buying ENS v1 or SPACE ID) is not built: it links to a webui manage page whose claim button (W5) doesn't exist yet. Its wording is ready in part C for later. Q13 (Profile's Default network) still waits for his answer.</p>
+    <h4>Built</h4>
+    <ul>
+      <li><b>Part A, provider logos</b>: new <code>public/assets/img/marketplace/providers/spaceid.svg</code> (the main website's own SPACE ID mark, copied). <code>chaincurrency.ts</code>: provider <code>SpaceId</code>; <code>.arb</code> and <code>.bnb</code> map to it (they showed the Arbitrum or BNB chain logo before); the config's provider names (SPACEID_ARB, SPACEID_BNB, ENS_V1, ENS_WRAPPED, ENS_V2) map to SPACE ID or ENS; old names unchanged. My Domains' chain badge also reads those names.</li>
+      <li><b>Part B, chain filters</b>: <code>chainFilterOptions</code> builds the options from the config's chains (badge id and label). The marketplace's Figma "All Chain" dropdown (commented out until now) shows once two or more chains are on; the watchlist's list comes from the config; the marketplace filter compares the row's own chain id (the old fixed 4 chain map, which had no Base, is gone).</li>
+    </ul>
+    <h4>Checks (Claude, 2 Dec)</h4>
+    <ul>
+      <li><code>npx tsc --noEmit</code> clean; Vitest <b>361 tests pass</b> (5 new in <code>multichainPhase12.test.ts</code>); ESLint 0 errors (2 old warnings); hotspot count 73; no new hook imports in composites.</li>
+    </ul>
+    <h4>In plain words</h4>
+    <p>.arb and .bnb names now show who issued them (SPACE ID) instead of their chain's logo. The chain filters list whatever chains the backend has switched on, so Base, Arbitrum, BNB and Ethereum appear by themselves; with only Polygon on, the marketplace filter stays hidden as before.</p>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Logo and filter helpers</td><td>Claude (automated, Vitest)</td><td>Node</td><td>Pass (361)</td></tr>
+      <tr><td>SPACE ID logo on your .arb or .bnb names; watchlist and marketplace filters; light and dark</td><td>You</td><td>localhost:3002, uat backend</td><td>Pending</td></tr>
+    </table>
+  </div>
+
+  <h2 id="phase11">Phase 11 · ENS: plain, wrapped and v2 · built 1 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">11</span><h3>The three ENS kinds list, approve, read expiry and sell; Ethereum fees called out</h3><span class="tag now">Committed e6a0070 (1 Dec), not pushed; ENS testing waits for Gate B</span></div>
+    <p class="meta">1 Dec 2026 · branch <code>multichain-frontend</code> on top of <code>212e3b6</code> · wording approved 1 Dec (<code>wording/phase11-wording.html</code>) · backend reference: Guru's MC-12 to MC-17 on <code>feature/multichain_sprints</code> (<code>d30a13c4</code>, not on uat)</p>
+    <h4>Built</h4>
+    <ul>
+      <li><b>Support list</b>: <code>SUPPORTED_PROVIDERS</code> adds ENS_V1, ENS_WRAPPED, ENS_V2 (every collection except Freename). Users see nothing until the backend's config switches them on.</li>
+      <li><b>Expiry per collection</b>, new pure <code>helpers/marketplace/expiryReads.ts</code> (<code>expiryPlanFor</code>) plus one Multicall3 reader <code>core/services/marketplace/chainExpiry.service.ts</code>, used by single and bulk listing. All by token id, same rules as the backend (MC-16): UD <code>expiryOf</code> (0 = never); SPACE ID <code>nameExpires</code>; ENS v1 <code>nameExpires</code> and, for a name that moved to ENSv2, the earlier of the two (<code>getState</code> on the ENSv2 registry); wrapped ENS the NameWrapper's <code>getData</code> expiry minus the 90 grace days (the registrar's own); ENS v2 <code>getState</code> expiry when REGISTERED. Replaces phase 9's <code>EXPIRY_READS</code>.</li>
+      <li><b>Bulk on Ethereum mixes kinds</b>: each name is signed with its own collection (contract, ERC721 or ERC1155 item type) on the batch's chain; approvals group by each name's own contract (<code>groupByContract</code> reads <code>listingTarget</code>), one approval per contract.</li>
+      <li><b>Labels</b>: "ENS", "Wrapped ENS", "ENS v2" in the approval list (part A).</li>
+      <li><b>Ethereum fees</b> (<code>CHAIN_DISPLAY.highFees</code>, <code>chainWording().highFees</code>): a note under approval fees (single and bulk), delist text without "small" plus the higher fees clause (<code>cancelConfirmText</code>), and the buy fee row (part B). Other chains unchanged.</li>
+      <li><b>Refusals</b>: <code>NAME_NOT_TRANSFERABLE</code>, <code>TOKEN_ID_MISMATCH</code>, <code>EXPIRY_UNAVAILABLE</code> in the single drawer and the bulk list (part C).</li>
+      <li><b>Why a listing ended</b>: the order page and its timeline show a sentence per <code>invalidReason</code> (<code>invalidReasonText</code>) instead of the raw code; unknown codes keep "No longer available" (part D).</li>
+      <li><b>Fork script</b>: ERC1155 names (wrapped ENS, ENS v2) are moved with <code>safeTransferFrom</code>; ENS v2 <code>--name</code> resolves through <code>getState</code>; burned and locked names are skipped; <code>FORK_DEBUG=1</code> explains skips. README updated.</li>
+      <li>Buying ERC1155 needed no change (Seaport fills either kind).</li>
+    </ul>
+    <h4>Decisions</h4>
+    <ul>
+      <li>All expiry reads by token id (no name parsing in the browser): for wrapped ENS, the NameWrapper's expiry minus grace equals the registrar expiry the backend reads; checked on mainnet that <code>getData</code>, <code>getState</code> and <code>ownerOf</code> answer on both ERC1155 contracts.</li>
+      <li>No browser pre-check of the CANNOT_TRANSFER fuse: the backend refuses with its own code, and the message is ready.</li>
+      <li>Other "small network fee" lines (approval waiting screen, success notes) were not in the approved page; they still say "small" on Ethereum. Added to the designer questions.</li>
+    </ul>
+    <h4>Checks (Claude, 1 Dec)</h4>
+    <ul>
+      <li><code>npx tsc --noEmit</code> clean; Vitest <b>356 tests pass</b> (13 new in <code>multichainPhase11.test.ts</code>: every expiry rule with encoded answers, ENS grouping and labels, Ethereum wording, refusals, ended reasons; older tests updated); ESLint 0 errors (3 old warnings).</li>
+      <li>Fork script on an Ethereum fork with a made up wallet: a wrapped ENS name and an ENS v2 name each moved and confirmed.</li>
+      <li>Layering and hotspot count unchanged (73).</li>
+    </ul>
+    <h4>In plain words</h4>
+    <p>ENS names come in three kinds that live in three different contracts on Ethereum, and two of them are a different token type. The app now handles all three: it reads each one's expiry the way the backend does, signs each name with its own contract and type, asks for one approval per contract, and warns that Ethereum fees are higher. On today's uat nothing changes, because the backend doesn't offer Ethereum yet.</p>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Expiry rules, grouping, labels, wording helpers</td><td>Claude (automated, Vitest)</td><td>Node</td><td>Pass (356)</td></tr>
+      <tr><td>Contracts answer getData, getState, ownerOf; fork moves wrapped and v2 names</td><td>Claude (read only calls; local fork)</td><td>Ethereum mainnet RPC, Anvil fork</td><td>Pass</td></tr>
+      <tr><td>Polygon regression (listing, bulk listing, delist, order page)</td><td>You (1 Dec)</td><td>localhost:3002, uat backend, MetaMask</td><td>Pass</td></tr>
+      <tr><td>Listing and buying each ENS kind, the refusals</td><td>You</td><td>uat with Guru's branch and Ethereum switched on</td><td>Waits for Gate B</td></tr>
+    </table>
+  </div>
+
+  <h2 id="phase10">Phase 10 · Buy on the listing's own chain (C4 buying) · built 1 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">10</span><h3>A listing is bought on its chain, in its stablecoin, with its gas coin</h3><span class="tag now">Committed 212e3b6 (1 Dec), not pushed; your Polygon buy passed</span></div>
+    <p class="meta">1 Dec 2026 · branch <code>multichain-frontend</code> on top of <code>bce370b</code> · wording approved 1 Dec (<code>wording/phase10-wording.html</code>) · Trails per chain set aside (Mohit sir, 30 Nov), price label stays USDT (Q16, you, 1 Dec)</p>
+    <h4>Built</h4>
+    <ul>
+      <li><b>Buy hook</b> (<code>useBuyFlowActions</code>): the chain comes from the listing's <code>chainId</code> (Polygon when the reply has none); Seaport, stablecoin (balance, allowance, exact approval, 18 decimals for BNB through the order's own amounts), gas balance, order status read, network check and switch all use it. A listing whose chain isn't in the config, or whose order doesn't pay in that chain's stablecoin, doesn't load (the existing "Couldn't load this listing" screen).</li>
+      <li><b>Gas</b>: <code>getPolBalance</code> became <code>getGasBalance</code>; the floor is per chain (<code>CHAIN_DISPLAY.minGas</code>: Polygon keeps 0.01 POL; Base and Arbitrum 0.00005 ETH, BNB 0.0005 BNB, Ethereum 0.003 ETH).</li>
+      <li><b>Trails</b> is offered only for Polygon listings; other chains show the stablecoin option only. Trails itself is unchanged.</li>
+      <li><b>Wording</b> (part A): "You need ETH for gas…", "Network fee: Paid in ETH…", "Couldn't reach the Base network", "Please switch to Base manually…".</li>
+      <li><b>Fees per chain</b>: the receipt page, the order details page and the bulk listing drawer read the fee of the order's or batch's own chain (<code>feeBpsFor</code>, <code>domainListingContext</code>) instead of Polygon's. All chains are 2.5% today, so nothing visible changes.</li>
+      <li><b>Fixed</b>: the purchase step's callback kept the chain from its first render (missing dependencies), so a chain change could compare against a stale chain.</li>
+      <li>Receipts and explorer links were already per chain since phase 6 (<code>chainBadgeFor</code>, <code>txExplorerHref</code>); the Trails refund link stays Polygon, correctly.</li>
+    </ul>
+    <h4>Checks (Claude, 1 Dec)</h4>
+    <ul>
+      <li><code>npx tsc --noEmit</code> clean; Vitest <b>346 tests pass</b> (6 new in <code>multichainPhase10.test.ts</code>, including an 18 decimal round trip); ESLint 0 errors (2 old warnings).</li>
+      <li>Layering: no new imports; hotspot count 73, unchanged.</li>
+    </ul>
+    <h4>Found</h4>
+    <ul>
+      <li>On a 0.10 USDT sale the receipt shows "Marketplace fee 0.00" and "Seller received 0.10": the real fee is 0.0025 USDT and the seller got 0.0975, but the receipt rounds to 2 decimal places. Display only; worth a look in the price change work or Gate B.</li>
+    </ul>
+    <h4>In plain words</h4>
+    <p>Buying used to always pay on Polygon. Now the drawer pays on the chain the name is listed on, with that chain's stablecoin and gas coin, and says so. Trails stays a Polygon only extra. On today's uat every listing is Polygon, so buying looks and works as before.</p>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Helpers: stablecoin check, gas floors, fee per chain, 18 decimals</td><td>Claude (automated, Vitest)</td><td>Node</td><td>Pass (346)</td></tr>
+      <tr><td>Polygon direct buy (weiwuxianlanwangji.og, 0.10 USDT) and its receipt; wrong network banner and Switch; "Pay with any token" still offered on Polygon</td><td>You (1 Dec)</td><td>localhost:3002, uat backend, MetaMask</td><td>Pass</td></tr>
+      <tr><td>Direct buys on Base, Arbitrum, BNB</td><td>You</td><td>Forks or uat with Guru's branch</td><td>Waits for listings on those chains (the backend must know the chain to serve the order)</td></tr>
+    </table>
+  </div>
+
+  <h2 id="phase9">Phase 9 · List and delist on the name's own chain (C4 listing, C8) · built 1 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">9</span><h3>Each name lists, approves, reads its expiry and delists on its own chain</h3><span class="tag wait">Committed bce370b (1 Dec), not pushed; your Polygon regression passed</span></div>
+    <p class="meta">1 Dec 2026 · branch <code>multichain-frontend</code> on top of <code>b07f33d</code> · wording approved 1 Dec (<code>wording/phase9-wording.html</code>, all parts)</p>
+    <h4>Built</h4>
+    <ul>
+      <li><b>Every My Domains name knows where it lists.</b> New <code>listingTarget</code> (chain and contract) on each row, set only when the marketplace config can list that collection. Read from the backend's <code>rowId</code> (MC-18, <code>chainId:contract:tokenId</code>, even for unlisted names), else the listing's order, else, for today's backend with neither, the provider's chain when the config has exactly one collection there (<code>soleCollectionOnChain</code>: Polygon UD today; UD Base, SPACE ID .arb and .bnb once switched on). <code>listingState: not_supported</code> is never listable. The chain badge follows the target.</li>
+      <li><b>Single listing</b> (<code>useListingFlowActions</code>): chain, Seaport, fee, currency and collection come from that name's context (<code>domainListingContext</code>); network check, switch, approval read and send, counter, block clock and the signed order all use it. Returns <code>context</code>, <code>chainName</code>, <code>gasSymbol</code>, <code>listingRules</code> for the drawers.</li>
+      <li><b>Bulk listing</b> (<code>useBulkListingActions</code>): the batch's chain and collection are the first name's (a batch keeps to one chain, C8); wrong network error names that chain.</li>
+      <li><b>Expiry per provider</b> (gap 4): <code>EXPIRY_READS</code> in <code>data/marketplace/marketplaceConfig.ts</code>: UD and UD Base <code>expiryOf</code> (0 = never), SPACE ID <code>nameExpires</code> (0 = no answer, database date used). Single and bulk (Multicall3) both use it. ENS waits for phase 11.</li>
+      <li><b>Delist on the listing's chain</b> (gap 5): <code>useOnChainCancel.cancelListings(hashes, onPhase, chainId)</code> picks that chain and its Seaport; <code>useDelistListing.delist(hashes, chainId)</code>; rows, cards, Cancel again, the edit drawer, bulk delist, the cheaper order prompt and the marketplace home pass their chain. Messages name the chain and gas coin (part D).</li>
+      <li><b>Bulk delist keeps to one chain</b>: <code>delistReasonInBatch</code>, same chain filter rule as listing, banner and tooltip "One batch cancels on one chain."</li>
+      <li><b>"Cancelling" chips</b> are keyed by the row key (<code>myDomainsRowKey</code>) instead of the token id, which two chains can share.</li>
+      <li><b>Eligibility</b>: <code>isListableDomain</code> replaces every "is it Polygon?" (List button, hero CTA, bulk select, bulk delist, deep link). Reasons <code>not-supported</code>, <code>other-chain</code>, <code>pick-chain-delist</code> replace <code>not-polygon</code>.</li>
+      <li><b>Deep link</b> (gap 3, webui W1): <code>?list=&lt;name&gt;&amp;chainId=&lt;id&gt;</code>; with a chain id only that chain's copy matches.</li>
+      <li><b>New refusal codes</b>: <code>CHAIN_NOT_SUPPORTED</code>, <code>COLLECTION_NOT_SUPPORTED</code>, <code>CURRENCY_NOT_SUPPORTED</code>, <code>NAME_EXPIRES_TOO_SOON</code> in the single drawer (<code>listingRefusalText</code>) and the bulk "Not listed" list (three are not retryable).</li>
+      <li><b>Listing rules from the config</b> (item 9): minimum days, end buffer and the batch cap read <code>config.listing</code> (same values as the fallback); durations stay Figma's 7, 30, 90 buttons, which match the config.</li>
+      <li><b>Support list</b>: <code>SUPPORTED_PROVIDERS</code> now UD, UDBASE, SPACEID_ARB, SPACEID_BNB. Users see no change until the backend's config switches those chains on.</li>
+      <li>Wording: Polygon and POL replaced by the chain and gas coin in both drawers, bulk results, delist; the shared "couldn't reach" message is chain neutral; the bulk drawer's price shows the batch's chain logo.</li>
+    </ul>
+    <h4>Decisions</h4>
+    <ul>
+      <li>Expiry functions confirmed by read only calls before coding (1 Dec): UD Base <code>expiryOf(gurugracias.u)</code> = 0; SPACE ID .arb <code>nameExpires(hello)</code> = 1834702079; SPACE ID .bnb <code>nameExpires</code> answers; Polygon unchanged. Same functions as the backend's MC-16 reader; grace days are not added (the backend doesn't either).</li>
+      <li>One collection per chain for now, so a batch's first name gives the collection; phase 11 (ENS, three collections on Ethereum) must split by collection.</li>
+      <li>The one collection per chain fallback lets the full mock config work on a fork with today's uat rows; it never guesses on Ethereum.</li>
+      <li>Bulk banner: "Listings for these names settle on …" (the approved single line in plural, as the page noted).</li>
+    </ul>
+    <h4>Checks (Claude, 1 Dec)</h4>
+    <ul>
+      <li><code>npx tsc --noEmit</code> clean; Vitest <b>340 tests pass</b> (18 new in <code>multichainPhase9.test.ts</code>, two old tests updated for the new chip key and support list); ESLint 0 errors (2 old warnings).</li>
+      <li>Layering greps (CLAUDE.md §8): only the known, recorded items; no new hook imports in composites.</li>
+      <li>Plan rule 2 hotspot count: 73, unchanged (no new 137 or decimals).</li>
+    </ul>
+    <h4>Found</h4>
+    <ul>
+      <li><b>Single listing can't clear an older, cheaper listing</b> (1 Dec, your test on <code>westbengal.og</code>): the backend refused a higher price with <code>CHEAPER_ORDER_STILL_VALID</code> because an old signed order is still valid on chain. Bulk listing offers to cancel it; the single drawer only shows the error. Existing since bulk v2, not phase 9; a fix is offered as its own change.</li>
+      <li><b>Price field says "USDT"</b> in the single drawer (and the "lowest price … USDT" message): a Base listing is in USDC. Changing it would also turn Polygon's "USDT" into "USDT0", so it waits for your call (Q16, tied to Q8).</li>
+    </ul>
+    <h4>In plain words</h4>
+    <p>Until now every listing and delist assumed Polygon. Now the app looks up each name's own chain and contract and does everything there: switches your wallet to it, checks and grants approval there, reads the name's expiry with that provider's own function, signs with that chain's Seaport, coin and fee, and cancels there. With today's uat nothing looks different, because the backend only offers Polygon; the day Guru's backend switches Base, Arbitrum or BNB on, those names become listable without another release.</p>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Helpers: row targets, context, expiry reads, eligibility, rules, codes, delist text</td><td>Claude (automated, Vitest)</td><td>Node</td><td>Pass (340)</td></tr>
+      <tr><td>Expiry functions answer on each contract</td><td>Claude (read only calls)</td><td>Public RPCs: Base, Arbitrum, BNB, Polygon</td><td>Pass</td></tr>
+      <tr><td>Polygon regression: list and edit price, bulk list 2 to 3, row delist, bulk delist 2, Cancel again, deep link <code>?list=&amp;chainId=137</code>, not supported tooltip</td><td>You (1 Dec)</td><td>localhost:3002, uat backend, MetaMask</td><td>Pass</td></tr>
+      <tr><td>Base, .arb, .bnb listing up to signing on forks (full mock config)</td><td>You</td><td>Forks and localhost:3002</td><td>Pending; the post is refused until the backend knows those chains</td></tr>
+      <tr><td>Full round trip per chain</td><td>You</td><td>uat with Guru's branch</td><td>Waits for Gate B</td></tr>
+    </table>
+  </div>
+
+  <h2 id="phase8">Phase 8 · Rigs: forks for every chain · built 1 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">8</span><h3>Fork scripts (Mohit sir's "Rigs" ticket)</h3><span class="tag now">Committed b07f33d (1 Dec); your MetaMask try moved to after phase 9</span></div>
+    <p class="meta">1 Dec 2026 · branch <code>multichain-frontend</code> on top of <code>a09c2b4</code></p>
+    <h4>Built</h4>
+    <ul>
+      <li>Foundry 1.10.1 installed (with your go ahead) into <code>C:\Users\ACER\.foundry\bin</code>, from its official GitHub releases (the installer verifies the download). System PATH not changed.</li>
+      <li><code>scripts/multichain-forks/fork.mjs</code>: starts an Anvil fork of polygon, base, arbitrum, bnb or ethereum (ports 8545 to 8549, real chain ids), then gives a wallet 100 gas coins, 1,000 of the chain's stablecoin (set directly in storage, or borrowed from a real holder by impersonation when the token's storage is unusual) and one real domain name (named, or a recently received one), checking ownership afterwards. Refuses to send anywhere but 127.0.0.1. Outside the app bundle.</li>
+      <li><code>scripts/multichain-forks/README.md</code>: setup, the per chain table, MetaMask steps, and the <code>.env.local</code> line that points the app's reads at a fork (<code>NEXT_PUBLIC_&lt;CHAIN&gt;_RPC_URL</code>, already read first by <code>lib/read-providers.ts</code>, so no app code changed).</li>
+      <li><code>dev-docs/multichain/forks-explained.html</code>: forks, Anvil, impersonation and Foundry in plain English.</li>
+    </ul>
+    <h4>Decisions</h4>
+    <ul>
+      <li>Anvil, as the backend's own fork tests (<code>multichain-fork.helper.ts</code>) use; same method (impersonate the holder, move the name).</li>
+      <li>Arbitrum copies from <code>arb1.arbitrum.io/rpc</code>: publicnode refuses event searches there without a token.</li>
+      <li>Wrapped ENS and ENSv2 (ERC1155) not handled yet; phase 11.</li>
+    </ul>
+    <h4>Checks (Claude, a made up wallet address, 1 Dec)</h4>
+    <ul>
+      <li>Polygon: POL, USDT0, and <code>westbengal.og</code> (your own name; recent Polygon names are often held by UD contracts). Base: ETH, USDC, <code>gurugracias.u</code>. Arbitrum: ETH, USDT0 (borrowed), <code>hello.arb</code>. BNB: BNB, USDT with 18 decimals, a recent <code>.bnb</code>. Ethereum: ETH, USDC, a recent ENS v1 <code>.eth</code>. All pass.</li>
+      <li>ESLint clean on the script; <code>node --check</code> ok. No app code changed, so tsc and Vitest are unaffected.</li>
+    </ul>
+    <h4>Found</h4>
+    <ul>
+      <li><b>UD names on Base end in <code>.u</code></b> (the backend's own tests use <code>gurugracias.u</code>), but Guru's API guide and our <code>MOCK_CONFIG_FULL</code> say <code>.ud</code>. Question for Guru before phase 9 (Q15).</li>
+    </ul>
+    <h4>In plain words</h4>
+    <p>We can now make a private copy of any of the five chains on this computer and give a test wallet money and a real name there, for free and with no risk. It's the test bench for phases 9 to 12. The plan's "done when" (list a Base name from the app on a Base fork) needs phase 9, because the app still lists only Polygon names; the rig itself is ready.</p>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Fork start, gas, stablecoin, name on all 5 chains</td><td>Claude (automated run)</td><td>Local Anvil forks, dummy wallet</td><td>Pass</td></tr>
+      <tr><td>Your wallet on a fork in MetaMask</td><td>You</td><td>Local fork and MetaMask</td><td>Pending</td></tr>
+      <tr><td>Listing a non Polygon name from the app</td><td>You</td><td>Fork and localhost:3002</td><td>Waits for phase 9</td></tr>
+    </table>
+  </div>
 
   <h2 id="phase7">Phase 7 · Gate A, Polygon regression on today's uat · started 30 Nov 2026</h2>
   <div class="ticket">
@@ -168,6 +355,19 @@
       <li>tsc clean; Vitest 20 files, 305 tests pass; ESLint over all 78 code files changed since <code>d3bfeed</code>: 0 errors (old warnings only).</li>
       <li>Layering audit (<code>dev-docs/layering/layer_audit.py</code>, multi line aware) run on <code>d3bfeed</code> and on our branch and compared: 163 lines before, 142 after. Gone: every <code>DEFAULTS</code> and <code>getPolygonReadProvider</code> import, the listing files in the composite folder (phase 1). Still there and already recorded: <code>useBuyFlowActions</code> (layering row B1) and the listing drawers calling flow hooks (M10).</li>
       <li><b>One finding:</b> <code>helpers/my-domains/listingErrors.ts</code> (made in phase 1) imports <code>BackendError</code>, <code>isUserRejection</code> and <code>isWalletMismatch</code> from <code>lib/marketplace-order-client.ts</code>, the file that also holds <code>callBackend</code>. The three are pure, but CLAUDE.md §8 rule 3 says a helper imports only types, data and other helpers. The one line §8 greps miss it because they don't check <code>@/lib</code>. Before phase 1 the same import sat in a composite (also against the rules), so this is not new, only moved. Fix if you want it: move those three pure error checks into a helper file and have the lib re-export them (a small, behaviour free move).</li>
+    </ul>
+    <h4>1 Dec: uat review fixes merged in (not committed yet)</h4>
+    <ul>
+      <li><code>bulk-list</code> (<code>96b3320</code>, <code>f6f2b49</code>, Mohit sir's 30 Nov review fixes, pushed for the PR to uat) merged into <code>multichain-frontend</code>, so Gate A tests the code that ships. 6 files conflicted, all because the fixes used uat's Polygon only <code>DEFAULTS</code> and fixed 6 decimals, which phases 2 to 5 replaced. Resolved keeping both: the chain checks before cancel and buy use the config's chain and Seaport; the bulk too low check uses the config fee; the single drawer's too low check and minimum use <code>actions.feeBps</code>; the point 4 expiry read uses the config's collection and <code>getReadProvider(listingChainId)</code>; <code>minListablePrice</code> works at <code>PRICE_MAX_DECIMALS</code> (6), exact for USDT and safely above the real minimum for 18 decimal BNB USDT.</li>
+      <li>Checks: tsc clean; Vitest 21 files, 322 tests pass; ESLint 0 errors (old warnings); layering greps show only the already recorded items.</li>
+      <li>Note for phase 9: the Cancelling chips (point 5) are keyed by tokenId; when names on several chains share a token id they should be keyed by <code>listingKey</code>.</li>
+    </ul>
+    <h4>Gate A results (You, not Claude; localhost:3002 on multichain-frontend with the review fixes merged, against the uat backend, MetaMask on Polygon)</h4>
+    <ul>
+      <li>1 Dec: <b>B1 to B4 pass</b> (browse, single list, edit price, single delist). In the B2 signature, MetaMask showed the seller leg as 19.5 USDT0 for a 20 USDT price, as expected (2.5% fee goes to the fee leg).</li>
+      <li>1 Dec: delisting with MetaMask on another network showed the correct toast ("Switch your wallet to Polygon to cancel this listing.") and sent nothing; Next.js dev also showed a runtime popup because the stop was logged with <code>console.error</code>. Now logged as a warning (<code>onChainCancel.ts</code>); users never saw the popup. Same line exists on <code>bulk-list</code>.</li>
+      <li>1 Dec: <b>B5 to B14 pass</b> (as reported by you). <b>Gate A run 1: all 14 checks pass.</b> The second run waits for Guru's multi chain backend on uat.</li>
+      <li>Merge committed as <code>a09c2b4</code> (not pushed).</li>
     </ul>
     <h4>Your 14 checks (B1 to B14, the baseline table above)</h4>
     <p>The baseline was never recorded before the changes (skipped 27 Nov), so the "before" is today's uat website, which still runs the old code. Each check passes when localhost:3002 behaves the same; if anything differs, compare it on the uat website and tell me.</p>

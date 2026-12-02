@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering Dossier</title>
+<style>
+:root{--bg:#f7f7f8;--surface:#fff;--text:#16161a;--muted:#5a5a66;--border:#e3e3e8;--accent:#2639ED;--warn-bg:#fff6e0;--warn-text:#6b4a00;--code-bg:#f0f0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--surface:#141415;--text:#f2f2f5;--muted:#a3a3ad;--border:#2a2a2e;--accent:#8a95ff;--warn-bg:#2a2210;--warn-text:#f3d28a;--code-bg:#1f1f22}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:20px;margin:36px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+h3{font-size:16px;margin:20px 0 8px}
+p{margin:8px 0}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin:12px 0}
+.note{background:var(--warn-bg);color:var(--warn-text);border-radius:12px;padding:14px 18px;margin:16px 0}
+ul{list-style:none;padding:0;margin:8px 0}
+ul li{position:relative;padding-left:18px;margin:8px 0}
+ul li::before{content:"•";position:absolute;left:2px;color:var(--accent);font-weight:700}
+ol{padding-left:24px;margin:8px 0}
+ol li{margin:8px 0}
+code{background:var(--code-bg);border-radius:4px;padding:1px 5px;font-size:13px;font-family:ui-monospace,Consolas,monospace;word-break:break-word}
+.ev{color:var(--muted);font-size:13.5px;display:block;margin-top:2px}
+.ph{color:var(--accent);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+@media print{body{background:#fff;color:#000}.card,.tablewrap{border-color:#ccc}}
+</style>
+</head>
+<body>
+<main>
+<h1>Engineering Dossier</h1>
+<p class="sub">Resume source material, compiled 2 Dec 2026 from git history and code in three repos: marketplace frontend, main website (webui) and backend.</p>
+
+<div class="note">
+<p><strong>Three things to know first.</strong> Your git identity is AkshatRag30 / Akshat Rag (email left out here). The backend repo has <strong>zero commits from you</strong>: 2,504 commits by other authors. List it as "integrated against a NestJS API", not as a project you built. All of your work falls inside the last six months, so Project 1 and Project 2 are two overlapping streams in one job.</p>
+<p>Terms like EIP 712 and ERC 721 are written here without hyphens; add the usual hyphen back (EIP‑712, ERC‑721) in the resume. File paths and commit IDs are copied exactly.</p>
+</div>
+
+<h2>1. Candidate Timeline and Role Overview</h2>
+<div class="card">
+<p><strong>Current role:</strong> [YOUR_JOB_TITLE], Frontend Engineer at [COMPANY]. Flag: "Endless Domains" appears in repo URLs and package names, so anonymize it if needed (for example "Web3 domain marketplace startup"). First commit 11 Jun 2026 (webui), latest 1 Dec 2026 (marketplace). <span class="ph">[CONFIRM: actual start date]</span></p>
+<p><strong>Project 1, Web3 Domain Marketplace frontend</strong> (Next.js 15, React 18, TypeScript): 4 Aug 2026 to 1 Dec 2026. 112 commits (90 regular, 22 merges) across 39 distinct days. <span class="ev">Source: <code>git log --all --author=&lt;your email&gt;</code></span></p>
+<p><strong>Project 2, main company website "webui"</strong> (Next.js 14, i18n, Web3 registration): 11 Jun 2026 to 23 Oct 2026. 30 unique commits. The raw count across the 7 local clones is 46, but rebased duplicates share the same subject and date, so unique subjects were counted. Much of your webui UI work was built first in your own repo <code>endlessdomainsAkshatNew</code> (144 commits from 18 May 2026) and committed to webui by your reviewing senior developer; see section 7.</p>
+<p><strong>Earliest work:</strong> 18 May 2026, your first commit in <code>endlessdomainsAkshatNew</code>. Use this as your likely start date. <span class="ph">[CONFIRM against your offer letter]</span></p>
+<p><strong>Backend (NestJS):</strong> no authored commits. Appears only as the API you integrated against, and in the stack matrix as "worked with", never "built".</p>
+</div>
+
+<h2>2. Verified Technical Skills and AI Tooling Matrix</h2>
+<div class="card">
+<h3>Languages and Frameworks (code you wrote)</h3>
+<p>TypeScript 5, React 18.3.1, Next.js 15.1 (marketplace) and 14.2 (webui), Redux Toolkit 2.5 with RTK Query, TanStack React Query 5, React Hook Form 7, SCSS Modules with a token based design system, Bootstrap 5, Recharts 2, next-i18next (8 locales), GSAP (webui).</p>
+<h3>Web3 (your strongest differentiator)</h3>
+<p>ethers 5.7.2, viem 2, wagmi 2, Reown AppKit (EVM and Solana adapters), Seaport 1.6 orders (EIP 712 typed data signing, bulk order Merkle trees), ERC 721 and ERC 1155 approvals, on chain order cancellation, ENS (plain, wrapped, v2), 0xtrails cross chain checkout SDK 0.20, local mainnet forks for 5 EVM chains.</p>
+<h3>Databases and Messaging (backend you integrated with, not your code)</h3>
+<p>PostgreSQL via TypeORM 0.3, NestJS 10, cache-manager, @nestjs/schedule (24 @Cron jobs), @nestjs/throttler, Swagger, AWS S3, Secrets Manager, SNS, and CloudWatch via Winston.</p>
+<h3>Cloud, DevOps and Testing</h3>
+<p>Vitest 3 (you set it up in the marketplace), ESLint 9, AWS CodeDeploy (appspec.yml hooks), PM2 (ecosystem.config.js), @next/bundle-analyzer (you wired up an <code>analyze</code> script in webui). The backend uses Docker, docker-compose and Terraform, but none of that is yours.</p>
+<h3>AI Tools and Agentic Workflows</h3>
+<p>Claude Code with a repo level CLAUDE.md of architecture rules and grep based layer checks, persistent agent memory, the Figma MCP server for design to code (235 marketplace source files cite Figma node IDs), a Python layering audit script (<code>dev-docs/layering/layer_audit.py</code>), and phased plans with progress and testing logs.</p>
+</div>
+
+<h2>3. Hard Numbers and Evidence</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>#</th><th>Metric</th><th>Value</th><th>Project</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Your commits</td><td>112 (90 regular, 22 merges), 4 Aug to 1 Dec 2026</td><td>Marketplace</td><td><code>git log --all --author</code></td></tr>
+<tr><td>2</td><td>PRs you merged into the integration branch</td><td>9 (#206, #207, #227, #232, #233, #234, #235, #237, #241)</td><td>Marketplace</td><td><code>git log --merges</code></td></tr>
+<tr><td>3</td><td>Source files you added, still on HEAD</td><td>726 TS, TSX and SCSS files</td><td>Marketplace</td><td><code>git log --diff-filter=A</code> vs <code>git ls-files</code></td></tr>
+<tr><td>4</td><td>Design system share</td><td>276 of 276 composite TS/TSX files; 104 of 117 primitive files</td><td>Marketplace</td><td><code>src/design-system/{composites,primitives}</code></td></tr>
+<tr><td>5</td><td>Composite component folders</td><td>132 (marketplace 55, my‑domains 28, profile 26, history 14, auth 9)</td><td>Marketplace</td><td><code>src/design-system/composites/*</code></td></tr>
+<tr><td>6</td><td>Data layer share</td><td>43 of 56 hooks, 35 of 42 helpers, 12 of 19 services, 20 of 39 types, 16 of 17 data files</td><td>Marketplace</td><td><code>src/hooks</code>, <code>helpers</code>, <code>core/services</code>, <code>types</code>, <code>data</code></td></tr>
+<tr><td>7</td><td>RTK Query endpoints in repo</td><td>56 (team total; you authored 1 redux file)</td><td>Marketplace</td><td><code>src/core/redux</code></td></tr>
+<tr><td>8</td><td>Unit tests</td><td>24 Vitest files, all yours; 324 <code>it(</code>/<code>test(</code> calls</td><td>Marketplace</td><td><code>vitest.config.ts</code>, <code>src/**/*.test.ts</code></td></tr>
+<tr><td>9</td><td>Chains supported for listing and buying</td><td>5 (Polygon 137, Base 8453, Arbitrum 42161, BNB 56, Ethereum 1)</td><td>Marketplace</td><td><code>scripts/multichain-forks/README.md</code></td></tr>
+<tr><td>10</td><td>Bulk listing limits</td><td>One signature for up to 50 names (Merkle tree height 6); Seaport limit height 24</td><td>Marketplace</td><td><code>src/helpers/my-domains/bulkOrderTree.ts:30</code></td></tr>
+<tr><td>11</td><td>Checkout polling policy</td><td>Every 3 s, 15 s after 5 min, resume after reload up to 24 h</td><td>Marketplace</td><td><code>src/helpers/trails/intentStatus.ts:13-26</code></td></tr>
+<tr><td>12</td><td>Dark theme tokens</td><td>73 custom properties in the dark block</td><td>Marketplace</td><td><code>src/design-system/styles/tokens.scss</code></td></tr>
+<tr><td>13</td><td>Multi chain rollout</td><td>11 phased commits (phase 7 has none of its own)</td><td>Marketplace</td><td><code>git log</code> "Multi chain phase 1" to "phase 11"</td></tr>
+<tr><td>14</td><td>Planning and review docs</td><td>91 local files (untracked since 13 Oct 2026)</td><td>Marketplace</td><td><code>dev-docs/</code></td></tr>
+<tr><td>15</td><td>Your commits</td><td>30 unique, 11 Jun to 23 Oct 2026</td><td>webui</td><td><code>git log</code> across clones</td></tr>
+<tr><td>16</td><td>Files you added</td><td>169 TS/TSX, 77 SCSS</td><td>webui</td><td><code>git log --diff-filter=A</code></td></tr>
+<tr><td>17</td><td>Affiliate component folders</td><td>20 dashboard, 5 landing</td><td>webui</td><td><code>src/design-system/composites/affiliate-*</code></td></tr>
+<tr><td>18</td><td>Localization</td><td>8 locales (ar, en, es, fil, hi, id, nl, zh‑CN)</td><td>webui</td><td><code>public/locales/*/affiliate*.json</code></td></tr>
+<tr><td>19</td><td>Bundle size</td><td>About 390 kB cut from 8 registration pages (your build measurement, not production data)</td><td>webui</td><td>commit b16e103d, <code>bundle-weight-audit-report.html</code></td></tr>
+<tr><td>20</td><td>Controllers</td><td>105, with 625 route decorators</td><td>Backend (context)</td><td><code>src/**/*.controller.ts</code></td></tr>
+<tr><td>21</td><td>Entities</td><td>126 TypeORM entities</td><td>Backend (context)</td><td><code>src/**/*.entity.ts</code></td></tr>
+<tr><td>22</td><td>Cron jobs</td><td>24 across 10 files</td><td>Backend (context)</td><td><code>@Cron(</code> grep</td></tr>
+<tr><td>23</td><td>Test files</td><td>248</td><td>Backend (context)</td><td><code>git ls-files</code></td></tr>
+<tr><td>24</td><td>AI services</td><td>6 using the Anthropic SDK, none by you</td><td>Backend (context)</td><td><code>src/components/ai/</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>4. Current Job Breakdown</h2>
+<div class="card">
+<p><strong>Architecture and domain:</strong> a Web3 domain name platform. The main site (webui) handles registration, the affiliate program and landing pages. The marketplace frontend handles buying, listing and managing tokenized domain NFTs on Seaport. Both are Next.js apps over a shared NestJS and PostgreSQL REST backend. You own the marketplace frontend's design system and its on chain listing and buying flows.</p>
+<ul>
+<li>Owned the frontend of a Web3 domain marketplace end to end over 4 months: 112 commits, 726 source files and 9 merged PRs, covering marketplace, portfolio, watchlist, history, profile, promotions and checkout.<span class="ev">Evidence: git log, files added on HEAD.</span></li>
+<li>Built the marketplace design system from scratch in React, TypeScript and SCSS Modules: 132 composite component folders and 104 primitives, all on one semantic token layer.<span class="ev">Evidence: <code>src/design-system</code>.</span></li>
+<li>Delivered dark mode across every page using a 73 token semantic theme, a no flash pre paint script, system preference sync and an env kill switch, then made it the default.<span class="ev">Evidence: tokens.scss, <code>pages/_document.tsx</code>, commit "Dark mode on by default".</span></li>
+<li>Wrote and enforced a layered frontend architecture (core, hooks, helpers, composites, pages), recorded in a rules file that ends in grep checks every page must pass, backed by a Python audit script that catches multi line imports the greps miss.<span class="ev">Evidence: CLAUDE.md §8, <code>layer_audit.py</code>.</span></li>
+<li>Brought in unit testing for the marketplace (Vitest): 24 test files with 324 test cases, focused on signing, money math and checkout state machines.<span class="ev">Evidence: <code>vitest.config.ts</code>.</span></li>
+<li>Cut about 390 kB of JavaScript from 8 domain registration pages on the main site by removing a duplicate web3 library and adding a bundle analyzer workflow.<span class="ev">Evidence: commit b16e103d. <span class="ph">[CONFIRM FROM PROD: Lighthouse or LCP before and after]</span></span></li>
+<li>Shipped an affiliate program for the main site (a public landing page plus an authenticated dashboard with KPIs, referral keys, payouts and activity tables) in 8 languages.<span class="ev">Evidence: <code>pages/affiliate</code>, <code>pages/profile/affiliate</code>, locales.</span></li>
+</ul>
+</div>
+
+<h2>5. Project 1 Breakdown: Marketplace Frontend (Aug to Dec 2026)</h2>
+<div class="card">
+<p><strong>Problem, architecture and stack:</strong> domain owners list NFT domains for sale with Seaport 1.6 orders signed in the browser, and buyers purchase them, optionally paying with any token on any chain through Trails. Next.js 15 Pages Router, Redux Toolkit with RTK Query, wagmi, viem and ethers 5, Reown AppKit. Signed orders go to a NestJS API that verifies them with an ethers v6 order builder package.</p>
+<ul>
+<li>Engineered single signature bulk listing: up to 50 domain orders become the leaves of an EIP 712 Merkle tree (Seaport BulkOrder, height 6), so a seller signs once instead of 50 times. Ported from Seaport.js to ethers 5 and checked against fixtures.<span class="ev">Evidence: <code>bulkOrderTree.ts</code>, <code>bulkSigning.test.ts</code>. <span class="ph">[CONFIRM FROM PROD: bulk listings created per week]</span></span></li>
+<li>Wrote an ethers v5 port of the backend's ethers v6 order builder that mirrors it field for field, so browser signed orders verify on the server; tested against orders, hashes and signatures generated by the package itself.<span class="ev">Evidence: <code>src/lib/seaport-order-builder-v5.ts</code> and its test.</span></li>
+<li>Took listing and buying from Polygon only to 5 EVM chains (Polygon, Base, Arbitrum, BNB, Ethereum, including ENS plain, wrapped and v2) in 11 phased commits: chain aware row keys, per currency decimals (6 vs 18), ERC 721 and ERC 1155 item types, and marketplace config served from a backend endpoint.<span class="ev">Evidence: multichain phase commits, <code>chains.ts</code>, <code>multichainAmounts.test.ts</code>.</span></li>
+<li>Built a local fork test harness that starts a copy of any of the 5 chains, funds a test wallet with gas, stablecoins and a real domain, and needs no private keys.<span class="ev">Evidence: <code>scripts/multichain-forks/fork.mjs</code>.</span></li>
+<li>Integrated cross chain "pay with any token" checkout (0xtrails): polls status every 3 s, backs off to 15 s, honours rate limits, retries when a login expires, and resumes an in flight purchase after a page reload for up to 24 hours.<span class="ev">Evidence: <code>watchCheckout.ts</code>, <code>intentStatus.ts</code>, PR #237.</span></li>
+<li>Made on chain listing changes reliable: per contract approval checks, on chain cancellation, one chain per batch, and order expiry read from the chain. Price changes cancel the old order and require a fresh signature.<span class="ev">Evidence: <code>nftApprovals.test.ts</code>, <code>onChainCancel.test.ts</code>, <code>bulkPhase7.test.ts</code>, PR #241.</span></li>
+<li>Worked through a senior engineer's 9 point code review of the UAT build: fixed points 1 to 7 and 9 plus a chain check on buying, and documented each item.<span class="ev">Evidence: commits on 30 Nov and 1 Dec 2026.</span></li>
+<li>Built the Watchlist, History (with an extension filter), Profile and Settings (5 tabs), Portfolio and Promotions pages on the design system, working on mobile, tablet and desktop.<span class="ev">Evidence: commit log, Sep to Nov 2026.</span></li>
+</ul>
+</div>
+
+<h2>6. Project 2 Breakdown: Main Website, webui (Jun to Oct 2026)</h2>
+<div class="card">
+<p><strong>Problem, architecture and stack:</strong> the public site where users register Web3 domains (ENS, ARB, BNB and others) and join the affiliate program. Next.js 14 with next-i18next, Redux Toolkit, wagmi, Solana wallet adapters, Stripe, and Builder.io and Ghost CMS integrations.</p>
+<ul>
+<li>Built the affiliate program frontend: a landing page (5 sections) and an authenticated dashboard (20 component folders covering KPI cards, referral key management, payout requests and activity tables), localized into 8 languages.<span class="ev">Evidence: affiliate composites and locales.</span></li>
+<li>Diagnosed bundle weight with @next/bundle-analyzer and removed a redundant <code>web3</code> dependency along with bn.js, cutting about 390 kB from 8 registration pages, and wrote up an audit of further wallet adapter savings.<span class="ev">Evidence: commits b16e103d and d966d4e3.</span></li>
+<li>Rebuilt the homepage landing experience (hero with typing animation, growth comparison, roadmap, on chain stats) and optimized it for small phones and tablets.<span class="ev">Evidence: <code>src/design-system/composites/domain/*</code>, Aug to Oct commits.</span></li>
+<li>Built the Identity OS product page (hero, providers, roadmap and comparison sections) and the Builder Profile page (profile, projects and achievements, with 4 editing modals and tier badges).<span class="ev">Evidence: <code>pages/identity-os</code>, <code>pages/builder-profile</code>.</span></li>
+<li>Added a promotional announcement popup that remembers its dismissal for the session, and fixed the coupon code flow.<span class="ev">Evidence: commits 29 Sep to 2 Oct 2026.</span></li>
+</ul>
+</div>
+
+<h2>7. UI and Design Engineering (both websites)</h2>
+<div class="card">
+<h3>Marketplace frontend (your own commits)</h3>
+<ul>
+<li>Designed and built the marketplace UI from Figma into a reusable design system: 132 composite component folders and 104 primitives (buttons, badges, cards, inputs, dropdowns, toggles, tooltips, sparklines, pagination), all on one token file for colour, type, spacing and radius.<span class="ev">Evidence: <code>src/design-system</code>, 235 files citing Figma node IDs.</span></li>
+<li>Built 10+ full product screens: Marketplace landing, My Domains (table and card views), Listing and Buying drawers, Listing Details, Watchlist, History, Profile and Settings (5 tabs), Portfolio, Promotions, plus Login and Forgot Password.<span class="ev">Evidence: commit log Sep to Nov 2026.</span></li>
+<li>Made every screen work on mobile, tablet and desktop with a shared breakpoint system, including a tablet range tuned for real iPad widths, a mobile drawer menu and bottom nav, and layouts that swap structure on mobile rather than just shrinking.<span class="ev">Evidence: <code>_mixins.scss</code>, MobileDrawerMenu, MobileBottomNav.</span></li>
+<li>Delivered a complete dark theme (73 semantic tokens, 4.5:1 text contrast on both surfaces, CSS image swapping with no flash) without changing how light mode looks.<span class="ev">Evidence: <code>tokens.scss</code>, PRs #232 to #235.</span></li>
+<li>Added micro interactions: a dock hover effect on listing rows, cards and sidebar tabs, and light trail animations on the banner and the selected tab, each in its own commit so it can be reverted alone.<span class="ev">Evidence: "Animation:" commits on 3 Nov 2026.</span></li>
+<li>Built charts on real data (Recharts sparklines and market activity panels) and the live activity ticker.<span class="ev">Evidence: commits "all charts rendered with real data", "live acitivity integrated".</span></li>
+</ul>
+<h3>Main website, webui</h3>
+<p>The commits you authored yourself (30) cover the new landing page, Identity OS page, Builder Profile, the affiliate landing page and dashboard, the announcement popup and the bundle work (sections 3 and 6).</p>
+<p>Most of your webui UI was built first in your own repo, <code>endlessdomainsAkshatNew</code> (a GitHub repo under your account: 144 commits by you across 72 days, 18 May to 24 Nov 2026, about 171k lines added under <code>src</code> and <code>pages</code>, 49 page routes). Your senior developer reviewed it and committed it to webui under their own name. Git supports this. For every page below, the component folder appeared in your repo first, then reached webui uat 1 to 21 days later under that developer's name, with the same file paths. Across these 12 areas, <strong>about 82% of the uat code lines (29,188 of 35,624) also appear in your version</strong>.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Page area</th><th>In your repo</th><th>Reached webui uat</th><th>uat lines also in yours</th></tr></thead>
+<tbody>
+<tr><td>Reputation (12 folders)</td><td>3 Jun 2026</td><td>11 Jun</td><td>72%</td></tr>
+<tr><td>About Us (7)</td><td>10 Jun</td><td>1 Jul</td><td>91%</td></tr>
+<tr><td>Blog (6)</td><td>17 Jun</td><td>29 Jun</td><td>70%</td></tr>
+<tr><td>Parked Domains (7)</td><td>22 Jun</td><td>3 Jul</td><td>93%</td></tr>
+<tr><td>Events (9)</td><td>30 Jun</td><td>15 Jul</td><td>84%</td></tr>
+<tr><td>GM (11)</td><td>2 Jul</td><td>3 Jul</td><td>67%</td></tr>
+<tr><td>Community (7)</td><td>8 Jul</td><td>23 Jul</td><td>91%</td></tr>
+<tr><td>Bug Bounty (7)</td><td>9 Jul</td><td>21 Jul</td><td>93%</td></tr>
+<tr><td>OG TLD (5)</td><td>14 Jul</td><td>21 Jul</td><td>94%</td></tr>
+<tr><td>ENS landing (5)</td><td>16 Jul</td><td>6 Aug</td><td>94%</td></tr>
+<tr><td>Domain / landing sections (24)</td><td>22 Jul</td><td>31 Jul</td><td>93%</td></tr>
+<tr><td>Waitlist</td><td>21 May</td><td>5 Jun</td><td>63%</td></tr>
+</tbody>
+</table>
+</div>
+<p class="ev">Method: first commit date per <code>src/design-system/composites/&lt;area&gt;</code> in each repo; for every TSX and SCSS file at the same path, the share of trimmed uat lines (longer than 3 characters) that also occur in your current HEAD file. Shared boilerplate (imports, closing tags) inflates this a little, so treat it as "most of the code matches", not an exact authorship number. Your repo also holds UI that never went to webui (analytics, AI advisor, orders, user profile, domain search prototypes).</p>
+<p>Suggested resume bullets:</p>
+<ul>
+<li>Built the UI for 12 product areas of the main website (Reputation, About Us, Blog, Parked Domains, Events, GM, Community, Bug Bounty, OG TLD, ENS, landing sections, Waitlist) as reusable React, TypeScript and SCSS module components, shipped to production through senior code review.<span class="ev">Evidence: <code>endlessdomainsAkshatNew</code> history, compared with webui uat (table above).</span></li>
+<li>Developed 49 page routes and 124 composite component folders in a personal staging repo over 72 days, which served as the source for the team's production UI.<span class="ev">Evidence: <code>endlessdomainsAkshatNew</code>, <code>git log</code> and <code>pages/</code>.</span></li>
+</ul>
+<p><span class="ph">[CONFIRM: ask your senior developer to be a reference for this review workflow]</span> The dated GitHub history is your proof if anyone asks.</p>
+<p class="ev">Left out on purpose: main page, auth, payment, cart and search composites on webui. They reached uat in April and May 2026, before your first commit anywhere, so only claim them if you rebuilt them, and name what you changed.</p>
+</div>
+
+<h2>8. Backend and API Integration</h2>
+<div class="card">
+<p><strong>Framing:</strong> each bullet below is backend facing work you really did from the frontend side, against the company's NestJS, TypeORM and PostgreSQL API. None of them claim commits in the backend repo, so all of them hold up in an interview.</p>
+<ul>
+<li>Designed the client's service layer as the single boundary to the NestJS REST API (<code>src/core/services</code> and RTK Query), and enforced it with grep and audit checks, so no component, helper or hook calls the network directly.<span class="ev">Evidence: CLAUDE.md §8, <code>layer_audit.py</code>, 12 of 19 service files authored.</span></li>
+<li>Kept browser signing in lockstep with the server's ethers v6 Seaport order builder (a shared package pinned by commit): you ported it field for field to ethers v5 and verified it against orders, hashes and signatures produced by the backend package itself.<span class="ev">Evidence: <code>src/lib/seaport-order-builder-v5.ts</code> and its test.</span></li>
+<li>Integrated sign and submit listing APIs, including a bulk order endpoint that accepts one signature for up to 50 orders and an on chain cancel flow. The client classifies 401, 429 and 503 responses and falls back cleanly.<span class="ev">Evidence: <code>listingOrder.service.ts</code>, <code>bulkOrders.service.ts</code>, <code>cancelOrders.service.ts</code>.</span></li>
+<li>Integrated server side checkout tracking for cross chain payments: the client polls the backend every 5 s, retries after an expired login every 15 s, backs off on rate limits, and can roll back to browser side tracking with one env flag.<span class="ev">Evidence: <code>trailsBackend.service.ts</code>, <code>backendCheckoutSource.ts</code>, commit "trails backend integrated".</span></li>
+<li>Moved marketplace chain setup (contracts, currencies, decimals, bulk limits) from hard coded constants to a backend config endpoint, so a new chain can be enabled on the server without a frontend release.<span class="ev">Evidence: commit "Multi chain phase 2: marketplace setup comes from the config endpoint", <code>src/core/redux/marketplaceConfig.ts</code>.</span></li>
+<li>Built the History, Profile and Settings pages on new backend APIs. You worked out request and response contracts by reading the NestJS controllers and DTOs, and added a 404 probe fallback so the UI shipped before an endpoint was deployed.<span class="ev">Evidence: commits "History page built on the history API", "history and profile page updated as per new apis".</span></li>
+</ul>
+<p class="ev">Want a stronger backend story? Add a personal NestJS project (auth, PostgreSQL, rate limiting) under its own "Projects" heading once it's built and in git.</p>
+</div>
+
+<h2>9. Documentation Driven Development</h2>
+<div class="card">
+<p><strong>How you work:</strong> every feature starts as a written plan, is built phase by phase against that plan, and is closed out with a progress log, a plain language explainer and a status report. Docs were how you tracked what you built, why each decision was made, and how you learned technologies that were new to you (Seaport, Trails cross chain checkout, multi chain EVM, theming).</p>
+<h3>The cycle, one feature at a time</h3>
+<ol>
+<li><strong>Plan:</strong> scope, open questions for the team, Figma map and a phase list (13 implementation plans).</li>
+<li><strong>Build:</strong> one commit per phase, named after the plan's phase (for example "Multi chain phase 1" to "phase 11", "Bulk listing v2: phase 7").</li>
+<li><strong>Log:</strong> a progress log per feature recording what was built, the decisions and the checks, plus a testing log that separates automated tests from manual wallet tests (9 progress logs; 15 docs carry a testing log).</li>
+<li><strong>Explain:</strong> plain language "flow explained" and "phase explained" pages so reviewers and non engineers can follow (18 explainers).</li>
+<li><strong>Review and report:</strong> code reviews, status reports for your manager, and incident write ups (8 reviews, 5 status reports, 2 incident reports).</li>
+</ol>
+<h3>Bullet drafts</h3>
+<ul>
+<li>Practised documentation driven development across 8 marketplace features (bulk listing, multi chain, Trails checkout, dark mode, history, profile, portfolio, promotions): 91 planning, progress, review and explainer documents, each feature built phase by phase against its written plan.<span class="ev">Evidence: <code>dev-docs/</code> (bulk listing 30 files, multi chain 15, Trails 14, profile 8, history 6).</span></li>
+<li>Kept a per phase testing log for every feature, recording automated vs manual checks, who tested, the environment, the result and known gaps, so senior engineers could audit what was verified before release.<span class="ev">Evidence: <code>*-progress.html</code> files; 15 docs with testing logs.</span></li>
+<li>Showed new UI copy for approval as drawn mockup pages, not text lists, so product could approve wording in context (12 wording mockups).<span class="ev">Evidence: <code>dev-docs/*/wording/</code>.</span></li>
+<li>Wrote incident reports for live issues, such as a backend 500 during bulk listing and a first purchase failure in cross chain checkout, covering cause, impact and fix.<span class="ev">Evidence: <code>incident-24nov-backend-500.html</code>, <code>trails-first-purchase-incident.html</code>.</span></li>
+<li>Learned new technologies by writing about them: a Web3 guide when you joined (Jun 2026), "from zero" guides on frontend, CRUD, login and profile flows, and dark mode and history courses written from your own code. A new teammate can follow the same material.<span class="ev">Evidence: <code>endlessdomainsAkshatNew</code>: <code>WEB3_GUIDE.md</code> (16 Jun), <code>*-FROM-ZERO.html</code> (30 Oct to 3 Nov), <code>ONBOARDING.md</code>; marketplace <code>darkmodecourse.html</code>, <code>history-course.html</code>.</span></li>
+<li>Maintained a living architecture rules file (design system, theming, layering, mobile behaviour) that encodes team decisions with dates and ends in automated checks, keeping both human and AI contributors consistent.<span class="ev">Evidence: CLAUDE.md, <code>dev-docs/layering/</code>.</span></li>
+<li>Wrote integration guides for other teams, such as a multi chain API guide for the main website team and a guide to reading Trails checkout in the browser network tab.<span class="ev">Evidence: <code>Webui-Multichain-API-Guide.html</code>, <code>trails-how-it-works-network-tab.html</code>.</span></li>
+</ul>
+<p class="ev">Note: marketplace <code>dev-docs/</code> is kept local (untracked since 13 Oct 2026), but a copy of most of it is tracked in your <code>endlessdomainsAkshatNew</code> GitHub repo (137 doc files), which gives it dated history. If you share samples with a recruiter, remove internal names, hosts and the company name first.</p>
+</div>
+
+<h2>10. AI Tools and Agentic Day to Day Impact</h2>
+<div class="card">
+<ul>
+<li>Used Claude Code as a paired agent under a repo rules file you wrote, covering the design system, theming and layering; each rule ends in a grep or audit check that must print nothing before a page counts as done.</li>
+<li>Ran Figma to code through the Figma MCP server and traced each component to its source frame: 235 source files cite their Figma node IDs.</li>
+<li>Kept agent work verifiable: every feature split into phased plans with one commit per phase (for example multi chain phases 1 to 11), and each phase's progress log separates automated tests from manual wallet tests. The agent wrote unit tests for signing and money math (324 cases).</li>
+<li>Used AI to review AI output: dedicated code review passes, plus acting on a senior engineer's UAT review, rather than shipping agent code unchecked.</li>
+</ul>
+<p><strong>AI features inside the product:</strong> none in your code. The backend has 6 Claude powered services (domain advisor, discovery, insights, reports, alerts, query) written by others; mention them only as context.</p>
+</div>
+
+<h2>11. Metrics Checklist for You to Confirm</h2>
+<div class="card">
+<ol>
+<li>Your exact job title and official start date.</li>
+<li>Monthly active users or wallet connections on the marketplace.</li>
+<li>Number of listings created, and how many used bulk listing after launch.</li>
+<li>Marketplace GMV or sales count, and the share of checkouts paid through Trails with another token.</li>
+<li>Lighthouse or Core Web Vitals (LCP, JS size) before and after the webui bundle cut, measured in production.</li>
+<li>Affiliate program sign ups, active referral keys, or payouts processed.</li>
+<li>Share of users on dark mode, if analytics tracks it.</li>
+<li>Whether the multi chain work (committed locally on multichain‑frontend, not pushed) has reached production, and its release date.</li>
+<li>Whether the company name can be shown or should be anonymized.</li>
+</ol>
+<p class="ev">Left out on purpose: the NameMarket learning project and side games. The backend AI services aren't your work, so don't claim them as yours.</p>
+</div>
+</main>
+</body>
+</html>

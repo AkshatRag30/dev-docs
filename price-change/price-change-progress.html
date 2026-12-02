@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Change Progress</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef; --info: #2639ED; --info-soft: #e9ebfd;
+    --new: #9457f6; --new-soft: #f4eefe;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+      --new: #b996fa; --new-soft: #2c2142;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24; --info: #7f8cff; --info-soft: #1d2150;
+    --new: #b996fa; --new-soft: #2c2142;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .drawer { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .dhead { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+  .dbody { padding: 22px 18px; text-align: center; }
+  .spin { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid var(--accent-soft); border-top-color: var(--accent); }
+  .icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; }
+  .icon.ok { background: var(--ok-soft); color: var(--ok); }
+  .icon.bad { background: var(--bad-soft); color: var(--bad); }
+  .icon.wait { background: var(--warn-soft); color: var(--warn); }
+  .dbody h4 { margin: 0 0 6px; font-size: 17px; }
+  .dbody p { margin: 0; font-size: 14px; color: var(--text-muted); }
+  .dfoot { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .btn { display: block; text-align: center; background: var(--accent); color: #fff; border-radius: 10px; padding: 10px; font-weight: 700; font-size: 14px; }
+  .btn.off { opacity: .45; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .toast { display: flex; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--info); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .toast.err { border-left-color: var(--bad); }
+  .toast.inf { border-left-color: var(--info); }
+  .toast b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .form { padding: 16px 18px; text-align: left; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 10px; }
+  .seg div { border: 1px solid var(--border); border-radius: 10px; text-align: center; padding: 8px 0; font-weight: 700; }
+  .seg div.on { background: var(--surface-soft); border-color: var(--accent); }
+  .exp { color: var(--bad); font-size: 13px; margin: 0 0 6px; }
+  .help { color: var(--text-muted); font-size: 13px; margin: 0 0 6px; }
+  .warnbox { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; margin: 0 0 6px; }
+  .label { font-weight: 700; margin: 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Progress log · price change on chain</p>
+      <h1>Delist first; every price change cancels the old listing on chain</h1>
+      <p class="lede">Decided by the team on 1 Dec 2026; built 2 Dec on branch <code>multichain-frontend</code> (before Gate B, at your request). Wording: <code>wording/price-change-wording.html</code>, approved 2 Dec with Delist on the left and Edit price on the right.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <h2>Built (2 Dec)</h2>
+  <ol class="ask">
+    <li><b>Rows and cards</b> (<code>MyDomainRow</code>, <code>MyDomainCard</code> and their styles): a listed name shows <b>Delist</b> (main button, on chain cancel on the listing's own chain) and an <b>Edit price →</b> text link that opens the edit drawer. Light and dark use role tokens.</li>
+    <li><b>Edit drawer</b> (<code>ListingFlowModal</code>): any new price, lower or higher, is signed first (free), then the old listing is cancelled on the blockchain with one transaction, the chain must confirm it, then the new price is published. Steps: "Sign the new price (1 of 2)", "Cancel the old listing (2 of 2)", "Confirming on &lt;chain&gt;", Publishing. Its own Delist box is gone (the row has Delist).</li>
+    <li><b>Stops</b> (part D): rejected signature or cancel, a reverted or dropped cancel, wrong network or no gas, a cancel not confirmed within 2 minutes, all leave the old listing as it was and drop the signature; a publish that fails after the cancel says the name needs listing again.</li>
+    <li><b>Confirm and success screens</b> (<code>ConfirmToSignStep</code>, <code>ListingSuccessStep</code>): the new explanation, a "Network fee to cancel the old listing" row (Ethereum's higher fees note), and "The old listing is cancelled on the blockchain…".</li>
+    <li><b>Removed</b>: the free off chain price cut (option B): <code>hideListingOffChain</code> and <code>hideOffChain</code>, the "raise needs a delist first" message and the "only lower" rule.</li>
+  </ol>
+
+  <h2>Layout fix (2 Dec, after your screenshot)</h2>
+  <ol class="ask">
+    <li><b>A</b>: "Edit price →" sits under the Delist button (row and card), so it fits the Action column's 134px floor instead of spilling into the right panel.</li>
+    <li><b>1</b>: from 1040 to 1439px wide, the Renewal column's floor is 120px (was 90px, which cut "06/11/2027"); the Domain column gives the 30px (200px to 180px). Same change in the table header grid. This one was already there before today.</li>
+  </ol>
+
+  <h2>Decisions</h2>
+  <ol class="ask">
+    <li>Order is sign, then cancel, then publish: rejecting the signature costs nothing and changes nothing; the backend accepts the new price because the old order is already cancelled when it is posted.</li>
+    <li>"Already sold or cancelled" from the cancel step lets the new price post (nothing left to cancel).</li>
+    <li>Bulk listing's "Cancel the older listing" stays, for listings hidden before this change.</li>
+  </ol>
+
+  <h2>Waiting for your approval</h2>
+  <ol class="ask">
+    <li>Two footer lines under the Sign button still said price cuts are free and weren't on the wording page. Proposed (already in the code, not committed): list drawer "<b>No gas.</b> Signing is free and instant. Delisting or changing the price later costs a small network fee."; edit drawer "<b>Signing is free.</b> Cancelling the old listing costs a small network fee."</li>
+  </ol>
+
+  <h2>Checks (Claude, 2 Dec)</h2>
+  <p class="muted"><code>npx tsc --noEmit</code> clean; Vitest 361 tests pass; ESLint 0 errors (3 old warnings). The flow lives in the drawer component, so the real test is yours below.</p>
+
+  <h2>Testing</h2>
+  <table>
+    <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+    <tr><td>Row and card buttons, light and dark, desktop and mobile</td><td>You</td><td>localhost:3002, uat backend</td><td>Pending</td></tr>
+    <tr><td>Raise a price; lower a price; same price refused</td><td>You</td><td>localhost:3002, uat backend, MetaMask</td><td>Pending</td></tr>
+    <tr><td>Reject the signature; reject the cancel</td><td>You</td><td>same</td><td>Pending</td></tr>
+    <tr><td>Delist from the row</td><td>You</td><td>same</td><td>Pending</td></tr>
+  </table>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>
