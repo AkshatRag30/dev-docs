@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification Centre progress</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 920px; margin: 32px auto; padding: 0 20px; color: #171429; line-height: 1.55; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  h2 { font-size: 20px; margin-top: 36px; border-bottom: 1px solid #e2e0ec; padding-bottom: 6px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; color: #2639ed; }
+  .meta { color: #7e7a93; font-size: 14px; }
+  .box { border: 1px solid #e2e0ec; border-radius: 6px; padding: 12px 16px; background: #f9f9fb; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+  th, td { border: 1px solid #e2e0ec; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f3f2f8; }
+  code { background: #f3f2f8; padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+  .pending { color: #976301; font-weight: 600; }
+  .pass { color: #12a05c; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Notification Centre progress</h1>
+<p class="meta">Branch <code>feature/notification-centre</code>, cut from <code>origin/uat</code> 89094e3 on 14 Dec 2026. Plan: <code>notification-center-implementation-plan.md</code> (decisions in §0). Figma section 208:16478.</p>
+
+<div class="box">
+  <strong>Where it stands:</strong> phase 1 committed (0577404, not pushed); phase 2 built, not committed, state wording approved, browser check pending. Next: phase 3, the filter bar.
+  <br><strong>Docs in this folder:</strong> <code>notification-center-implementation-plan.md</code> (plan, decisions §0, build status §12), <code>designer-questions.md</code> (10 open questions, ready to send, not sent), <code>how-it-works.html</code> (button to page to rows, every file explained), <code>wording/list-states-wording.html</code> (approved empty and error messages), this log.
+  <br><strong>Waiting on:</strong> take control merged into uat, then <code>git pull origin uat</code> here (only <code>pages/_app.tsx</code> overlaps, and this branch doesn't touch it).
+</div>
+
+<h2>Phase 1: Foundations (14 Dec 2026)</h2>
+
+<h3>Built</h3>
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>src/types/notifications/index.ts</code></td><td>Categories (seven, Figma order), the Coming soon list, tabs, sort, item, day group, filters, sample seed shape.</td></tr>
+  <tr><td><code>src/data/notifications/sample.ts</code></td><td>11 sample rows in the three working categories only (Domain Activity, Watchlist, Updates), worded after Figma and the backend's marketplace email kinds, placed in minutes before "now" so Today and Yesterday always have rows. Prices in USDT.</td></tr>
+  <tr><td><code>src/helpers/notifications/labels.ts</code></td><td>Page title and subtitle, tab and category labels, <code>isComingSoonCategory</code>.</td></tr>
+  <tr><td><code>src/helpers/notifications/time.ts</code></td><td>"Just now", "35 minutes ago", "1 hour ago", "Yesterday, 6:30 PM", "May 17, 4:21 PM" (year added when not this year); day headings Today / Yesterday / "Dec 10". Local time, "now" passed in.</td></tr>
+  <tr><td><code>src/helpers/notifications/list.ts</code></td><td>Sample materialiser, sort + Unread only + category filter, group by local day, counts for tabs and rail.</td></tr>
+  <tr><td><code>src/helpers/notifications/notifications.test.ts</code></td><td>17 tests.</td></tr>
+  <tr><td><code>src/hooks/notifications/useNotifications.ts</code></td><td>Sample list through <code>useMockQuery</code> (module level loader), <code>isMock: true</code>.</td></tr>
+  <tr><td><code>src/hooks/notifications/useNotificationFilters.ts</code></td><td>Sort and Unread only apply at once; rail categories are a draft until Apply; Coming soon categories can't be picked; mobile Category applies at once. Not wired to the page until phase 3.</td></tr>
+  <tr><td><code>pages/notifications/index.tsx</code> + <code>.module.scss</code></td><td>The page: header card ("Notification Centre", "All your notifications in one place."), the four tabs with counts, the Sample data chip, an empty list panel and an empty rail slot (hidden on mobile).</td></tr>
+  <tr><td><code>ProfileTabs</code> (shared)</td><td>Additive: optional <code>PillTab.count</code> chip. Inactive grey pill, active white pill with a blue figure, in both themes, as Figma 208:16485 / 208:17233 draw it.</td></tr>
+  <tr><td><code>src/data/marketplace/navigation.ts</code></td><td>Sidebar row "Notification" (bell) under Seller Hub, after History, signed in only.</td></tr>
+  <tr><td><code>src/helpers/marketplace/routes.ts</code></td><td><code>NOTIFICATIONS_HREF</code>.</td></tr>
+</table>
+
+<h3>Decisions</h3>
+<ul>
+  <li>Tabs are drawn only: All is always active, a click does nothing, every tab points at the one list panel (plan §0 item 5).</li>
+  <li>Tab counts come from the data: All 11, Unread 4, Mentions 0 (Coming soon, no rows), System no chip (Figma draws none). Figma's "9" everywhere is placeholder.</li>
+  <li>The active count chip follows this Figma (white pill, blue figure). The portfolio branch has an undrawn active style for the same chip; keep this one when portfolio merges.</li>
+  <li>Count chip uses Satoshi Bold 11px; Figma says Inter SemiBold, which the site doesn't load.</li>
+  <li>The mobile bottom nav highlights no tab here. Figma's mobile frame shows Explore active, which reads as a copy leftover; a wrong active tab is worse than none (MainLayout's rule).</li>
+  <li>"Domain Transferred" in Figma is treated as a date group; headings are Today, Yesterday, then dates (plan Q3 default).</li>
+  <li>Sample rows avoid auctions, offers, rewards and mentions entirely, since those are Coming soon.</li>
+</ul>
+
+<h3>Checks</h3>
+<ul>
+  <li><span class="pass">Pass</span> vitest: 17 of 17.</li>
+  <li><span class="pass">Pass</span> tsc: clean for all new and changed files. The only errors are in the untracked <code>pages/design-preview/take-control.tsx</code>, whose components live on <code>feature/take-control</code>.</li>
+  <li><span class="pass">Pass</span> eslint on every touched path: no output.</li>
+  <li><span class="pass">Pass</span> CLAUDE.md §8 layering greps on helpers and data: no output.</li>
+  <li><span class="pass">Pass</span> user's screenshots, dark desktop: sidebar row active, header card, tabs and count chips, Sample data chip match Figma 208:17227.</li>
+  <li><span class="pending">Pending</span> light <code>/notifications</code>, tablet 834 and mobile 390.</li>
+</ul>
+
+<h3>In plain words</h3>
+<p>The Notification Centre now has its own address, <code>/notifications</code>, and a "Notification" link in the sidebar under Seller Hub. The page shows the title card and the All, Unread, Mentions and System tabs with their numbers, just like the design, but the tabs don't switch yet on purpose. Behind the scenes, everything the list needs is ready: sample notifications, the "2 hours ago" style times, grouping into Today and Yesterday, sorting and filtering. The notifications themselves appear on screen in phase 2.</p>
+
+<h3>Testing log</h3>
+<table>
+  <tr><th>Test</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+  <tr><td>Time wording, day headings, sort, Unread only, category filter, grouping, counts, sample data rules</td><td>Automated (vitest)</td><td>Claude</td><td>Local, Node</td><td class="pass">17 passed</td><td>Time zones other than the machine's not covered</td></tr>
+  <tr><td>Types, lint, layering</td><td>Automated (tsc, eslint, grep)</td><td>Claude</td><td>Local</td><td class="pass">Clean</td><td>None</td></tr>
+  <tr><td>Page look: header, tabs and count chips, Sample data chip, sidebar row active on /notifications (dark, desktop); sidebar row on other pages (dark and light)</td><td>Manual (screenshots)</td><td>User</td><td>Dev server 3002, signed in</td><td class="pass">Matches Figma 208:17227 for what phase 1 draws</td><td>Light /notifications, tablet and mobile widths not seen yet</td></tr>
+</table>
+
+<h2>Phase 2: The list (14 Dec 2026)</h2>
+<p>Built on <code>feature/notification-centre</code> after phase 1 was committed (0577404). Not committed yet.</p>
+<h3>Built</h3>
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>composites/notifications/shared/NotificationCategoryIcon</code></td><td>The 33px blue gradient tile with a white glyph per category (Figma 208:17005), shrinking to 27.3px on mobile through <code>--tile-scale</code>. Glyphs exported from Figma into <code>public/assets/img/notifications/</code> (the gavel is four layered parts, placed as Figma places them). Grain reuses <code>my-domains/stat-card-noise.png</code>, an identical file.</td></tr>
+  <tr><td><code>composites/notifications/shared/NotificationCategoryChip</code></td><td>The seven tinted category pills, light and dark from the frames; 9px on mobile.</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationRow</code></td><td>Unread dot, tile, title, detail line, time and chip (78px card, white border and ring in light, #3a3a3a border in dark). Mobile: chip top right, text wraps. Screen readers hear "Unread:" before unread titles.</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationGroup</code></td><td>One day panel with the heading and its count bubble.</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationList</code></td><td>The panels, or loading (three pulsing rows), error (Retry) and empty states (Clear filters when filtered).</td></tr>
+  <tr><td><code>composites/notifications/index.ts</code></td><td>Curated barrel.</td></tr>
+  <tr><td><code>helpers/notifications/labels.ts</code></td><td><code>NOTIFICATION_STATE_COPY</code>, the state wording.</td></tr>
+  <tr><td><code>pages/notifications/index.tsx</code></td><td>Wires <code>useNotificationFilters</code> + the pure helpers into the list; one "now" per load.</td></tr>
+</table>
+<h3>Decisions</h3>
+<ul>
+  <li>Each category keeps its own glyph from the rail; Figma reuses the gavel on mobile rows and Updates rows (plan §2.1 item 4).</li>
+  <li>Updates chip text in dark is <code>#ff5ca8</code>, not Figma's <code>#d63384</code>, which is about 3.3:1 on its tint over black (CLAUDE.md §7.5 needs 4.5:1).</li>
+  <li>Group panel in dark is the one surface <code>#141415</code> (CLAUDE.md §7.2); Figma's white 5% over black is close.</li>
+  <li>Mobile font sizes use the nearest tokens: title 12px (Figma 11.6), detail and time 10px (Figma 9.9); the 9px chip has no token and stays Figma-exact.</li>
+  <li>Empty and error wording approved by the user 14 Dec: <code>wording/list-states-wording.html</code>.</li>
+</ul>
+<h3>Checks</h3>
+<ul>
+  <li><span class="pass">Pass</span> tsc (only the untracked take control preview page errors, as before), eslint, layering grep on the composites, 17 vitest.</li>
+  <li><span class="pending">Pending</span> browser check, light and dark, 1440 / 834 / 390, on the dev server.</li>
+</ul>
+<h3>In plain words</h3>
+<p>The page now shows the notifications themselves: grouped into Today, Yesterday and older days, each with its blue icon, title, detail, time and coloured category label, with a dot on unread ones. On phones the label moves to the top corner. If there's nothing to show, the page says so in a short message.</p>
+
+</body>
+</html>

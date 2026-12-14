@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trails on Every Chain Progress</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    --btn-dark: #222222;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      --btn-dark: #2b2b2e;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    --btn-dark: #2b2b2e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  h2 { font-size: 22px; margin: 52px 0 16px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .callout { border-left: 4px solid var(--wait); background: var(--wait-soft); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .callout p { margin: 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .mock { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 10px 0 14px; }
+  .drawer { width: 100%; max-width: 420px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); margin: 10px 0 14px; }
+  .drawer .dh { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; justify-content: space-between; }
+  .drawer .db { padding: 18px 16px; text-align: center; }
+  .drawer .df { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .btn.full { display: block; width: 100%; text-align: center; }
+  .btn.dark { background: var(--btn-dark); }
+  .btn.off { opacity: .45; }
+  .btn.ghost { background: transparent; color: var(--text-muted); font-weight: 500; padding: 4px; }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .lnk { color: var(--accent); font-size: 13px; text-decoration: underline; }
+  .icon { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin: 6px 0 0; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; text-align: left; }
+  .kv span:nth-child(odd) { color: var(--text); font-weight: 500; }
+  .kv span:nth-child(even) { color: var(--text-muted); text-align: right; }
+  .summary { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .panel { text-align: left; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+  .panel b.t { display: block; margin-bottom: 4px; }
+  .panel .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .panel.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .panel.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin: 6px 0; font-size: 14px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--wait-soft); color: var(--wait); white-space: nowrap; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .tip { display: inline-block; max-width: 300px; background: var(--btn-dark); color: #fff; font-size: 13px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: 1px; margin-left: 4px; white-space: nowrap; }
+  .tag.brief { background: var(--ok-soft); color: var(--ok); }
+  .tag.mine { background: var(--warn-soft); color: var(--warn); }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ba > div { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); font-size: 14px; min-width: 0; }
+  .ba h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .ba .after h5 { color: var(--ok); }
+  .ba .drawer { margin: 0; max-width: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .q { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 8px 0 0; font-size: 14px; }
+  .mcard { max-width: 240px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 14px; background: var(--surface); }
+  .mcard .top { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .ba, .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .row { grid-template-columns: 1fr auto; }
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-muted); font-weight: 600; }
+  .tw { overflow-x: auto; }
+  h3 { font-size: 17px; margin: 18px 0 8px; }
+  ul.plain { margin: 0 0 12px; padding-left: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Trails on every chain · frontend progress</p>
+      <h1>Trails on Base, Arbitrum, BNB and Ethereum: progress log</h1>
+      <p class="lede">Frontend tickets TF1 to TF8 from Mohit sir's requirements. Plan: <code>trails-every-chain-frontend-plan.md</code>, approved 9 Dec 2026. Branch: <code>feature/take-control</code> (your choice, 9 Dec), nothing committed.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <div class="callout"><p><b>Backend live on stage (11 Dec).</b> The backend merged its Trails on every chain work into uat on 11 Dec (pull request #1086). The stage GET /trails/config now answers all five chains: Ethereum minimum 5 USD, the others 0.10 USD, no maximum. Frontend work committed as 6cd8792 and pushed to origin/feature/take-control on 11 Dec.</p></div>
+
+  <nav class="toc"><a href="#p0">Phase 0 Wording</a><a href="#p1">Phase 1 Types</a><a href="#p2">Phase 2 Gate</a><a href="#p3">Phase 3 Amounts</a><a href="#p4">Phase 4 Wording</a><a href="#p4b">Chain refusal code</a><a href="#p6">Phase 6 Verification</a><a href="#tests">Testing log</a></nav>
+
+  <h2 id="p0">Phase 0: Wording page <span class="chip ok">done 9 Dec</span></h2>
+  <div class="card">
+    <h3>Built</h3>
+    <p><code>wording/every-chain-wording.html</code>: every Trails line that names Polygon or USDT, drawn before and after for moagrw.polygon, alice.bnb and bob.eth, in light and dark. Parts A to G: the What you pay Total row and shield note, the Pay step line, the Buying screen, the refund screen, the refund toast, four "Not available" notes, and the lines that stay.</p>
+    <h3>Decisions</h3>
+    <ul class="plain"><li>Only the chain and coin words change; the sentences approved in November stay.</li><li>The coin is the one each chain's listings are paid in (USDT on Polygon, Arbitrum and BNB; USDC on Ethereum and Base), through the existing display coin helper. The chain name comes from the marketplace config ("BNB").</li><li>Checkouts saved before the change keep the Polygon and USDT wording, which is right for them.</li><li>The price note stays general, so no per chain minimum is written into text.</li><li>"Couldn't reach the Polygon network" stays out (direct USDT path, plan Q7).</li></ul>
+    <h3>Found beyond the plan's list</h3>
+    <p>The Pay step line and the Total row also say USDT; four notes say "buy with USDT from your wallet"; the refund screen's View refund link always opens Polygonscan. All added to the plan §1.1.</p>
+    <h3>In plain words</h3>
+    <p>Before changing anything, we drew every sentence that would change so you could approve the exact words. You approved A to G on 9 Dec.</p>
+  </div>
+
+  <h2 id="p1">Phase 1: Types (TF5) <span class="chip ok">done 9 Dec</span></h2>
+  <div class="card">
+    <h3>Built</h3>
+    <ul class="plain">
+      <li><code>src/types/trails/config.ts</code>: <code>TrailsServerConfig</code> gains optional <code>minPriceUsd</code>, <code>maxPriceUsd</code> and <code>chains</code>; new <code>TrailsServerChain { chainId, minPriceUsd }</code>. The old <code>minPriceUsdt</code> and <code>maxPriceUsdt</code> stay, since the backend keeps them for one release.</li>
+      <li><code>src/types/trails/checkout.ts</code>: new <code>CheckoutCoinAmount { chainId, token, amount, decimals?, symbol? }</code> used by <code>PreparedCheckout.destination</code> and <code>CheckoutState.refund</code> (whose <code>chainId</code> was the literal 137, now any chain). New <code>CheckoutCoinFields { chainId?, decimals?, symbol? }</code>, added to <code>StoredCheckout</code>, <code>CheckoutLabel</code> and <code>CheckoutListItem</code> so a saved checkout can show the right coin after a reload.</li>
+      <li>Comments that said "USDT minor units (6 decimals)" or "on Polygon" now say the coin's smallest unit on the listing's chain.</li>
+    </ul>
+    <h3>Decisions</h3>
+    <ul class="plain"><li>Every new field is optional, so today's backend replies still type check and nothing behaves differently yet.</li><li>The Trails services pass the backend's replies through whole, so the new fields reach the app with no parsing change.</li><li>Nothing reads the new fields yet; phases 2 and 3 do.</li></ul>
+    <h3>Checks</h3>
+    <p>tsc clean, vitest 458 of 458 passing, ESLint on <code>src/types/trails</code> clean.</p>
+    <h3>In plain words</h3>
+    <p>We taught the app the new pieces of information the backend will start sending (which chains Trails is on, each chain's minimum price, and each coin's decimals and name), without using them yet. The site works exactly as before.</p>
+  </div>
+
+  <h2 id="p2">Phase 2: The gate (TF1, TF4, TF8) <span class="chip ok">done 10 Dec</span></h2>
+  <div class="card">
+    <h3>Built</h3>
+    <ul class="plain">
+      <li><code>src/helpers/trails/checkoutGate.ts</code>: <code>trailsChainOn(server, chainId)</code> (the server's <code>chains</code> list decides; without it, Polygon only); <code>trailsPriceRange(server, chainId)</code> (minimum from that chain's entry, else <code>minPriceUsd</code>, else <code>minPriceUsdt</code>; maximum from <code>maxPriceUsd</code>, else <code>maxPriceUsdt</code>); <code>isPriceInTrailsRange</code> and <code>isTrailsAvailable</code> take the listing's chain (Polygon when not given, so old callers behave the same). <code>isTrailsAvailable</code> also says no off Polygon when the rollback browser path is on (TF8).</li>
+      <li>The price is compared in USD with 6 decimals, never in the coin's own units, so BNB's 18 decimal USDT can't break the check. The old constant that borrowed Polygon's coin decimals is gone.</li>
+      <li><code>useBuyFlowActions.ts</code>: <code>trailsChain</code> no longer compares with Polygon; it is true for any chain in the marketplace config. New <code>trailsChainId</code> (the listing's chain).</li>
+      <li><code>BuyFlowModal.tsx</code>: passes <code>trailsChainId</code> into <code>isTrailsAvailable</code>.</li>
+    </ul>
+    <h3>Decisions</h3>
+    <ul class="plain"><li>An empty <code>chains</code> list switches Trails off everywhere: the server's list is the kill switch.</li><li>A <code>maxPriceUsd</code> of null means no cap, even if the old name had one; when <code>maxPriceUsd</code> isn't sent at all, the old name is used.</li><li>The listing's price used is <code>listing.priceUsd</code>, already USD on every chain.</li></ul>
+    <h3>Important while the backend is not ready</h3>
+    <p>If the backend starts sending <code>chains</code> with BNB in it before phase 3 is done, a BNB checkout would show the wrong amount in the widget (Polygon's 6 decimals against BNB's 18). Phases 3 and 4 must be in before this branch is merged.</p>
+    <h3>Checks</h3>
+    <p>tsc clean; vitest 472 of 472 (14 new gate tests); ESLint on the changed files: no errors, two warnings that were already there (an unused <code>handleConnectWallet</code> and one <code>any</code>); §8 grep on <code>helpers/trails</code> prints nothing.</p>
+    <h3>In plain words</h3>
+    <p>The "pay with any token" option now asks the server which chains it is allowed on and what each chain's minimum price is. Today's server doesn't send that yet, so the site still offers it on Polygon only, exactly as before.</p>
+  </div>
+
+  <h2 id="p3">Phase 3: Amounts (TF2, TF3) <span class="chip ok">done 10 Dec</span></h2>
+  <div class="card">
+    <h3>Built</h3>
+    <ul class="plain">
+      <li><code>src/helpers/trails/usdtAmount.ts</code> rewritten: <code>trailsAmountToNumber(amount, decimals?)</code> and <code>trailsAmountToDecimalString(amount, decimals?)</code> read an amount with its coin's decimals, Polygon's 6 when none are sent (or a nonsense value is); <code>coinFieldsOf</code> keeps a destination's or refund's chain, decimals and symbol; <code>refundShownAmount</code> picks the server's refund, else the amount saved at the start; <code>trailsTxHref</code> links a transaction on its own chain's explorer. The old <code>usdtFromMinorUnits</code> is removed, since every caller moved.</li>
+      <li>New type <code>TrailsShownAmount</code> (amount plus optional chain, decimals, symbol) in <code>src/types/trails/checkout.ts</code>.</li>
+      <li><code>TrailsWidget.tsx</code>: the widget's amount uses <code>destination.decimals</code> (TF2). This is the line that would have been wrong by 10¹² on BNB.</li>
+      <li>Refund screen (<code>BuyFlowModal.tsx</code>): the amount uses <code>refund.decimals</code>; View refund opens the refund's own chain explorer instead of always Polygonscan.</li>
+      <li>Refund toast (<code>trailsOutcomeToast.ts</code>, called from <code>pages/_app.tsx</code>): takes the refund with its coin, from the server's refund or the saved checkout.</li>
+      <li>Saving a checkout's chain and coin (TF3): the tracker label in <code>useTrailsCheckout.ts</code>, the resume list in <code>useTrailsTracker.ts</code> and the browser path's stored checkout in <code>browserCheckoutSource.ts</code> now carry <code>chainId</code>, <code>decimals</code> and <code>symbol</code> when known.</li>
+    </ul>
+    <h3>Decisions</h3>
+    <ul class="plain"><li>A checkout saved before this change has no coin fields and reads as Polygon USDT, which is what every checkout so far was.</li><li>The words "USDT" and "on Polygon" in the refund screen and toast are not changed here; that's phase 4 with the approved wording.</li><li>The refund screen's fallback when the server hasn't sent a refund yet is still the listing's price, as before.</li></ul>
+    <h3>Checks</h3>
+    <p>tsc clean; vitest 484 of 484 (12 new amount tests, including the BNB fixture: "150000000000000000" with 18 decimals reads 0.15 and the widget string "0.15"); ESLint on every changed file: no errors, one old warning (<code>handleConnectWallet</code> unused); §8 greps on <code>helpers/trails</code> print nothing.</p>
+    <h3>In plain words</h3>
+    <p>Every Trails amount (what the widget asks the buyer to pay, a refund on screen, a refund in a toast after reload) is now read with its coin's own number of decimals. BNB's USDT uses 18 where Polygon uses 6, so without this a BNB purchase would have shown a nonsense amount. Today's Polygon purchases show exactly the same numbers as before.</p>
+  </div>
+
+  <h2 id="p4">Phase 4: Wording (TF6) <span class="chip ok">done 10 Dec</span></h2>
+  <div class="card">
+    <h3>Built</h3>
+    <ul class="plain">
+      <li><code>src/data/trails/copy.ts</code>: the approved lines as functions taking the coin and chain: <code>TRAILS_EXPLAINER</code> (A), <code>TRAILS_PAY_INTRO</code> (B), <code>TRAILS_PROGRESS_SUBTEXT</code> (C), <code>TRAILS_REFUND_SCREEN_SUBTEXT</code> (D), <code>TRAILS_REFUNDED_TOAST_BODY</code> now with coin and chain (E), and <code>TRAILS_EXPIRING_SUBTEXT</code>, <code>TRAILS_DISABLED_SUBTEXT</code>, <code>TRAILS_PRICE_SUBTEXT</code>, <code>TRAILS_WALLET_SUBTEXT</code> (F).</li>
+      <li>New <code>src/helpers/trails/coinWording.ts</code>: <code>trailsChainName(chainId)</code> (the config's name, Polygon when missing or unknown) and <code>trailsCoin(fields)</code> (the checkout's symbol when sent, USDT0 shown as USDT, else its chain's coin, else USDT).</li>
+      <li><code>WhatYouPaySection.tsx</code>: Total row and shield note use the drawer's coin (<code>useDisplayCoin</code>) and a new <code>chainName</code> prop, passed from <code>BuyFlowModal</code> through <code>ReviewPurchaseStep</code>.</li>
+      <li><code>TrailsPayStep.tsx</code>: the intro line uses the drawer's coin.</li>
+      <li><code>BuyFlowModal.tsx</code>: the Buying screen names the checkout's chain; the refund screen names the refund's amount, coin and chain (the listing's until the server sends a refund); the four "Not available" notes take the listing's coin.</li>
+      <li><code>trailsOutcomeToast.ts</code>: the refund toast names the refund's coin and chain.</li>
+    </ul>
+    <h3>Decisions</h3>
+    <ul class="plain"><li>Once a checkout exists, the words come from it (its destination or refund); before that (review step, pay step, notes), from the listing.</li><li>Lines with no chain or coin (History notice, other toasts) were left alone, as approved in part G.</li><li>"Couldn't reach the … network" already named the listing's chain (multi chain phase 10), so nothing to do there.</li></ul>
+    <h3>Checks</h3>
+    <p>tsc clean; vitest 493 of 493 (9 new wording tests in <code>src/data/trails/copy.test.ts</code> that lock every approved line for moagrw.polygon, alice.bnb and bob.eth, plus Base and Arbitrum names and the Polygon fallback); ESLint on the buy flow, <code>data/trails</code> and <code>helpers/trails</code>: no errors, two old warnings; §8 greps clean. A search of the buy flow for "on Polygon", "USDT from your wallet" and "into USDT" finds only comments.</p>
+    <h3>In plain words</h3>
+    <p>Every Trails sentence now names the listing's real chain and coin, such as "USDC on Ethereum" or "USDT on BNB", using exactly the words you approved. Polygon listings read exactly as before.</p>
+    <h3>Phase 5 (TF7, take control after a Trails purchase)</h3>
+    <p>Nothing to build: a Trails purchase ends on the same Bought screen, where the take control box already appears with its gas note. Confirmed by reading the code; still to try on screen once an ENS v1 or SPACE ID listing can be bought with Trails.</p>
+  </div>
+
+  <h2 id="p4b">Follow up: the chain refusal code <span class="chip ok">done 10 Dec</span></h2>
+  <div class="card">
+    <h3>Why</h3>
+    <p>Found while checking the work against Mohit sir's PDF (acceptance check: "with the chain's switch off, POST /checkouts returns TRAILS_CHAIN_NOT_SUPPORTED"). The plan had missed this code. The backend already sends it (<code>trails-checkout.errors.ts</code>). Our frontend didn't know it, so a buyer whose chain was switched off while the drawer was open would see "Couldn't start the payment… Please try again", which can never work.</p>
+    <h3>Built</h3>
+    <ul class="plain"><li><code>types/trails/checkout.ts</code>: <code>TRAILS_CHAIN_NOT_SUPPORTED</code> added to <code>CheckoutErrorCode</code>.</li><li><code>helpers/trails/checkoutError.ts</code>: added to the backend codes <code>toCheckoutError</code> recognises.</li><li><code>BuyFlowModal.tsx</code>: mapped to the existing "Paying with other tokens is unavailable" screen (approved part F wording, names the listing's coin).</li></ul>
+    <h3>Checks</h3>
+    <p>tsc clean; vitest 494 of 494 (one new test with the backend's real reply: 400, "Trails checkout is only available for Polygon listings."); ESLint clean on the changed files.</p>
+    <h3>In plain words</h3>
+    <p>If Trails is turned off for a chain while someone is about to pay, they now see "this option isn't available, you can still buy with USDT from your wallet" instead of a misleading "try again". You agreed to add it on 10 Dec.</p>
+  </div>
+
+  <h2 id="p6">Phase 6: Verification <span class="chip">in progress 11 Dec</span></h2>
+  <div class="card">
+    <h3>Backend checked against the frontend (11 Dec, uat 698982fd)</h3>
+    <ul class="plain">
+      <li>GET /trails/config: <code>chains</code> as <code>[{ chainId, minPriceUsd }]</code>, plus <code>minPriceUsd</code> and <code>maxPriceUsd</code>, old names kept. Exactly what the gate reads. Live stage reply: chains 1 (5000000), 137, 8453, 42161, 56 (100000 each), no maximum.</li>
+      <li>POST /checkouts <code>destination</code> and GET /checkouts/:id <code>refund</code> carry <code>decimals</code> and <code>symbol</code> (symbol can be empty when the token isn't in the backend's registry; the frontend then uses the chain's coin).</li>
+      <li>TRAILS_CHAIN_NOT_SUPPORTED is sent for a chain not in the list and for a chain whose poller is off.</li>
+      <li>One difference, fixed: the checkout list (resume after reload) names the coin <code>currencySymbol</code> and sends <code>amount</code> as the USD value at 6 decimals. <code>CheckoutListItem</code> now types those fields, and <code>useTrailsTracker.ts</code> reads <code>currencySymbol</code> and passes no decimals for the list's amount (the token's 18 would be wrong for a USD value). Uncommitted.</li>
+    </ul>
+    <h3>Automated checks</h3>
+    <p>tsc clean; vitest 494 of 494; ESLint on every file the branch touches: 0 errors, 7 warnings that were already there; §8 greps and <code>layer_audit.py</code> show only the known old items listed in CLAUDE.md §8 (historyApi, CreateFileFromUrl, WatchlistEntry, lib imports in my-domains helpers, BuyFlowModal's existing useTrailsCheckout), none from this branch. No <code>next build</code> (our rule).</p>
+    <h3>Bug found in testing, fixed (11 Dec)</h3>
+    <p>After a Trails purchase of agarwals.bnb, pressing "Switch to BNB" in the take control box showed "Couldn't load this listing". Cause: the drawer restarts when the wallet changes network, except during the Trails steps. The Bought screen wasn't in that exception, and a Trails buyer is still on the chain they paid from (Polygon), so switching to BNB restarted the drawer and reloaded the listing that had just been sold. A USDT buyer is already on the listing's chain, which is why the take control tests never hit it. Fix in <code>BuyFlowModal.tsx</code>: a wallet change on the Bought screen no longer restarts the drawer. tsc clean, vitest 494 of 494, ESLint 0 errors. Uncommitted.</p>
+    <h3>In plain words</h3>
+    <p>The backend is ready on stage and speaks the same language as our frontend. The last small naming difference is fixed. What's left is you trying real purchases on your dev server.</p>
+  </div>
+
+  <h2 id="tests">Testing log</h2>
+  <div class="card tw">
+    <table>
+      <tr><th>Phase</th><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th><th>Gaps</th></tr>
+      <tr><td>0</td><td>Wording page A to G</td><td>Manual review</td><td>You</td><td>Local page</td><td>Approved 9 Dec</td><td>Not shown to Mohit sir</td></tr>
+      <tr><td>1</td><td>tsc</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td><td>None</td></tr>
+      <tr><td>1</td><td>vitest (whole suite)</td><td>Automated</td><td>Claude</td><td>Local</td><td>458 of 458 pass</td><td>No new tests: types only</td></tr>
+      <tr><td>1</td><td>ESLint on the changed folder</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td><td>None</td></tr>
+      <tr><td>1</td><td>On screen</td><td>Manual</td><td>Nobody</td><td>None</td><td>Not needed</td><td>Nothing visible changed</td></tr>
+      <tr><td>2</td><td>tsc</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td><td>None</td></tr>
+      <tr><td>2</td><td>Gate tests: no chains = Polygon only; chains with Base; Ethereum 4.99 off, 5 on; BNB and Arbitrum at 1 USD on; above the maximum off everywhere; old names same as today; browser path Polygon only; empty list off; null maximum</td><td>Automated</td><td>Claude</td><td>Local</td><td>14 new, all pass; whole suite 472 of 472</td><td>Uses a made up server reply: the real one doesn't exist yet</td></tr>
+      <tr><td>2</td><td>ESLint on changed files, §8 grep</td><td>Automated</td><td>Claude</td><td>Local</td><td>0 errors, 2 old warnings; grep clean</td><td>None</td></tr>
+      <tr><td>2</td><td>Polygon Trails option still shows; a non Polygon listing shows no Trails option</td><td>Manual</td><td>You</td><td>3002 against uat</td><td>Not done yet</td><td>Planned for phase 6</td></tr>
+      <tr><td>3</td><td>tsc</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td><td>None</td></tr>
+      <tr><td>3</td><td>Amount tests: BNB 18 decimals 0.15 and "0.15"; Polygon with and without decimals 0.25; bad decimals fall back; coin fields kept; server refund wins over saved; old saved checkout reads as Polygon; explorer per chain, Polygonscan fallback</td><td>Automated</td><td>Claude</td><td>Local</td><td>12 new, all pass; whole suite 484 of 484</td><td>Made up BNB reply: the real one doesn't exist yet</td></tr>
+      <tr><td>3</td><td>ESLint on changed files, §8 greps</td><td>Automated</td><td>Claude</td><td>Local</td><td>0 errors, 1 old warning; greps clean</td><td>None</td></tr>
+      <tr><td>3</td><td>Polygon Trails purchase: widget amount, refund toast after reload, View refund opens Polygonscan</td><td>Manual</td><td>You</td><td>3002 against uat</td><td>Not done yet</td><td>Planned for phase 6</td></tr>
+      <tr><td>4</td><td>tsc</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td><td>None</td></tr>
+      <tr><td>4</td><td>Wording tests: lines A to F for Polygon, BNB and Ethereum; Base and Arbitrum names; USDT0 shown as USDT; nothing sent reads Polygon USDT</td><td>Automated</td><td>Claude</td><td>Local</td><td>9 new, all pass; whole suite 493 of 493</td><td>Tests the words, not the screens</td></tr>
+      <tr><td>4</td><td>ESLint, §8 greps, search for leftover "on Polygon" and "USDT from your wallet"</td><td>Automated</td><td>Claude</td><td>Local</td><td>0 errors, 2 old warnings; greps clean; only comments left</td><td>None</td></tr>
+      <tr><td>4</td><td>Review step with Pay with any token on a Polygon listing: Total and shield note read as before, light and dark</td><td>Manual</td><td>You</td><td>3002 against uat</td><td>Not done yet</td><td>Planned for phase 6</td></tr>
+      <tr><td>5</td><td>Take control box after a Trails purchase of an ENS v1 or SPACE ID name</td><td>Manual</td><td>You</td><td>uat</td><td>Not possible yet</td><td>Needs the backend's chains and such a listing</td></tr>
+      <tr><td>4b</td><td>TRAILS_CHAIN_NOT_SUPPORTED recognised; tsc; whole suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>1 new test, 494 of 494</td><td>The screen itself only seen once the backend has per chain switches</td></tr>
+      <tr><td>6</td><td>Backend reply shapes vs frontend types (config, checkout, refund, list, error code)</td><td>Code read + live stage call</td><td>Claude</td><td>uat backend 698982fd, apistage</td><td>Match; list naming fixed</td><td>Checkout and refund replies read from code, not a live purchase</td></tr>
+      <tr><td>6</td><td>tsc, vitest, ESLint on branch files, §8 greps, layer audit</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean; 494 of 494; 0 errors; only old items</td><td>No build (our rule)</td></tr>
+      <tr><td>6</td><td>BNB listing (.bnb): Pay with any token offered; Trails widget asks $0.15 to the buyer (not a 10¹² sized number), paying 0.184221 USDT0 from Polygon ($0.03 Trails fee, about $0.004 gas)</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec</td><td>Widget amount right (18 decimal conversion works), cross chain quote from Polygon offered</td><td>Purchase not completed yet; listing price to confirm as 0.15</td></tr>
+      <tr><td>6</td><td>BNB purchase of agarwals.bnb (0.15 USDT) with Trails, paying 0.184234 USDT0 from Polygon: deposit, swap and bridge, Bought screen "agarwals.bnb is yours", You paid 0.15 USDT</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec</td><td>Pass: cross chain Trails purchase on BNB completes</td><td>Buying screen text not captured</td></tr>
+      <tr><td>6</td><td>Take control after a Trails purchase (TF7, acceptance check 11): "One more step: point agarwals.bnb to your wallet… gas fee in BNB", Switch to BNB button</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec</td><td>Box shows right; Switch to BNB then showed "Couldn't load this listing" (bug, fixed in BuyFlowModal)</td><td>Fix not yet retested on screen</td></tr>
+      <tr><td>6</td><td>Point to my wallet for agarwals.bnb after the Trails purchase (from the receipt)</td><td>Manual + on chain read</td><td>You; read by Claude</td><td>BNB Chain mainnet, 11 Dec</td><td>Pass: manager and address record are both the buyer's wallet 0x8FD5…4D0</td><td>Bought screen switch fix still to retest with a new purchase</td></tr>
+      <tr><td>6</td><td>Switch fix retest: after a Trails purchase on another chain, Switch to BNB on the Bought screen</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec (fcdcbdf)</td><td>Pass: no "Couldn't load this listing"</td><td>None</td></tr>
+      <tr><td>6</td><td>Polygon listing: Pay with any token offered, wording as before (USDT, on Polygon)</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec</td><td>Pass</td><td>Dark mode not stated separately</td></tr>
+      <tr><td>6</td><td>Base listing rajasthan.u (0.15 USDC): "Any token, any chain" offered; Total "0.15 USDC + Trails fee"; note "Trails turns your token into USDC and buys the domain for you on Base… refunded to your wallet on Base" (approved part A)</td><td>Manual</td><td>You</td><td>3002 against stage, 11 Dec</td><td>Pass</td><td>Dark mode only; not bought</td></tr>
+      <tr><td>6</td><td>next build (Next.js 15.5.7) of fcdcbdf, in a separate copy (git worktree in the scratchpad, so the dev server on 3002 was untouched), removed afterwards</td><td>Build</td><td>Claude, at your request</td><td>Local copy, 11 Dec</td><td>Pass: compiled successfully, types valid, every page built</td><td>Only old warnings: lint warnings in older files (src/component and others, plus the two known ones in BuyFlowModal and useBuyFlowActions) and the Sass @import deprecation notice the whole repo gets</td></tr>
+      <tr><td>6</td><td>Ethereum under 5 USD hides Trails</td><td>Automated only</td><td>Claude</td><td>Local</td><td>Covered by the gate test (4.99 off, 5 on) and the live stage minimum "5000000"</td><td>Not seen on screen: no Ethereum listing under 5 USD on uat</td></tr>
+    </table>
+  </div>
+
+  <footer>Trails on every chain · frontend progress · dev-docs is local only.</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

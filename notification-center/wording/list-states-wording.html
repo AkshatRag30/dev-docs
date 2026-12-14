@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification Centre: list states wording (for approval)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 20px; color: #171429; line-height: 1.5; background: #f3f3f5; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .meta { color: #7e7a93; font-size: 14px; margin-bottom: 24px; }
+  h2 { font-size: 17px; margin: 30px 0 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .frame { border-radius: 10px; padding: 18px; }
+  .light { background: #fff; }
+  .dark { background: #000; color: #fff; }
+  .panel { border-radius: 4px; padding: 40px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .light .panel { background: #f9f9f9; border: 1px solid rgba(38,57,237,.07); }
+  .dark .panel { background: #141415; border: 1px solid rgba(255,255,255,.1); }
+  .t { margin: 0; font-weight: 700; font-size: 15px; }
+  .x { margin: 0; font-size: 13px; color: #7e7a93; }
+  .dark .x { color: rgba(255,255,255,.7); }
+  .btn { padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 500; }
+  .light .btn { border: 1px solid #e2e0ec; background: #fff; }
+  .dark .btn { border: 1px solid rgba(255,255,255,.3); background: #141415; }
+  .note { font-size: 13px; color: #7e7a93; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Notification Centre: what the list says when there's nothing to show</h1>
+<p class="meta">Approved by the user 14 Dec 2026. Figma doesn't draw these (designer question 8); built in phase 2 with these words, the same shape and tone as History's states.</p>
+
+<h2>A. No notifications at all</h2>
+<div class="pair">
+  <div class="frame light"><div class="panel"><p class="t">No notifications yet</p><p class="x">Sales, price alerts and listing updates will show up here.</p></div></div>
+  <div class="frame dark"><div class="panel"><p class="t">No notifications yet</p><p class="x">Sales, price alerts and listing updates will show up here.</p></div></div>
+</div>
+
+<h2>B. Filters hide everything (Unread only, or categories)</h2>
+<div class="pair">
+  <div class="frame light"><div class="panel"><p class="t">No notifications match these filters</p><p class="x">Try another category or clear the filters.</p><span class="btn">Clear filters</span></div></div>
+  <div class="frame dark"><div class="panel"><p class="t">No notifications match these filters</p><p class="x">Try another category or clear the filters.</p><span class="btn">Clear filters</span></div></div>
+</div>
+<p class="note">Clear filters turns off Unread only and every category.</p>
+
+<h2>C. The list couldn't load (only possible once the real API is connected)</h2>
+<div class="pair">
+  <div class="frame light"><div class="panel"><p class="t">Couldn't load your notifications</p><p class="x">Check your connection and try again.</p><span class="btn">Retry</span></div></div>
+  <div class="frame dark"><div class="panel"><p class="t">Couldn't load your notifications</p><p class="x">Check your connection and try again.</p><span class="btn">Retry</span></div></div>
+</div>
+
+<h2>D. Loading</h2>
+<p class="note">No words: three grey pulsing row shapes in one panel, like History.</p>
+</body>
+</html>

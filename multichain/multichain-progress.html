@@ -156,8 +156,45 @@
     <tr><td>10</td><td>C4 buying on each chain (Trails per chain set aside 30 Nov)</td><td><span class="tag now">You tested a Polygon buy and its receipt (pass); committed 212e3b6 (1 Dec), not pushed</span></td></tr>
     <tr><td>11</td><td>ENS</td><td><span class="tag now">You tested the Polygon regression (pass); committed e6a0070 (1 Dec), not pushed</span></td></tr>
     <tr><td>12</td><td>C7, C9, Q13</td><td><span class="tag wait">C7 built 2 Dec (logos, filters), your check pending, not committed; C9 after deployment (webui); Q13 waits for Mohit sir</span></td></tr>
-    <tr><td>13</td><td>Gate B and the PR</td><td><span class="tag size">Not started</span></td></tr>
+    <tr><td>13</td><td>Gate B and the PR</td><td><span class="tag wait">Started 2 Dec: Arbitrum, BNB seller side done; Ethereum ENS v2 list and delist done 3 Dec; Base, real buys, PR left</span></td></tr>
   </table></div>
+
+  <h2 id="phase13">Phase 13 · Gate B, real chains on uat · started 2 Dec 2026</h2>
+  <div class="ticket">
+    <div class="ticket-head"><span class="num">13</span><h3>Every switched on collection, real names, real gas, uat backend</h3><span class="tag wait">In progress</span></div>
+    <p class="meta">2 and 3 Dec 2026 · branch <code>multichain-frontend</code> at <code>0665040</code> (pushed) · localhost:3002 on the uat backend · all 5 chains enabled on uat 2 Dec, pollers healthy</p>
+    <h4>Found and fixed</h4>
+    <ul>
+      <li><b>Listed name shown as List on My Domains</b> (moagrw.arb, expires 7 Jan 2027): "expiring soon" (90 day window) overwrote "for sale", so the row lost its order and price. <code>deriveDomainStatus</code> now keeps a live listing as for sale; expired still wins. Committed in <code>6248b0d</code>. Side effect for the user to decide: listed names near expiry leave the Expiring soon tab and Needs Attention.</li>
+    </ul>
+    <h4>Found, open</h4>
+    <ul>
+      <li>Once (moagrw.arb delist, 2 Dec) My Domains kept the name as listed until a reload; the backend was already UNLISTED. The BNB and Ethereum delists refreshed correctly. Watching.</li>
+      <li>History (backend): a cancelled listing loses its LISTING row (the LISTING bucket reads only ACTIVE orders), and every on chain cancel writes two DELIST rows (request time with txHash null, then chain confirmation). Our row id is type plus orderHash, so the duplicates share a React key. Note to Guru pending; optional dedupe on our side.</li>
+      <li>Wording: the approval waiting screen and the success note say "small network fee" on Ethereum; on the designer list.</li>
+    </ul>
+    <h4>Testing</h4>
+    <table>
+      <tr><th>What</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Arbitrum moagrw.arb: SPACE ID approval (0.0000014 ETH), single list, My Domains row, price change 500 to 0.10 with on chain cancel (old order isCancelled = 1, 0.0000011 ETH), delist</td><td>You; chain and API checked by Claude</td><td>Arbitrum mainnet, uat</td><td>Pass (2 Dec)</td></tr>
+      <tr><td>Arbitrum: the real 0.10 order filled on an Anvil fork by a test buyer (owner moved, 0.0975 seller, 0.0025 fee, filled 1/1, 196,738 gas)</td><td>Claude (automated)</td><td>Arbitrum fork, order from uat</td><td>Pass (2 Dec)</td></tr>
+      <tr><td>BNB guruprasad.bnb: approval, single list at 500 (18 decimals shown right), delist with auto refresh</td><td>You; chain checked by Claude</td><td>BNB mainnet, uat</td><td>Pass (2 Dec)</td></tr>
+      <tr><td>Arbitrum: bulk list (batch of 1) and bulk delist</td><td>You; API checked by Claude</td><td>Arbitrum mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>BNB: bulk list at 1.00, price change to 0.50 with on chain cancel, delist</td><td>You; API checked by Claude</td><td>BNB mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Arbitrum transfer away: listed moagrw.arb sent to the second wallet, the listing ended by itself, name sent back (owner checked on chain)</td><td>You; chain and API checked by Claude</td><td>Arbitrum mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Ethereum tullu.eth (ENS v2): approval on the ENS v2 registry (about 0.000076 ETH at 0.6 gwei), list at 1.00 USDC, delist (OrderCancelled in block 26,547,715, about 0.000072 ETH); Cancelling chip cleared once the poller confirmed</td><td>You; chain and API checked by Claude</td><td>Ethereum mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Ethereum tullu.eth buy on a fork: the real uat order (relisted at 100 USDC, ERC1155 item type 3) filled by Account 3 on an Anvil fork of block 26,548,899. Seller got 97.5 USDC, fee wallet 2.5, buyer received the name, order 1/1 filled, 220,354 gas (under our 260k check). First try with Anvil's default account failed: that address has an EIP 7702 delegation on mainnet whose code rejects ERC1155 receipts (Seaport TokenTransferGenericFailure), a test wallet issue, not ours. Account 1 and Account 3 are plain wallets</td><td>Claude (script); you listed</td><td>Ethereum fork, uat order</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Base real buy: prisonerofazkaban.u (UD Base) at 0.20 USDC bought by Account 3 from 0x8187…6B93, tx 0xf2e8…43bb in block 65,878,736. Seller got 0.195 USDC, fee wallet 0.005 (2.5%), name owned by Account 3, uat order filled with filledBy Account 3. 201,045 gas, about 0.000005 ETH. Receipt shows USDC (the backend sent no currencySymbol, so the chain fallback labelled it) and "one time · no renewal"</td><td>You bought; chain and API checked by Claude</td><td>Base mainnet, uat</td><td>Pass (4 Dec)</td></tr>
+      <tr><td>Ethereum real buy: lalitpur.eth (ENS v2, ERC1155) at 0.10 USDC, listed by Account 1, bought by 0x8187…6B93, tx 0x005f…3dd9 in block 26,555,015. Seller got 0.0975 USDC, fee wallet 0.0025 (2.5%), name moved by TransferSingle, uat order filled. 217,949 gas at 0.11 gwei, about 0.000024 ETH (close to the fork run's 220,354). Details page Buy Now (P1) and USDC labels (P2) checked on this name. Real buys now pass on all 5 chains</td><td>You bought; chain and API checked by Claude</td><td>Ethereum mainnet, uat</td><td>Pass (4 Dec)</td></tr>
+      <tr><td>Arbitrum real buy: moagrw.arb at 0.10 by Account 3 (0x5b1c…A24E); fork check of the same order first (filled 1/1); backend filled at 07:15:34 UTC, listing gone, receipt shown; buyer gas about 0.0000054 ETH</td><td>You; chain and API checked by Claude</td><td>Arbitrum mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>BNB real buy: guruprasad.bnb at 0.10 by Account 3; seller received exactly 97500000000000000 (0.0975 USDT, 18 decimals); backend filled at 07:56:09 UTC, listing gone; receipt shows 0.0975 and 0.0025 and no "one time" line; buyer gas about 0.000012 BNB</td><td>You; chain and API checked by Claude</td><td>BNB mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Polygon real direct buy: hellouniverse.og at 0.10 by Account 3; receipt 0.0975 and 0.0025, "one time, no renewal" (UD)</td><td>You</td><td>Polygon mainnet, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Polygon real Trails buy: tawhidabdullah.og at 0.10, paid 0.1315 USDC on Base through Trails (Relay); backend filled at 08:21:53 UTC, filledBy Account 3, receipt correct. Trails hides below the backend's minPriceUsdt 0.10 (a 0.05 price showed no Trails option, as designed)</td><td>You; API checked by Claude</td><td>Base to Polygon, uat</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Fixes found by the real buys (uncommitted): buy drawer gas floor from the live gas price (old fixed floors 8 to 40 times a real buy blocked Account 3 with 0.00003 ETH); renewal from the collection's expires flag (receipts said "one time, no renewal" for .arb); amounts to 4 decimals (0.10 sale showed fee 0.00)</td><td>Claude (tsc, Vitest 375 pass, ESLint); you rechecked the drawer and receipts</td><td>Node, localhost:3002</td><td>Pass (3 Dec)</td></tr>
+      <tr><td>Ethereum price change</td><td>You</td><td>Ethereum mainnet</td><td>Skipped: gas rose to 1.6 gwei; same code as the Arbitrum and BNB passes</td></tr>
+      <tr><td>Base (UD Base), plain and wrapped ENS, real buys per chain, Trails on Polygon</td><td>You</td><td>Mainnets, uat</td><td>Pending: needs a UD Base name, names for the other ENS kinds, buyer funds</td></tr>
+    </table>
+  </div>
 
   <h2 id="phase12">Phase 12 · Provider logos and chain filters (C7) · built 2 Dec 2026</h2>
   <div class="ticket">

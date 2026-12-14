@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification Centre: how it works</title>
+<style>
+  :root { --blue: #2639ed; --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.6; background: #fff; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 21px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 6px; color: var(--blue); }
+  p, li { font-size: 15px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  pre { background: #12121a; color: #e8e6f5; border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  pre .c { color: #8f8aa8; }
+  .toc { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 20px; margin-top: 20px; }
+  .toc a { color: var(--blue); text-decoration: none; }
+  .flow { display: flex; flex-direction: column; gap: 0; margin: 18px 0; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+  .num { width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; background: #fff; }
+  .box b { display: block; }
+  .box small { color: var(--muted); font-size: 13px; }
+  .arrow { margin-left: 16px; height: 22px; border-left: 2px dashed #b9b4d6; }
+  .tree { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; white-space: pre; overflow-x: auto; line-height: 1.55; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .tip { border-left: 4px solid var(--blue); background: #f1f2fe; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px; }
+  .warn { border-left: 4px solid #c99400; background: #fdf8e8; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px; }
+  .layers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+  .layer { border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; background: #fff; }
+  .layer b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .mock { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 14px 0; font-size: 12px; }
+  .mock .bar { background: #fff; border-bottom: 1px solid var(--line); padding: 8px 12px; font-weight: 600; }
+  .mock .body { display: grid; grid-template-columns: 150px 1fr 170px; min-height: 260px; }
+  .mock .side { border-right: 1px solid var(--line); padding: 10px; background: #fcfcfe; }
+  .mock .main { padding: 10px; background: #f9f9f9; }
+  .mock .rail { border-left: 1px solid var(--line); padding: 10px; background: #fcfcfe; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11px; background: var(--blue); color: #fff; border-radius: 4px; padding: 0 6px; margin-left: 4px; font-weight: 600; }
+  .row-mock { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 5px 0; }
+</style>
+</head>
+<body>
+
+<h1>Notification Centre: how it works</h1>
+<p class="meta">Written 14 Dec 2026 for Akshat, covering phases 1 and 2 on <code>feature/notification-centre</code>. It follows one click on the sidebar's "Notification" button all the way to the coloured rows on screen, naming every file on the way. Updated as later phases land.</p>
+
+<div class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#big">The big picture in one diagram</a></li>
+    <li><a href="#button">Step 1: the sidebar button</a></li>
+    <li><a href="#route">Step 2: how the click opens the page</a></li>
+    <li><a href="#guard">Step 3: the sign in guard</a></li>
+    <li><a href="#shell">Step 4: the frame around the page</a></li>
+    <li><a href="#data">Step 5: where the notifications come from</a></li>
+    <li><a href="#shape">Step 6: turning the list into tabs, counts and days</a></li>
+    <li><a href="#draw">Step 7: drawing it, piece by piece</a></li>
+    <li><a href="#themes">Step 8: light, dark, mobile and tablet</a></li>
+    <li><a href="#layers">Who is allowed to do what</a></li>
+    <li><a href="#notyet">What isn't connected yet</a></li>
+    <li><a href="#files">Every file, in one table</a></li>
+  </ol>
+</div>
+
+<h2 id="big">1. The big picture in one diagram</h2>
+<p>Here's everything that happens between your click and the finished page, top to bottom. Each box is one file or one idea; the steps below open each box up.</p>
+
+<div class="flow">
+  <div class="step"><div class="num">1</div><div class="box"><b>You click "Notification" in the sidebar</b><small>The row comes from a list in <code>src/data/marketplace/navigation.ts</code> and is drawn as a Next.js <code>Link</code> to <code>/notifications</code>.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">2</div><div class="box"><b>Next.js finds the page file</b><small>The URL <code>/notifications</code> matches the file <code>pages/notifications/index.tsx</code>. No setup needed: the folder name is the address.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">3</div><div class="box"><b>The sign in guard checks you</b><small><code>ProtectedRoute</code> draws nothing and sends you to <code>/login</code> if you're signed out.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">4</div><div class="box"><b>The frame is drawn</b><small><code>MainLayout</code> (header, sidebar, bottom nav) and <code>MarketplacePageShell</code> (the title area, the main column and the right column).</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">5</div><div class="box"><b>The page asks for notifications</b><small><code>useNotifications()</code> waits 0.35s, like a real network call, then returns the 11 sample notifications.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">6</div><div class="box"><b>Pure helpers shape the list</b><small>Counts for the tabs, then sort and filter, then split into Today / Yesterday / dates.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">7</div><div class="box"><b>Components draw it</b><small>Title card and tabs on top; then <code>NotificationList</code> draws one <code>NotificationGroup</code> per day, and each group draws its <code>NotificationRow</code>s with an icon tile and a category chip.</small></div></div>
+</div>
+
+<p>What you end up seeing, mapped to those pieces:</p>
+<div class="mock">
+  <div class="bar">Header (MainLayout)</div>
+  <div class="body">
+    <div class="side"><b>Sidebar</b><br>Explore<br>Watchlist<br>My domains<br>History<br><b style="color:#2639ed">Notification</b> <span class="tag">1</span><br>Promotions</div>
+    <div class="main">
+      <div class="row-mock"><b>Notification Centre</b> · All your notifications in one place. <span class="tag">ProfileSettingsHeader</span></div>
+      <div>[All 11] Unread 4 · Mentions 0 · System <span class="tag">ProfileTabs</span></div>
+      <div style="margin:6px 0"><span style="background:#fdf3e0;color:#976301;border-radius:99px;padding:0 8px">Sample data</span> <span class="tag">SampleDataChip</span></div>
+      <div class="row-mock"><b>Today (4)</b> <span class="tag">NotificationGroup</span>
+        <div class="row-mock">• [icon] Domain transferred · web3.io has been transferred… · Just now <span style="float:right">Domain Activity</span> <span class="tag">NotificationRow</span></div>
+        <div class="row-mock">• [icon] Watchlist price alert · … · 1 hour ago <span style="float:right">Watchlist</span></div>
+      </div>
+      <div class="row-mock"><b>Yesterday (3)</b> …</div>
+    </div>
+    <div class="rail">Right column: empty for now (Filters, Settings, Help come in phase 4). Hidden on phones.</div>
+  </div>
+</div>
+
+<h2 id="button">2. Step 1: the sidebar button</h2>
+<h3>Where the button is defined</h3>
+<p>The sidebar isn't hand written per page. It's drawn from one list of sections and rows in <code>src/data/marketplace/navigation.ts</code>. Phase 1 added one row to the Seller Hub section, right after History:</p>
+<pre><span class="c">// src/data/marketplace/navigation.ts (Seller Hub section)</span>
+{ id: 'notifications', label: 'Notification', href: '/notifications', icon: LuBell, requiresAuth: true },</pre>
+<table>
+  <tr><th>Field</th><th>What it does</th></tr>
+  <tr><td><code>label</code></td><td>The words on the button. "Notification" exactly as Figma draws it.</td></tr>
+  <tr><td><code>href</code></td><td>Where the click goes: <code>/notifications</code>.</td></tr>
+  <tr><td><code>icon</code></td><td>The bell, from the Lucide icon set (<code>LuBell</code>), the same set History's clock comes from.</td></tr>
+  <tr><td><code>requiresAuth</code></td><td>Signed out, the row looks muted and sends you to <code>/login</code> instead.</td></tr>
+  <tr><td>no <code>count</code></td><td>No number next to it, because Figma draws none there.</td></tr>
+</table>
+
+<h3>How that row becomes a button</h3>
+<div class="tree">MainLayout                      src/design-system/layouts/main-layout/index.tsx
+└─ MarketplaceSidebar           layouts/sidebar/MarketplaceSidebar   reads the list from navigation.ts
+   └─ SidebarSection            layouts/sidebar/SidebarSection       one per section (Marketplace, Seller Hub, Account)
+      └─ SidebarNavItem         layouts/sidebar/SidebarNavItem       one per row: draws icon + label, wraps it in a Link</div>
+<p><code>SidebarNavItem</code> renders a Next.js <code>Link</code> (never a plain <code>&lt;a&gt;</code>, a project rule). Its target is <code>item.href</code>, or <code>/login</code> when the row needs sign in and you aren't signed in:</p>
+<pre><span class="c">// SidebarNavItem.tsx (simplified)</span>
+&lt;Link href={authLocked ? '/login' : item.href} className={...}&gt;
+  icon + label + (count or Coming Soon badge)
+&lt;/Link&gt;</pre>
+
+<h3>How it knows it's the selected one</h3>
+<p><code>SidebarSection</code> compares the current address with each row's <code>href</code>. On <code>/notifications</code> they match, so the row gets <code>active</code>, and <code>SidebarNavItem</code> draws the selected look: the brighter label, the bigger icon and the light streak with the lens (the effect you saw in your screenshot).</p>
+<pre><span class="c">// SidebarSection.tsx</span>
+active={!item.isPlaceholder &amp;&amp; pathname === item.href}</pre>
+<p>On phones the same list feeds <code>MobileDrawerMenu</code> (the menu that slides in from the hamburger), so the row appears there too with no extra work.</p>
+
+<h2 id="route">3. Step 2: how the click opens the page</h2>
+<p>Next.js uses <strong>file based routing</strong>: every file under <code>pages/</code> is a page, and its folder path is its web address. That's the whole connection between the button and the page:</p>
+<table>
+  <tr><th>Button's href</th><th>File Next.js opens</th></tr>
+  <tr><td><code>/notifications</code></td><td><code>pages/notifications/index.tsx</code></td></tr>
+  <tr><td><code>/history</code> (for comparison)</td><td><code>pages/history/index.tsx</code></td></tr>
+</table>
+<p>Because <code>Link</code> is used, the click doesn't reload the browser. Next.js swaps the page in place and keeps the header, sidebar and theme as they are. The address is also stored as <code>NOTIFICATIONS_HREF</code> in <code>src/helpers/marketplace/routes.ts</code> for later links (for example the header bell, if it's approved).</p>
+
+<h2 id="guard">4. Step 3: the sign in guard</h2>
+<p>Every page goes through <code>pages/_app.tsx</code> → <code>AppContent</code> → <code>ProtectedRoute</code> (<code>src/component/ProtectedRoute.tsx</code>, an older shared file). It keeps a short list of <strong>public</strong> pages; anything not on it needs sign in. <code>/notifications</code> isn't on the list, so it's protected without adding anything:</p>
+<ul>
+  <li><strong>Signed in:</strong> the page draws normally.</li>
+  <li><strong>Signed out:</strong> the guard draws <em>nothing</em> (so no notification data is ever shown or requested) and sends you to <code>/login</code>.</li>
+</ul>
+<div class="tip">That's also why fetching the page from outside a browser returns an almost empty HTML page: the content only appears after the browser confirms you're signed in.</div>
+
+<h2 id="shell">5. Step 4: the frame around the page</h2>
+<p>The page file itself is short. It hands three pieces to two shared frames:</p>
+<pre><span class="c">// pages/notifications/index.tsx (shape of the return)</span>
+&lt;MainLayout metaInfo={meta}&gt;                       <span class="c">// header, sidebar, bottom nav, tab title "Notification Centre"</span>
+  &lt;MarketplacePageShell hero={hero} rightRail={rail} mobileRailPlacement="after-main-tablet"&gt;
+    &lt;div role="tabpanel"&gt;                            <span class="c">// the main column</span>
+      &lt;SampleDataChip /&gt;
+      &lt;NotificationList ... /&gt;
+    &lt;/div&gt;
+  &lt;/MarketplacePageShell&gt;
+&lt;/MainLayout&gt;</pre>
+<table>
+  <tr><th>Frame</th><th>File</th><th>What it gives the page</th></tr>
+  <tr><td><code>MainLayout</code></td><td><code>src/design-system/layouts/main-layout</code></td><td>The header, the sidebar (desktop) or drawer (mobile), the bottom nav, and the browser tab title from <code>meta</code>.</td></tr>
+  <tr><td><code>MarketplacePageShell</code></td><td><code>composites/marketplace/shared/MarketplacePageShell</code></td><td>The three part grid: <strong>hero</strong> (title card + tabs) on top, <strong>main</strong> column, <strong>right rail</strong>. On tablet the rail moves under the list; the page hides it on phones because Figma's mobile frame has none.</td></tr>
+</table>
+<p>History, Profile and My Domains use the same two frames, which is why the page instantly looks like part of the site.</p>
+
+<h2 id="data">6. Step 5: where the notifications come from</h2>
+<div class="warn"><strong>Right now everything is sample data.</strong> The backend has no notifications feed yet, and you decided the page is frontend only for now. The yellow "Sample data" chip on the page says so.</div>
+<div class="flow">
+  <div class="step"><div class="num">a</div><div class="box"><b><code>src/data/notifications/sample.ts</code></b><small>11 sample notifications. Each says how many <em>minutes ago</em> it happened instead of a fixed date, so Today and Yesterday always have rows whenever you open the page. Only the three working categories (Domain Activity, Watchlist, Updates); Auctions, Offers, Rewards and Mentions are Coming soon, so they have no rows.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">b</div><div class="box"><b><code>materializeNotificationSeeds()</code></b> in <code>src/helpers/notifications/list.ts</code><small>Turns "60 minutes ago" into a real time like 13:20 today, and "read: true" into a <code>readAt</code> time (unread rows have <code>readAt: null</code>).</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">c</div><div class="box"><b><code>useNotifications()</code></b> in <code>src/hooks/notifications/</code><small>Calls a shared helper, <code>useMockQuery</code>, which waits 0.35 seconds (so the loading state is visible, like a real network call) and returns <code>{ data, isLoading, isError, refetch }</code> plus <code>isMock: true</code>.</small></div></div>
+</div>
+<div class="tip"><strong>Why the fake delay and that exact result shape?</strong> It's the same shape a real backend call (RTK Query) returns. When the backend feed exists, only the inside of <code>useNotifications</code> changes; the page and every component stay exactly as they are.</div>
+
+<h2 id="shape">7. Step 6: turning the list into tabs, counts and days</h2>
+<p>The page passes the raw list through small <strong>pure helpers</strong>: functions that only take data in and give data out, with no network and no React. That makes them easy to test (17 automated tests cover them).</p>
+<pre><span class="c">// pages/notifications/index.tsx</span>
+const notifications = useNotifications()            <span class="c">// the raw list</span>
+const notificationFilters = useNotificationFilters() <span class="c">// sort, Unread only, categories</span>
+const counts = countNotifications(items)            <span class="c">// numbers on the tabs</span>
+const groups = groupNotificationsByDay(
+  filterNotifications(items, filters),              <span class="c">// sort + filter first</span>
+  now                                               <span class="c">// then split into days</span>
+)</pre>
+<table>
+  <tr><th>Helper</th><th>File</th><th>In</th><th>Out</th></tr>
+  <tr><td><code>countNotifications</code></td><td><code>helpers/notifications/list.ts</code></td><td>all 11 items</td><td>All 11, Unread 4, Mentions 0, System none, plus a figure per category (for the rail in phase 4)</td></tr>
+  <tr><td><code>filterNotifications</code></td><td>same</td><td>items + filters</td><td>newest first; drops read ones if Unread only is on; keeps only picked categories</td></tr>
+  <tr><td><code>groupNotificationsByDay</code></td><td>same</td><td>sorted items + "now"</td><td>panels: <code>{ label: 'Today', items: [...] }</code>, Yesterday, then "Dec 10"…</td></tr>
+  <tr><td><code>formatNotificationTime</code></td><td><code>helpers/notifications/time.ts</code></td><td>one time + "now"</td><td>"Just now", "35 minutes ago", "1 hour ago", "Yesterday, 6:30 PM", "May 17, 4:21 PM"</td></tr>
+  <tr><td><code>formatNotificationDayLabel</code></td><td>same</td><td>one time + "now"</td><td>"Today", "Yesterday", "Dec 10"</td></tr>
+  <tr><td><code>NOTIFICATION_*_LABELS</code>, <code>NOTIFICATION_STATE_COPY</code></td><td><code>helpers/notifications/labels.ts</code></td><td></td><td>every word on the page in one place (tab names, category names, the empty and error messages)</td></tr>
+</table>
+<p><strong>About "now":</strong> the page takes the current time once per load and hands the same value to every row, so a row can't say "Just now" while its panel says "Yesterday" because a second ticked by in between.</p>
+<p><strong>Filters today:</strong> <code>useNotificationFilters</code> starts at Newest, Unread only off, no category picked, so you see everything. The buttons that change these arrive in phase 3; the logic is already in place and tested.</p>
+
+<h2 id="draw">8. Step 7: drawing it, piece by piece</h2>
+<p>These are the components (all under <code>src/design-system/</code>). They only <strong>draw</strong>: data comes in as props, nothing is fetched inside them.</p>
+<div class="tree">pages/notifications/index.tsx
+├─ hero
+│  ├─ ProfileSettingsHeader      composites/profile/shared          "Notification Centre" + subtitle (shared with History/Profile)
+│  └─ ProfileTabs                composites/profile/shared          All 11 · Unread 4 · Mentions 0 · System
+├─ rail                          (empty div, filled in phase 4)
+└─ main
+   ├─ SampleDataChip             primitives/badges/sample-data-chip
+   └─ NotificationList           composites/notifications/listings  loading / error / empty / the day panels
+      └─ NotificationGroup  ×n   composites/notifications/listings  "Today" + count bubble + its rows
+         └─ NotificationRow ×n   composites/notifications/listings  one notification card
+            ├─ NotificationCategoryIcon   …/shared   blue tile + white glyph
+            └─ NotificationCategoryChip   …/shared   coloured label ("Domain Activity")</div>
+
+<h3>The tabs (<code>ProfileTabs</code>)</h3>
+<p>Reused from Profile and History. Phase 1 added one optional field, <code>count</code>, which draws the little number bubble (grey on inactive tabs, white with a blue number on the selected one, exactly as Figma draws it). Per your decision the tabs are <strong>for show only</strong>: All is always selected, and clicking another tab calls a function that does nothing (<code>ignoreTabChange</code> in the page).</p>
+
+<h3><code>NotificationList</code>: which of four things to show</h3>
+<table>
+  <tr><th>Situation</th><th>What you see</th></tr>
+  <tr><td>Still loading (the first 0.35s)</td><td>One panel with three grey pulsing row shapes</td></tr>
+  <tr><td>Loading failed (only possible with a real backend)</td><td>"Couldn't load your notifications" + Retry</td></tr>
+  <tr><td>Nothing to show</td><td>"No notifications yet", or with filters on, "No notifications match these filters" + Clear filters</td></tr>
+  <tr><td>Otherwise</td><td>One <code>NotificationGroup</code> per day</td></tr>
+</table>
+
+<h3><code>NotificationRow</code>: one card</h3>
+<p>Left to right: the <strong>unread dot</strong> (purple in light, white in dark; read rows keep the gap but no dot), the <strong>icon tile</strong>, the <strong>text</strong> (title, detail line, time) and the <strong>chip</strong>. Screen readers hear "Unread:" before an unread title, since the dot alone isn't announced. The time is a real <code>&lt;time&gt;</code> element with the exact moment in it.</p>
+
+<h3><code>NotificationCategoryIcon</code>: the blue tile</h3>
+<p>A 33px blue gradient square with a soft blue glow and a grain texture, holding a white glyph. The glyphs were exported straight from Figma into <code>public/assets/img/notifications/</code> (the gavel comes in four layered pieces, placed the way Figma places them). The grain image already existed in the project, so it's reused rather than copied.</p>
+
+<h3><code>NotificationCategoryChip</code>: the coloured label</h3>
+<p>Seven tints, one per category, each with its own light and dark colour taken from the two Figma frames. Which colour applies is chosen in CSS from a <code>data-category</code> attribute, so the component itself has no colour logic.</p>
+
+<h2 id="themes">9. Step 8: light, dark, mobile and tablet</h2>
+<p>None of this is done in JavaScript. It's all CSS, in each component's own <code>.module.scss</code> file:</p>
+<ul>
+  <li><strong>Dark mode:</strong> the site sets <code>data-theme="dark"</code> on the page. Each style file has <code>@include dark { ... }</code> blocks that apply only then (for example the row border becomes <code>#3a3a3a</code>, the panels become the one dark surface <code>#141415</code>, the time turns white).</li>
+  <li><strong>Phones:</strong> <code>@include mobile { ... }</code> blocks shrink the tile to 27px, move the chip to the top right corner, let the text wrap and use the smaller mobile text sizes. The right rail is hidden.</li>
+  <li><strong>Tablet:</strong> the shared shell puts the rail under the list; the list itself just gets wider.</li>
+  <li><strong>Colours</strong> come from the site's design tokens (<code>tokens.scss</code>) wherever one fits; Figma only colours with no token (like the seven chip tints) are written out with a "design-specific" comment.</li>
+</ul>
+
+<h2 id="layers">10. Who is allowed to do what</h2>
+<p>The project's layering rule (CLAUDE.md §8). The Notification Centre follows it with no exceptions:</p>
+<div class="layers">
+  <div class="layer"><b>data/</b>The sample notifications. No logic.</div>
+  <div class="layer"><b>helpers/</b>Pure functions: counts, filters, days, times, words.</div>
+  <div class="layer"><b>hooks/</b>Get the data and hold filter state. (Later: call the backend.)</div>
+  <div class="layer"><b>pages/</b>Wire it together: call hooks, run helpers, pass props down.</div>
+  <div class="layer"><b>design-system/</b>Draw only. Props in, nothing fetched.</div>
+</div>
+<p>A check run every phase confirms no component imports a hook or the backend.</p>
+
+<h2 id="notyet">11. What isn't connected yet</h2>
+<table>
+  <tr><th>Piece</th><th>Status</th><th>When</th></tr>
+  <tr><td>Sort, Unread only, mobile Category buttons</td><td>The logic exists (<code>useNotificationFilters</code>); the buttons aren't drawn</td><td>Phase 3</td></tr>
+  <tr><td>Clicking a notification (mark read, open its page)</td><td>Not yet</td><td>Phase 3</td></tr>
+  <tr><td>Right rail: Filters, Notification Settings, Need help</td><td>Empty column reserved</td><td>Phase 4</td></tr>
+  <tr><td>Tabs switching</td><td>Visual only, by your decision</td><td>When you say so</td></tr>
+  <tr><td>Header bell</td><td>On hold</td><td>After you've asked</td></tr>
+  <tr><td>Real notifications from the backend</td><td>No backend feed exists</td><td>Phase 6, once the API exists</td></tr>
+</table>
+
+<h2 id="files">12. Every file, in one table</h2>
+<table>
+  <tr><th>File</th><th>Layer</th><th>Phase</th><th>Job</th></tr>
+  <tr><td><code>src/data/marketplace/navigation.ts</code></td><td>data</td><td>1</td><td>The sidebar row (shared file, one line added)</td></tr>
+  <tr><td><code>src/helpers/marketplace/routes.ts</code></td><td>helper</td><td>1</td><td><code>NOTIFICATIONS_HREF</code></td></tr>
+  <tr><td><code>pages/notifications/index.tsx</code> + <code>.module.scss</code></td><td>page</td><td>1, 2</td><td>The page: wiring and layout</td></tr>
+  <tr><td><code>src/types/notifications/index.ts</code></td><td>types</td><td>1</td><td>Shapes: item, group, filters, categories, tabs</td></tr>
+  <tr><td><code>src/data/notifications/sample.ts</code></td><td>data</td><td>1</td><td>11 sample notifications</td></tr>
+  <tr><td><code>src/helpers/notifications/list.ts</code></td><td>helper</td><td>1</td><td>Sample → items, filter, group by day, counts</td></tr>
+  <tr><td><code>src/helpers/notifications/time.ts</code></td><td>helper</td><td>1</td><td>Time wording and day headings</td></tr>
+  <tr><td><code>src/helpers/notifications/labels.ts</code></td><td>helper</td><td>1, 2</td><td>All the words</td></tr>
+  <tr><td><code>src/helpers/notifications/notifications.test.ts</code></td><td>test</td><td>1</td><td>17 tests</td></tr>
+  <tr><td><code>src/hooks/notifications/useNotifications.ts</code></td><td>hook</td><td>1</td><td>The list (sample now, backend later)</td></tr>
+  <tr><td><code>src/hooks/notifications/useNotificationFilters.ts</code></td><td>hook</td><td>1</td><td>Sort, Unread only, categories</td></tr>
+  <tr><td><code>composites/profile/shared/ProfileTabs</code></td><td>component</td><td>1</td><td>Shared tabs; got the optional count bubble</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationList</code></td><td>component</td><td>2</td><td>Loading / error / empty / panels</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationGroup</code></td><td>component</td><td>2</td><td>One day panel</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationRow</code></td><td>component</td><td>2</td><td>One notification card</td></tr>
+  <tr><td><code>composites/notifications/shared/NotificationCategoryIcon</code></td><td>component</td><td>2</td><td>Blue tile + glyph</td></tr>
+  <tr><td><code>composites/notifications/shared/NotificationCategoryChip</code></td><td>component</td><td>2</td><td>Coloured category label</td></tr>
+  <tr><td><code>composites/notifications/index.ts</code></td><td>component</td><td>2</td><td>One import point for the page</td></tr>
+  <tr><td><code>public/assets/img/notifications/*.svg</code></td><td>assets</td><td>2</td><td>The seven glyphs from Figma</td></tr>
+</table>
+<p class="meta">Other docs in this folder: <code>notification-center-implementation-plan.md</code> (the plan and your decisions), <code>notification-centre-progress.html</code> (what was built each phase and how it was tested), <code>designer-questions.md</code> (open questions), <code>wording/list-states-wording.html</code> (approved empty and error messages).</p>
+</body>
+</html>

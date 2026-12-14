@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend Access Audit</title>
+<style>
+:root{
+  --bg:#f6f6f8;--surface:#ffffff;--surface-2:#f0f0f4;--text:#171429;--text-2:#55516a;--text-3:#7e7a93;
+  --border:#e3e2ea;--accent:#2639ed;--code-bg:#f3f3f7;
+  --crit:#b42318;--crit-bg:#fde8e7;--high:#b54708;--high-bg:#fef0e1;--med:#8a6d00;--med-bg:#fdf6d8;--ok:#067647;--ok-bg:#e3f6ec;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000;--surface:#141415;--surface-2:#1d1d20;--text:#fff;--text-2:rgba(255,255,255,.78);--text-3:rgba(255,255,255,.55);
+  --border:rgba(255,255,255,.12);--accent:#8b98ff;--code-bg:#1d1d20;
+  --crit:#ff8a80;--crit-bg:rgba(255,80,70,.14);--high:#ffb366;--high-bg:rgba(255,150,50,.14);--med:#f2d36b;--med-bg:rgba(240,200,60,.13);--ok:#6fdc9e;--ok-bg:rgba(60,200,120,.13);
+}}
+:root[data-theme="dark"]{
+  --bg:#000;--surface:#141415;--surface-2:#1d1d20;--text:#fff;--text-2:rgba(255,255,255,.78);--text-3:rgba(255,255,255,.55);
+  --border:rgba(255,255,255,.12);--accent:#8b98ff;--code-bg:#1d1d20;
+  --crit:#ff8a80;--crit-bg:rgba(255,80,70,.14);--high:#ffb366;--high-bg:rgba(255,150,50,.14);--med:#f2d36b;--med-bg:rgba(240,200,60,.13);--ok:#6fdc9e;--ok-bg:rgba(60,200,120,.13);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:30px;line-height:1.2;margin:0 0 8px}
+h2{font-size:22px;margin:48px 0 12px;padding-top:8px;border-top:1px solid var(--border)}
+h3{font-size:17px;margin:0 0 6px}
+h4{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin:18px 0 6px}
+p{margin:0 0 12px;color:var(--text-2)}
+.lead{font-size:16px;color:var(--text-2)}
+.meta{color:var(--text-3);font-size:13px;margin-bottom:24px}
+a{color:var(--accent)}
+code{font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0 0 12px}
+pre code{background:none;padding:0;white-space:pre}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin:16px 0}
+.callout{border-left:4px solid var(--crit);background:var(--crit-bg);border-radius:8px;padding:14px 16px;margin:16px 0}
+.callout p{color:var(--text)}
+.callout.info{border-color:var(--accent);background:var(--surface-2)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin-right:6px;vertical-align:middle}
+.crit{color:var(--crit);background:var(--crit-bg)}.high{color:var(--high);background:var(--high-bg)}.med{color:var(--med);background:var(--med-bg)}.ok{color:var(--ok);background:var(--ok-bg)}
+.env{color:var(--text-2);background:var(--surface-2)}
+table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--text-3);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.tablewrap{overflow-x:auto}
+ol,ul{margin:0 0 12px;padding-left:22px;color:var(--text-2)}
+li{margin:4px 0}
+.steps li::marker{color:var(--accent);font-weight:700}
+.toc{columns:2;column-gap:28px}
+.toc a{text-decoration:none}
+@media (max-width:640px){.toc{columns:1}h1{font-size:25px}.card{padding:16px}}
+.theme-toggle{position:fixed;top:16px;right:16px;z-index:10;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 13px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.theme-toggle:hover{border-color:var(--accent)}
+.theme-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-toggle svg{width:16px;height:16px}
+.theme-toggle .moon{display:none}
+:root[data-theme="dark"] .theme-toggle .sun{display:none}
+:root[data-theme="dark"] .theme-toggle .moon{display:block}
+@media (max-width:640px){.theme-toggle{top:auto;bottom:16px}}
+</style>
+</head>
+<body>
+<button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch theme">
+<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+<svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+<span id="themeLabel">Dark</span>
+</button>
+<div class="wrap">
+
+<h1>Backend access control audit</h1>
+<p class="meta">Main website backend (NestJS) · checked 7 Dec 2026 · branches <code>prod-new</code> (deployed, last commit 135130be, 5 Dec) and <code>uat</code> (4dc4255a, 7 Dec) · read only review, no backend file was changed</p>
+
+<p class="lead">After the recent attack, where internal endpoints were reached by outsiders, I went through every API route on the backend and checked who is allowed to call it. The short answer is yes: missing role (RBAC) guards are a very likely cause. The deployed backend has many admin and private endpoints that either have no guard at all, or only check that the caller is logged in without checking that they are an admin.</p>
+
+<div class="callout">
+<p><strong>What this document can and cannot prove.</strong> It shows, from the code, which endpoints were open and exactly how someone could have used them. It cannot show which ones were actually used in this attack. Only the production access logs can show that; section 7 lists what to search for.</p>
+</div>
+
+<h4>Contents</h4>
+<div class="toc">
+<ol>
+<li><a href="#root">Root cause</a> · <a href="#guards">each guard in detail</a></li>
+<li><a href="#discover">How attackers find endpoints</a></li>
+<li><a href="#summary">All findings at a glance</a></li>
+<li><a href="#findings">Each finding in detail</a></li>
+<li><a href="#prodonly">Problems only on prod</a></li>
+<li><a href="#fine">Checked and fine</a></li>
+<li><a href="#logs">What to search for in the logs</a></li>
+<li><a href="#fix">Recommended fixes, in order</a></li>
+<li><a href="#method">How this audit was done</a></li>
+</ol>
+</div>
+
+<h2 id="root">1. Root cause</h2>
+<p>In NestJS a route is protected only if it has a guard attached, either on the method (<code>@UseGuards(...)</code> above the handler) or on the whole controller class. This backend has <strong>no global guard</strong>: there is no <code>APP_GUARD</code> provider and no <code>app.useGlobalGuards()</code> in <code>main.ts</code>, and no middleware that checks tokens. So every route is public by default, and a route is safe only if the developer remembered to add the right guard.</p>
+<p>The backend has these guards, and they mean very different things:</p>
+<div class="tablewrap"><table>
+<tr><th>Guard</th><th>What it actually checks</th><th>Who gets through</th></tr>
+<tr><td><em>none</em></td><td>Nothing</td><td>Anyone on the internet</td></tr>
+<tr><td><code>AccessTokenGuard</code></td><td>A valid user login token (JWT signed with <code>JWT_ACCESS_TOKEN_SECRET</code>)</td><td>Any registered customer. It does <strong>not</strong> check the role.</td></tr>
+<tr><td><code>SuperAdminAccessGuard</code></td><td>A valid token whose <code>role</code> is <code>superAdmin</code> or <code>Admin</code></td><td>Admin panel users</td></tr>
+<tr><td><code>SuperAdminOnlyGuard</code>, <code>MarketingAccessGuard</code>, <code>MarketplaceInsightsGuard</code></td><td>Same as above with a narrower role list</td><td>Specific admin roles</td></tr>
+<tr><td><code>AdminTokenGuard</code></td><td>A shared secret in the <code>admin-token</code> header</td><td>Servers or people who know the secret</td></tr>
+<tr><td><code>@ApiBearerAuth(...)</code></td><td><strong>Nothing.</strong> It only draws a lock icon in Swagger docs.</td><td>Anyone. Several routes use this as if it were a guard.</td></tr>
+</table></div>
+<h3 id="guards" style="font-size:19px;margin:32px 0 10px">1.1 Each guard in detail</h3>
+
+<p>A guard is a small class NestJS runs before the route handler. It gets the incoming request and returns true (let it through) or throws an error (the caller gets 401 and the handler never runs). A route only has a guard if someone writes <code>@UseGuards(...)</code> above the method or the controller class. This backend has no global guard, so a route with nothing written on it has no protection.</p>
+<p>Most of these guards read a <strong>JWT</strong>, the login token the browser sends as <code>Authorization: Bearer &lt;token&gt;</code>. A JWT has three parts:</p>
+<ul>
+<li><strong>Header:</strong> which algorithm signed it.</li>
+<li><strong>Payload:</strong> the claims, such as <code>userId</code>, <code>role</code>, <code>exp</code> (expiry), and on uat also <code>iss</code> (who issued it) and <code>aud</code> (what it's for).</li>
+<li><strong>Signature:</strong> made with a server secret.</li>
+</ul>
+<p>The server re-computes the signature with its secret to check that nobody altered the payload. The payload isn't encrypted, so anyone can read it; they just can't change it without the secret.</p>
+
+<div class="card">
+<h3>1. No guard at all</h3>
+<p>The handler runs for anyone who knows the URL: no token, no account, nothing. That's correct for genuinely public things like search, listings, the health check and webhooks. It's a hole for admin actions like static content, refund lists or the Freename internal routes.</p>
+</div>
+
+<div class="card">
+<h3>2. AccessTokenGuard: "is this a logged in user?"</h3>
+<p>File: <code>src/@core/common/guards/access-token.guard.ts</code>. The class is a single line:</p>
+<pre><code>export class AccessTokenGuard extends AuthGuard('jwt') {}</code></pre>
+<p>It hands the work to Passport's <code>jwt</code> strategy in <code>src/components/auth/strategies/access-token.strategy.ts</code>, which does the following:</p>
+<ol class="steps">
+<li>Takes the token from the <code>Authorization: Bearer</code> header.</li>
+<li>Checks the signature with <code>JWT_ACCESS_TOKEN_SECRET</code> and checks the token hasn't expired.</li>
+<li>In <code>validate()</code>, refuses tokens with a <code>purpose</code> claim (those are file download link tokens), then puts the payload on <code>req.user</code>.</li>
+</ol>
+<p>On <strong>uat</strong> it also requires <code>iss</code> to equal this environment's <code>JWT_ISSUER</code>, <code>aud</code> to be <code>ed-access</code>, and the algorithm to be HS256. On <strong>prod</strong> none of those checks exist yet.</p>
+<p><strong>What it doesn't check is the role.</strong> Every customer who registers or signs in with a wallet gets a token that passes this guard. That's why routes such as <code>/admin/user-management/*</code>, <code>/coupon/all</code> and <code>/coupon/delete</code> are effectively open to the public: anyone can make an account in a minute. This guard answers "who are you", not "are you allowed".</p>
+</div>
+
+<div class="card">
+<h3>3. SuperAdminAccessGuard: "is this an admin panel user?"</h3>
+<p>File: <code>src/@core/common/guards/super-admin-token.guard.ts</code>. It doesn't use Passport; it checks the token itself:</p>
+<ol class="steps">
+<li>Reads the <code>Authorization</code> header and refuses if it's missing.</li>
+<li>Takes the part after <code>Bearer</code>.</li>
+<li>Runs <code>jwt.verify(token, JWT_ACCESS_TOKEN_SECRET, ...)</code>.</li>
+<li>Reads <code>role</code> from the payload and lets the request through only if it's <code>superAdmin</code> or <code>Admin</code> (the <code>isAllowedRole</code> method).</li>
+<li>Saves the payload on <code>request.user</code>.</li>
+</ol>
+<p>The difference between prod and uat is in step 3:</p>
+<ul>
+<li><strong>prod:</strong> <code>jwt.verify(token, secret)</code> only checks the signature.</li>
+<li><strong>uat:</strong> <code>jwt.verify(token, secret, { issuer: JWT_ISSUER, audience: 'ed-admin', algorithms: ['HS256'] })</code>.</li>
+</ul>
+<p>Because staging and prod used to share the same secret (the team's own comment confirms this), on prod a token signed by staging with <code>role: superAdmin</code> passes. The uat version refuses it, because staging's issuer is different. It also refuses a user token, because a user token's audience is <code>ed-access</code>, not <code>ed-admin</code>.</p>
+<p>This guard is used on about 168 routes and is the correct one for admin endpoints. It doesn't need <code>AccessTokenGuard</code> in front of it, since it verifies the token on its own.</p>
+</div>
+
+<div class="card">
+<h3>4. SuperAdminOnlyGuard: "is this the top level admin?"</h3>
+<p>File: <code>src/@core/common/guards/super-admin-only.guard.ts</code>. It extends <code>SuperAdminAccessGuard</code> and only overrides the role check:</p>
+<pre><code>protected isAllowedRole(role: string) { return role === 'superAdmin'; }</code></pre>
+<p>So it does the same token check, but a plain <code>Admin</code> is refused. The file's comment says it's for high impact writes. Guru's 5 Dec fix uses it on coupon create and update, since creating a 100% coupon is effectively creating money. It's identical on prod and uat, but on prod it inherits the parent's weaker token check from point 3.</p>
+</div>
+
+<div class="card">
+<h3>5. MarketingAccessGuard: "admin or marketing team?"</h3>
+<p>File: <code>src/@core/common/guards/marketing-access.guard.ts</code>. It's a separate copy of the same logic, not a subclass. It admits the roles <code>MARKETING</code> and <code>SUPER_ADMIN</code> (note: not plain <code>Admin</code>). It's used on marketing dashboards such as <code>/coupon/admin/summary</code> and the affiliate summary. It has the same prod versus uat difference as point 3, because it also calls <code>jwt.verify</code> directly.</p>
+</div>
+
+<div class="card">
+<h3>6. MarketplaceInsightsGuard: admin or marketing, with hidden identities for marketing</h3>
+<p>File: <code>src/@core/common/guards/marketplace-insights.guard.ts</code>. It extends <code>SuperAdminAccessGuard</code>, admits <code>superAdmin</code>, <code>Admin</code> and <code>MARKETING</code>, and does one extra thing after the check: it sets <code>request.audience</code>.</p>
+<ul>
+<li><code>operations</code> (the admin roles) sees every field.</li>
+<li><code>insights</code> (marketing) gets responses with emails, wallets and transaction hashes hidden.</li>
+</ul>
+<p>A superAdmin can add <code>?viewAs=marketing</code> to preview the marketing view. This guard controls what data is shown, not just whether the request gets in. It covers 12 Marketplace V2 admin routes.</p>
+</div>
+
+<div class="card">
+<h3>7. AdminTokenGuard: a shared password in a header</h3>
+<p>File: <code>src/@core/common/guards/admin-token.guard.ts</code>. This one doesn't use JWTs at all:</p>
+<pre><code>if (headers['admin-token'] == this.ADMIN_TOKEN) return true;</code></pre>
+<p>The caller sends a fixed secret in an <code>admin-token</code> header, and the guard compares it with the <code>ADMIN_TOKEN</code> env value. It's meant for scripts and server to server calls. It has weaknesses:</p>
+<ul>
+<li><strong>Shared and long lived:</strong> anyone who ever saw the value (in a script, a Postman collection, a log, an old laptop) can use it until it's changed.</li>
+<li><strong>Not tied to a person:</strong> the logs can't show who used it.</li>
+<li><strong>Loose <code>==</code> compare:</strong> if <code>ADMIN_TOKEN</code> were missing, a request with no header would pass (undefined == undefined). This is saved only because <code>app-env-validation.ts</code> makes <code>ADMIN_TOKEN</code> required, so the app won't start without it.</li>
+<li><strong>Not a constant time compare:</strong> that's a minor timing leak.</li>
+</ul>
+<p>It's often paired with <code>AccessTokenGuard</code>, so the caller needs both a login and the secret.</p>
+</div>
+
+<div class="card">
+<h3>8. @ApiBearerAuth: not a guard</h3>
+<p>This decorator comes from the Swagger package. It only adds a lock icon and an "Authorize" box to the API docs page, and has no effect on real requests. Several routes have it with no <code>@UseGuards</code>; <code>/order/management/history/:userId</code> is one. Reading the code, a developer sees "Bearer auth" and assumes the route is protected, but it's fully public.</p>
+</div>
+
+<div class="card">
+<h3>Bonus: the smaller guards</h3>
+<p>These showed up in the count but aren't about roles:</p>
+<ul>
+<li><strong>Rate limits:</strong> <code>IpRateLimitGuard</code>, <code>IpTokenRateLimitGuard</code>, <code>ThrottlerGuard</code> and <code>UserThrottleGuard</code> cap how many requests one IP or user can make. They slow down guessing; they don't check identity.</li>
+<li><strong>Optional login:</strong> <code>OptionalAuthGuard</code> reads the token if one is present and lets the request through either way.</li>
+<li><strong>Business rules after login:</strong> <code>RequireVerifiedWalletGuard</code>, <code>DomainHolderGuard</code> and <code>ReputationOptInGuard</code> check things like "this user verified their wallet" or "owns a domain". They need <code>AccessTokenGuard</code> first.</li>
+<li><strong>Environment and protection:</strong> <code>NonProductionEmailTestGuard</code> blocks a route on prod, and <code>RecaptchaGuard</code> checks a captcha.</li>
+</ul>
+</div>
+
+<div class="callout info">
+<p><strong>In short.</strong> The only guards that check roles are the admin family: SuperAdminAccess, SuperAdminOnly, MarketingAccess and MarketplaceInsights, plus AdminToken in its own way. Every finding in this document is a route that has no guard, has only AccessTokenGuard, or relies on the decorator that does nothing. On prod, even the admin family is weaker until the uat JWT fix is deployed.</p>
+</div>
+
+<p>The findings below fall into three groups: routes with <strong>no guard</strong>, admin routes with only <strong><code>AccessTokenGuard</code></strong> (logged in but no role check), and an <strong>admin token check on prod that is weaker</strong> than on uat.</p>
+
+<h2 id="discover">2. How attackers find these endpoints</h2>
+<p>None of these attacks need a stolen password or a clever exploit. The attacker only needs the URL, and URLs are easy to find:</p>
+<ol class="steps">
+<li><strong>The admin panel's JavaScript.</strong> The admin dashboard is a web app. Its JS bundle, which anyone can download from the admin site even without logging in, contains every API path it calls, for example <code>/admin/user-management/user-list</code> or <code>/static-content/update/</code>. Searching the bundle for <code>"/api/v1/"</code> lists them all in seconds.</li>
+<li><strong>The public website's JavaScript and network tab.</strong> The main site and the marketplace call the same backend. Opening the browser's developer tools shows every request, and the request shapes reveal naming patterns (<code>/refund</code> leads to <code>/refund/list</code>, <code>/affiliate/dashboard</code> leads to <code>/affiliate/dashboard/admin/...</code>).</li>
+<li><strong>Guessing and wordlists.</strong> Tools like ffuf, dirsearch or Burp Intruder try thousands of common paths (<code>admin</code>, <code>internal</code>, <code>list</code>, <code>export</code>, <code>run</code>) against <code>/api/v1/</code>. Any path that answers 200 instead of 401 or 404 is a hit. The names used here (<code>internal</code>, <code>admin</code>, <code>list</code>, <code>run</code>) are exactly what these wordlists contain.</li>
+<li><strong>Old Swagger docs or leaked collections.</strong> Swagger is disabled in <code>main.ts</code> now, but if it was ever exposed, or if a Postman collection was shared, the full route list is out there.</li>
+<li><strong>A normal customer account.</strong> For the group 2 findings the attacker simply registers on the site (or signs in with a wallet), copies their own token from the browser, and sends it to the admin endpoints. The backend accepts it because it never checks the role.</li>
+</ol>
+<p>Every example request below uses the placeholder <code>https://API_HOST/api/v1</code>. They are written so the team can reproduce each problem on a test environment and recognise the same shape in the logs.</p>
+
+<h2 id="summary">3. All findings at a glance</h2>
+<p>Severity is about what an outsider can do: <span class="tag crit">Critical</span> take over accounts, change the live site or move assets; <span class="tag high">High</span> read personal or financial data; <span class="tag med">Medium</span> internal data or abuse of jobs and emails.</p>
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Finding</th><th>Needs</th><th>Severity</th><th>Where</th></tr>
+<tr><td>F1</td><td>Any customer can manage all users (list, delete, block, change email)</td><td>Any login</td><td><span class="tag crit">Critical</span></td><td>prod, uat</td></tr>
+<tr><td>F2</td><td>Anyone can create, edit or delete static content (privacy policy, terms)</td><td>Nothing</td><td><span class="tag crit">Critical</span></td><td>prod, uat</td></tr>
+<tr><td>F3</td><td>Freename "internal" routes are public (register, mint, DNS records)</td><td>Nothing</td><td><span class="tag crit">Critical</span></td><td>prod, uat</td></tr>
+<tr><td>F4</td><td>Prod admin guard does not bind tokens to the environment</td><td>A token from another env</td><td><span class="tag crit">Critical</span></td><td>prod only</td></tr>
+<tr><td>F13</td><td>Coupons: create and update were open until 5 Dec (fixed); any customer can still list every coupon code and delete coupons</td><td>Any login (was: nothing)</td><td><span class="tag crit">Critical</span></td><td>prod, uat</td></tr>
+<tr><td>F5</td><td>Refund lists and all refund invoices are public</td><td>Nothing</td><td><span class="tag high">High</span></td><td>prod, uat</td></tr>
+<tr><td>F6</td><td>Order history of any user by id</td><td>Nothing</td><td><span class="tag high">High</span></td><td>prod, uat</td></tr>
+<tr><td>F7</td><td>Contact form enquiries and admin page permissions are public</td><td>Nothing</td><td><span class="tag high">High</span></td><td>prod, uat</td></tr>
+<tr><td>F8</td><td>Affiliate admin data, all affiliate keys, and dashboards by key</td><td>Nothing</td><td><span class="tag high">High</span></td><td>prod only</td></tr>
+<tr><td>F9</td><td>Landing page FAQs and testimonials can be changed by anyone</td><td>Nothing</td><td><span class="tag high">High</span></td><td>prod, uat</td></tr>
+<tr><td>F10</td><td>UD and IPFS admin routes open to any customer; reserved domain release open to anyone</td><td>Any login / nothing</td><td><span class="tag high">High</span></td><td>prod (parts on uat)</td></tr>
+<tr><td>F11</td><td>Cron jobs and transactional emails can be triggered by anyone</td><td>Nothing</td><td><span class="tag med">Medium</span></td><td>prod, uat</td></tr>
+<tr><td>F12</td><td>Search analytics and Cryptomus order lookup are public</td><td>Nothing</td><td><span class="tag med">Medium</span></td><td>prod, uat</td></tr>
+</table></div>
+<p>File paths and line numbers below are from <code>prod-new</code>, which is what is deployed. Line numbers on <code>uat</code> differ slightly.</p>
+
+<h2 id="findings">4. Each finding in detail</h2>
+
+<!-- F1 -->
+<div class="card">
+<h3><span class="tag crit">Critical</span> F1 · Any logged in customer can manage every user</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Guard today</th><th>Line</th></tr>
+<tr><td><code>GET /admin/user-management/user-list</code></td><td>AccessTokenGuard</td><td>42</td></tr>
+<tr><td><code>GET /admin/user-management/details/:id</code></td><td>AccessTokenGuard</td><td>25</td></tr>
+<tr><td><code>GET /admin/user-management/founding-members</code></td><td>AccessTokenGuard</td><td>92</td></tr>
+<tr><td><code>DELETE /admin/user-management/:userId</code></td><td>AccessTokenGuard</td><td>107</td></tr>
+<tr><td><code>POST /admin/user-management/update-status/:userId</code></td><td>AccessTokenGuard</td><td>119</td></tr>
+<tr><td><code>POST /admin/user-management/block-user/:userId</code></td><td>AccessTokenGuard</td><td>132</td></tr>
+<tr><td><code>POST /admin/user-management/update-email/:userId</code></td><td>AccessTokenGuard</td><td>145</td></tr>
+<tr><td><code>POST /admin/user-management/send-email/:userId</code></td><td>AccessTokenGuard</td><td>158</td></tr>
+</table></div>
+<p>File: <code>src/components/admin/user-management/user-management.controller.ts</code></p>
+<h4>What is wrong</h4>
+<p>These routes check only that the caller is logged in. In the same file, <code>registration-trend</code>, <code>export-csv</code> and <code>bulk-block</code> correctly use <code>@UseGuards(AccessTokenGuard, SuperAdminAccessGuard)</code>, so the role guard was simply left off the others. Nothing inside the handlers checks the role either.</p>
+<h4>What an attacker gets</h4>
+<ul>
+<li>The full user list with <code>name</code>, <code>email</code>, <code>phoneNumber</code>, role, blocked and verified flags and linked wallet addresses (see <code>USER_LIST_SELECT_COLUMNS</code> in <code>user-management.repo.ts:22</code>), searchable and paged.</li>
+<li>Delete or block any user, including other admins' customer accounts.</li>
+<li>Send emails to any user from the company's own mail system, which is ideal for phishing because the mail is genuine.</li>
+<li><strong>Account takeover:</strong> change a victim's email to the attacker's address with <code>update-email</code>, then use the normal "forgot password" flow. The reset link now goes to the attacker, who sets a new password and owns the account, along with its domains and wallet links.</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<ol class="steps">
+<li>Register a normal account on the main site (or sign in with any wallet).</li>
+<li>Copy the <code>accessToken</code> from the browser's cookies or a request's <code>Authorization</code> header.</li>
+<li>Find the paths in the admin panel's JS bundle (section 2).</li>
+<li>Call them with their own customer token:</li>
+</ol>
+<pre><code>GET  https://API_HOST/api/v1/admin/user-management/user-list?limit=100&amp;page=1
+Authorization: Bearer &lt;any customer token&gt;
+
+POST https://API_HOST/api/v1/admin/user-management/update-email/&lt;victimUserId&gt;
+Authorization: Bearer &lt;any customer token&gt;
+Content-Type: application/json
+{ "email": "attacker@example.com" }</code></pre>
+<p>Then <code>POST /auth/forgot-password</code> with the attacker's address completes the takeover.</p>
+<h4>Fix</h4>
+<p>Add <code>SuperAdminAccessGuard</code> to all eight routes, or move <code>@UseGuards(SuperAdminAccessGuard)</code> to the controller class so new routes inherit it. After the fix, check the database for users whose email changed recently (if there is an audit trail) and for unexpected deletions or blocks.</p>
+</div>
+
+<!-- F2 -->
+<div class="card">
+<h3><span class="tag crit">Critical</span> F2 · Anyone can rewrite or delete static content (privacy policy, terms)</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Guard today</th><th>Line</th></tr>
+<tr><td><code>POST /static-content/create</code></td><td>none</td><td>29</td></tr>
+<tr><td><code>PUT /static-content/update/:contentKey</code></td><td>none</td><td>35</td></tr>
+<tr><td><code>DELETE /static-content/delete/:contentKey</code></td><td>none</td><td>47</td></tr>
+<tr><td><code>GET /static-content/fetch/:contentKey</code></td><td>none (fine, it is public content)</td><td>41</td></tr>
+</table></div>
+<p>File: <code>src/components/content-managment/static-content.controller.ts</code>. The controller has no guard anywhere, not even the import.</p>
+<h4>What an attacker gets</h4>
+<ul>
+<li>Replace the text of the privacy policy, terms of service or any other content page that the website renders from this table. This is a legal problem as well as a security one, because the published policy is what users agreed to.</li>
+<li>Insert links or HTML. If the frontend renders this content as HTML (pages like these usually do), the attacker can inject a script that runs for every visitor of that page: stealing login tokens from the page, or showing a fake "connect your wallet" prompt. That turns a content edit into an attack on every user.</li>
+<li>Delete pages so they show empty.</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<ol class="steps">
+<li>Open the privacy policy page on the website and watch the network tab. It calls <code>GET /static-content/fetch/&lt;key&gt;</code>, which reveals both the controller path and the content key.</li>
+<li>Guess the sibling routes (<code>create</code>, <code>update</code>, <code>delete</code>), or read them from the admin panel's JS.</li>
+<li>Send the update with no token at all:</li>
+</ol>
+<pre><code>PUT https://API_HOST/api/v1/static-content/update/&lt;contentKey&gt;
+Content-Type: application/json
+{ "content": "&lt;any text or HTML&gt;" }</code></pre>
+<h4>Fix</h4>
+<p>Put <code>@UseGuards(SuperAdminAccessGuard)</code> on create, update and delete. Leave fetch public. Then compare every row in the static content table against a known good copy or backup and restore anything changed. If the frontend renders this content as HTML, it should also be sanitised on output.</p>
+</div>
+
+<!-- F3 -->
+<div class="card">
+<h3><span class="tag crit">Critical</span> F3 · Freename "internal" routes are reachable from the internet</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints (17, all without a guard)</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Line</th></tr>
+<tr><td><code>POST /internal/freename/register-domain</code></td><td>16</td></tr>
+<tr><td><code>POST /internal/freename/mint</code></td><td>26</td></tr>
+<tr><td><code>POST /internal/freename/finilize</code></td><td>57</td></tr>
+<tr><td><code>POST /internal/freename/domain/zone/:zoneUuid/records</code></td><td>90</td></tr>
+<tr><td><code>POST /internal/freename/domain/:lifecycleId/records/:recordId</code></td><td>98</td></tr>
+<tr><td><code>GET /internal/freename/domain/:lifecycleId/records</code></td><td>113</td></tr>
+<tr><td><code>PUT /internal/freename/records/:recordId</code></td><td>120</td></tr>
+<tr><td><code>DELETE /internal/freename/records/:recordId</code></td><td>132</td></tr>
+<tr><td><code>POST /internal/freename/sync-domain-records</code></td><td>174</td></tr>
+<tr><td><code>POST</code> and <code>GET /internal/freename/domain/tokens/:zoneUuid</code></td><td>180, 190</td></tr>
+<tr><td><code>GET /internal/freename/get/:walletAddress</code>, <code>get-minted/:userId</code>, <code>get-minted-single/:orderId</code></td><td>149, 157, 166</td></tr>
+<tr><td><code>GET /internal/freename/chains</code>, <code>registrars</code></td><td>139, 144</td></tr>
+</table></div>
+<p>File: <code>src/components/freename/domain/freename-internal.controller.ts</code>. The controller is registered in <code>freename-domain.module.ts</code>, so it is served on the public API like any other route. The word "internal" in a path does not hide it.</p>
+<h4>What is wrong</h4>
+<p><code>register-domain</code> takes <code>orderId</code>, <code>userId</code> and <code>walletAddress</code> straight from the request body and calls <code>registerDomainAfterPayment</code> (<code>freename-registration.service.ts</code>). In the code I read, it only checks that the order exists. I did not see a check that the order is paid, that it has not been registered already, or that the wallet belongs to the person who placed the order. The backend team should confirm this deeper in the flow.</p>
+<h4>What an attacker gets</h4>
+<ul>
+<li>Possibly register or mint a Freename domain from someone else's order (or an unpaid order) to the attacker's own wallet.</li>
+<li>Create, change or delete DNS and web3 records of customers' domains. They could point a customer's domain at a phishing site or change its crypto address records so payments sent to that name go to the attacker.</li>
+<li>Look up which domains any user or wallet has minted.</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<ol class="steps">
+<li>Find the path through a wordlist hit on <code>/internal/</code>, or from the frontend's Freename purchase flow.</li>
+<li>Get order ids and record ids: the GET routes here leak them (for example <code>get-minted/:userId</code>), and user ids leak from F1 and F6.</li>
+<li>Send requests with no token:</li>
+</ol>
+<pre><code>PUT https://API_HOST/api/v1/internal/freename/records/&lt;recordId&gt;
+Content-Type: application/json
+{ ...new record value... }
+
+POST https://API_HOST/api/v1/internal/freename/register-domain
+Content-Type: application/json
+{ "orderId": "&lt;orderId&gt;", "userId": "&lt;userId&gt;", "walletAddress": "&lt;attacker wallet&gt;" }</code></pre>
+<h4>Fix</h4>
+<p>If only the backend itself calls these routes, remove them from the public HTTP API and call the services directly. Otherwise protect them with <code>AdminTokenGuard</code> or a dedicated server to server secret, and block <code>/api/v1/internal/</code> at the load balancer. In the service, check that the order is paid, not yet registered, and that the wallet belongs to the order's user. Then review Freename registrations and record changes for wallets that don't match their orders.</p>
+</div>
+
+<!-- F4 -->
+<div class="card">
+<h3><span class="tag crit">Critical</span> F4 · Prod's admin guard accepts tokens from other environments</h3>
+<p><span class="tag env">prod only</span></p>
+<h4>Where</h4>
+<p><code>src/@core/common/guards/super-admin-token.guard.ts</code> on <code>prod-new</code>, and the same pattern in <code>marketing-access.guard.ts</code> and <code>src/components/auth/strategies/access-token.strategy.ts</code>.</p>
+<h4>What is wrong</h4>
+<p>On prod the admin guard does only this:</p>
+<pre><code>const decoded = jwt.verify(token, secretPrivateKey) as { role: string };
+if (decoded.role === 'superAdmin' || decoded.role === 'Admin') return true;</code></pre>
+<p>It checks the signature and the role claim, but not who issued the token (issuer), what it is for (audience) or the algorithm. Your team already found this: commit <code>e3820557</code> (4 Dec, branch <code>fix/ED-cross-env-jwt-bypass</code>) says "bind every JWT to its environment and purpose with issuer and audience checks and HS256 only, admin tokens refused as user tokens". That fix is merged into <code>uat</code> but is <strong>not in <code>prod-new</code></strong>, so prod still runs the old guard.</p>
+<h4>What an attacker gets</h4>
+<p><strong>The team has confirmed the shared secret.</strong> The comment at the top of <code>src/@core/utils/jwt/jwt-claims.ts</code> on uat says: "staging and production used to share JWT_ACCESS_TOKEN_SECRET, and the tokens carried no environment or purpose marker. A staging token therefore passed production checks, and an admin token passed the user access check." So an admin token from staging is a valid admin token on prod for as long as prod runs the old guard.</p>
+<p>In general, any environment (dev, stage, uat, a local setup) that signs tokens with the same <code>JWT_ACCESS_TOKEN_SECRET</code> as prod produces admin tokens that prod accepts. Test environments are usually far easier to get admin on: shared test accounts, seeded admins, weaker passwords, or a teammate's machine. With such a token every <code>SuperAdminAccessGuard</code> route on prod (168 of them) opens up. Even without that, user tokens and admin tokens are signed with the same secret and are not told apart by purpose.</p>
+<h4>How an attacker could have done it</h4>
+<ol class="steps">
+<li>Log in to the stage or uat admin panel (or obtain a token from one).</li>
+<li>Send that same token to the prod API's admin routes.</li>
+<li>If the secrets match, prod accepts it.</li>
+</ol>
+<h4>Fix</h4>
+<p>Merge and deploy <code>e3820557</code> to prod. Check whether prod's <code>JWT_ACCESS_TOKEN_SECRET</code> has ever been used in another environment or shared, and rotate it regardless after an incident. Rotating logs everyone out once, which is acceptable here.</p>
+</div>
+
+<!-- F13 -->
+<div class="card">
+<h3><span class="tag crit">Critical</span> F13 · Coupons: half fixed on 5 Dec, the rest still open</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span> · File: <code>src/components/coupon/coupon.controller.ts</code></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Before 5 Dec</th><th>Today (prod and uat)</th></tr>
+<tr><td><code>POST /coupon/create</code></td><td><strong>no guard</strong> (both lines commented out)</td><td><span class="tag ok">Fixed</span> AccessTokenGuard + SuperAdminOnlyGuard</td></tr>
+<tr><td><code>PUT /coupon/update/:couponCode</code></td><td>AccessTokenGuard only</td><td><span class="tag ok">Fixed</span> AccessTokenGuard + SuperAdminOnlyGuard</td></tr>
+<tr><td><code>GET /coupon/all</code> (admin list of every coupon)</td><td>AccessTokenGuard only</td><td><span class="tag crit">Still open</span> AccessTokenGuard only</td></tr>
+<tr><td><code>DELETE /coupon/delete/:couponId</code></td><td>AccessTokenGuard only</td><td><span class="tag high">Still open</span> AccessTokenGuard only</td></tr>
+<tr><td><code>POST /coupon/influencer-coupon?influencerId=</code></td><td>no guard (commented out)</td><td><span class="tag med">Still open</span> no guard</td></tr>
+<tr><td><code>POST /coupon/fetch-coupon-type</code>, <code>GET /coupon/fetch-coupon</code></td><td>no guard</td><td>no guard (meant for the public banner; see below)</td></tr>
+</table></div>
+<h4>What happened and what was fixed</h4>
+<p>Until Guru's commit <code>a6958d41</code> (5 Dec, merged to prod as <code>135130be</code>), <code>POST /coupon/create</code> had its guard lines commented out, so <strong>anyone on the internet could create a coupon</strong>, including a 100% discount coupon, and use it at checkout to get domains for free. <code>PUT /coupon/update</code> needed only a customer login, so any customer could turn an existing coupon into a 100% one. That commit's own comment says: "Updating can turn any existing coupon into a 100% one". Both now require a superAdmin token. If the attack involved free or discounted orders, this is the most likely way in.</p>
+<h4>What is still open</h4>
+<ul>
+<li><strong><code>GET /coupon/all</code></strong> is the admin coupon table (search, sort, filter by status and provider), and it checks only that the caller is logged in. Any customer can read every coupon code with its value, type and dates, including private, influencer and 100% codes that were never meant to be public, and then use them at checkout. Creating coupons is closed now, but reading the existing ones gives much the same result.</li>
+<li><strong><code>DELETE /coupon/delete/:couponId</code></strong> also checks only for a login. Any customer can switch off any coupon (it sets <code>couponStatus = 'INACTIVE'</code> and <code>isDeleted = true</code>), including live campaign codes. The ids come straight from <code>/coupon/all</code>.</li>
+<li><strong><code>POST /coupon/influencer-coupon</code></strong> has its guard commented out. Anyone who knows or guesses an influencer id gets that influencer's coupon applied to a cart. It also writes the request to the console with <code>console.log</code>.</li>
+<li><strong><code>POST /coupon/fetch-coupon-type</code></strong> answers whether a coupon name exists and what it is worth, with no login and no rate limit. That makes it easy to guess codes by trying many names (for example <code>FREE100</code>, <code>ED50</code>, or influencer handles).</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<ol class="steps">
+<li><strong>Before 5 Dec:</strong> find <code>/coupon/create</code> in the admin panel's JS, send it with no token, then check out with the new code.</li>
+<li><strong>Today:</strong> register a normal account, copy its token, and list every coupon:</li>
+</ol>
+<pre><code>POST https://API_HOST/api/v1/coupon/create        (worked with no token before 5 Dec)
+Content-Type: application/json
+{ "couponCode": "&lt;any&gt;", "couponValue": 100, ... }
+
+GET  https://API_HOST/api/v1/coupon/all?limit=100&amp;status=active   (works today with any customer token)
+Authorization: Bearer &lt;any customer token&gt;
+
+DELETE https://API_HOST/api/v1/coupon/delete/&lt;couponId&gt;          (works today with any customer token)
+Authorization: Bearer &lt;any customer token&gt;</code></pre>
+<h4>Fix</h4>
+<ul>
+<li>Use <code>SuperAdminAccessGuard</code> (or <code>SuperAdminOnlyGuard</code>, like create) on <code>GET /coupon/all</code> and <code>DELETE /coupon/delete/:couponId</code>.</li>
+<li>Decide whether <code>influencer-coupon</code> should need a login. Either way, add a rate limit and remove the <code>console.log</code> lines.</li>
+<li>Add a rate limit to <code>fetch-coupon-type</code>.</li>
+<li><strong>Incident clean up:</strong> list every coupon created or updated before 5 Dec that no admin recognises, especially with high values, and deactivate it. Then find the orders that used those coupons. Any private coupon code that may have been read through <code>/coupon/all</code> should be treated as leaked and replaced.</li>
+</ul>
+</div>
+
+<!-- F5 -->
+<div class="card">
+<h3><span class="tag high">High</span> F5 · Refund lists and all refund invoices are public</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>File and line</th></tr>
+<tr><td><code>GET /refund/list</code></td><td><code>src/components/refund/refund.controller.ts:26</code></td></tr>
+<tr><td><code>GET /refund/list/cryptomus</code></td><td><code>refund.controller.ts:39</code></td></tr>
+<tr><td><code>GET /refund-invoice</code> (all invoices)</td><td><code>src/components/invoice/refund-invoice/refund-invoice.controller.ts:18</code></td></tr>
+<tr><td><code>POST /refund-invoice</code> (generate an invoice)</td><td><code>refund-invoice.controller.ts:12</code></td></tr>
+</table></div>
+<h4>What is wrong</h4>
+<p>In <code>refund.controller.ts</code> the user's own <code>GET /refund</code> is protected, but the admin lists right below it have no guard. <code>RefundInvoiceController</code> has no guard at all and also logs the request body with <code>console.log</code>.</p>
+<h4>What an attacker gets</h4>
+<p>Every refund with its customer, order, amount and payment provider details, paged and filterable through <code>RefundListQueryDto</code>, plus every refund invoice. They can also create invoices with any content, which could be used to fake refund paperwork.</p>
+<h4>How an attacker could have done it</h4>
+<pre><code>GET https://API_HOST/api/v1/refund/list?page=1&amp;limit=100
+GET https://API_HOST/api/v1/refund-invoice</code></pre>
+<p>No token is needed. <code>/refund</code> is visible from the main site's own refund page, and <code>/list</code> is the first guess any wordlist makes.</p>
+<h4>Fix</h4>
+<p>Add <code>SuperAdminAccessGuard</code> to both list routes and to the whole <code>RefundInvoiceController</code>, and remove the <code>console.log</code>.</p>
+</div>
+
+<!-- F6 -->
+<div class="card">
+<h3><span class="tag high">High</span> F6 · Order history of any user, by user id</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoint</h4>
+<p><code>GET /order/management/history/:userId</code> · <code>src/components/order-management/order-management.controller.ts:81</code></p>
+<h4>What is wrong</h4>
+<p>The route has <code>@ApiBearerAuth('defaultBearerAuth')</code> but no <code>@UseGuards</code>. The first decorator looks like protection but only adds a lock icon in Swagger. The handler reads the user id from the URL, not from the token, so even with a guard it would still let any user read anyone's orders (an IDOR).</p>
+<h4>What an attacker gets</h4>
+<p>Every order a user placed: domain names, order status and order details (<code>order-management-repo.ts</code>, <code>getOrderHistoryByUser</code>). Together with the user list from F1, the attacker can map which customer owns which domains and how much they spent.</p>
+<h4>How an attacker could have done it</h4>
+<pre><code>GET https://API_HOST/api/v1/order/management/history/&lt;userId&gt;</code></pre>
+<p>User ids come from F1, from other responses, or from the attacker's own profile (to learn the format) and then by trying ids.</p>
+<h4>Fix</h4>
+<p>If this is an admin route, add <code>SuperAdminAccessGuard</code>. If customers use it, add <code>AccessTokenGuard</code> and take the user id from <code>req.user</code>, never from the URL. Also search the whole codebase for <code>@ApiBearerAuth</code> without a matching <code>@UseGuards</code>.</p>
+</div>
+
+<!-- F7 -->
+<div class="card">
+<h3><span class="tag high">High</span> F7 · Contact enquiries and admin page permissions are public</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>File and line (prod)</th></tr>
+<tr><td><code>GET /admin/rbacusers/get-enquiry-details</code></td><td><code>src/components/user-rbac/rbac-user.controller.ts:190</code></td></tr>
+<tr><td><code>GET /admin/rbacusers/page-access-details?userId=</code></td><td><code>rbac-user.controller.ts:180</code></td></tr>
+<tr><td><code>GET /admin/rbacusers/crypto-price-details</code> (low risk, public prices)</td><td>near 185</td></tr>
+</table></div>
+<h4>What is wrong</h4>
+<p>This is the admin panel's own user controller. Most of its routes use <code>SuperAdminAccessGuard</code>, but these were left out. Ironically, they sit in the RBAC module itself.</p>
+<h4>What an attacker gets</h4>
+<ul>
+<li><strong>Enquiries:</strong> every "contact us" submission, including email and message, searchable by email (<code>rbac-user-repo.ts</code>, <code>getEnquiryDetailsData</code>).</li>
+<li><strong>Page access:</strong> which admin pages a given admin can open, which tells an attacker which admin account is most valuable to target.</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<pre><code>GET https://API_HOST/api/v1/admin/rbacusers/get-enquiry-details?page=1&amp;limit=100
+GET https://API_HOST/api/v1/admin/rbacusers/page-access-details?userId=&lt;adminUserId&gt;</code></pre>
+<h4>Fix</h4>
+<p>Add <code>SuperAdminAccessGuard</code> to both.</p>
+</div>
+
+<!-- F8 -->
+<div class="card">
+<h3><span class="tag high">High</span> F8 · Affiliate admin data, all affiliate keys and any dashboard</h3>
+<p><span class="tag env">prod only</span> (uat already requires a login on the dashboard and activity routes)</p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Guard on prod</th><th>Line</th></tr>
+<tr><td><code>GET /affiliate/dashboard/admin/get-affiliate-user/:userId</code></td><td>none</td><td>152</td></tr>
+<tr><td><code>GET /affiliate/dashboard/admin/user/links/:userId</code></td><td>none</td><td>78</td></tr>
+<tr><td><code>GET /affiliate/dashboard/admin/dash-summery/all/:userId</code>, <code>admin/chart-data/data-all/:userId</code></td><td>guard <strong>commented out</strong>: <code>// @UseGuards(SuperAdminAccessGuard)</code></td><td>113 to 127</td></tr>
+<tr><td><code>GET /affiliate/dashboard/:affiliateKey</code>, <code>/chart/:affiliateKey</code>, <code>/activities/:affiliateKey</code></td><td>none</td><td>23, 33, 44</td></tr>
+<tr><td><code>GET /activity/find-all-non-expired-keys</code></td><td>none</td><td>66</td></tr>
+<tr><td><code>GET /activity/get-logged-activity</code>, <code>find-by-affiliate-key/:key</code>, <code>count-referred-users</code>, <code>get-tracked-actions</code>, <code>get-total-sales</code>, <code>filter-activities</code></td><td>none</td><td>20 to 51</td></tr>
+</table></div>
+<p>Files: <code>src/components/affilate/affiliate-user-dashboard-managment/affiliate-user-dashboard.controller.ts</code> and <code>src/components/affilate/user-activity-managment/user-activity.controller.ts</code></p>
+<h4>What an attacker gets</h4>
+<ul>
+<li><code>find-all-non-expired-keys</code> runs <code>affiliateRepo.find()</code> with no filter (<code>affiliate.repo.ts</code>), returning every affiliate key and the email it belongs to.</li>
+<li>With those keys, every affiliate's dashboard, earnings chart, referred users and sales.</li>
+<li>The admin routes return affiliate user records and their links by user id.</li>
+<li>Knowing valid keys also lets an attacker claim referral credit or commissions.</li>
+</ul>
+<h4>How an attacker could have done it</h4>
+<pre><code>GET https://API_HOST/api/v1/activity/find-all-non-expired-keys
+GET https://API_HOST/api/v1/affiliate/dashboard/&lt;affiliateKey&gt;
+GET https://API_HOST/api/v1/affiliate/dashboard/admin/get-affiliate-user/&lt;userId&gt;</code></pre>
+<h4>Fix</h4>
+<p>Deploy uat's version of these controllers, and put <code>SuperAdminAccessGuard</code> on every <code>/admin/</code> route and on <code>find-all-non-expired-keys</code>, removing the commented out lines. A dashboard by key should only show the logged in affiliate's own key.</p>
+</div>
+
+<!-- F9 -->
+<div class="card">
+<h3><span class="tag high">High</span> F9 · Landing page FAQs and testimonials can be changed by anyone</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>File and line</th></tr>
+<tr><td><code>POST</code>, <code>PUT</code>, <code>DELETE /landing-page/faqs</code></td><td><code>src/components/landing_page/faqs/faqs.controller.ts:18, 24, 30</code></td></tr>
+<tr><td><code>POST</code>, <code>PUT</code>, <code>DELETE /landing-page/testimonials</code></td><td><code>src/components/landing_page/testimonials/testimonials.controller.ts:53, 95, 101</code></td></tr>
+</table></div>
+<h4>What an attacker gets</h4>
+<p>The same kind of defacement as F2, on the home page: fake FAQs ("send your recovery phrase to support"), fake testimonials or scam links, and possibly injected scripts if the frontend renders these as HTML.</p>
+<h4>How an attacker could have done it</h4>
+<p>The home page calls <code>GET /landing-page/faqs</code>, which shows the path. The attacker then sends <code>POST</code>, <code>PUT</code> or <code>DELETE</code> to the same path with no token. <code>DELETE</code> takes <code>?faqsId=</code>, and the ids come back in the GET response.</p>
+<h4>Fix</h4>
+<p>Add <code>SuperAdminAccessGuard</code> to every write route and keep GET public. Then check the content against a backup.</p>
+</div>
+
+<!-- F10 -->
+<div class="card">
+<h3><span class="tag high">High</span> F10 · UD and IPFS admin routes, and reserved domain release</h3>
+<p><span class="tag env">prod</span> (the <code>AccessTokenGuard</code> only routes are also on uat)</p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>Guard</th><th>File and line</th></tr>
+<tr><td><code>GET /ud-integration/admin</code>, <code>/ud-integration/ud-admin</code></td><td>AccessTokenGuard only</td><td><code>src/components/ud-integration/ud-integration.controller.ts:34, 47</code></td></tr>
+<tr><td><code>DELETE /ud-integration/released-reserve-domains/:name</code></td><td>none</td><td><code>ud-integration.controller.ts:79</code></td></tr>
+<tr><td><code>POST /ud-integration/reserve-domains</code>, <code>reserve-domains-automation</code></td><td>AccessTokenGuard only</td><td>73, 91</td></tr>
+<tr><td><code>GET /ud-integration</code> (company wallet's domains)</td><td>none</td><td>27</td></tr>
+<tr><td><code>GET /ipfs/admin/ipfs</code></td><td>AccessTokenGuard only</td><td><code>src/components/web3/ipfs/ipfs.controller.ts:147</code></td></tr>
+</table></div>
+<h4>What an attacker gets</h4>
+<p>Any customer can view the admin lists of domains held in the Endless Domains wallet and reserve domains. Anyone at all can release reserved domains by name, which could free premium names held back on purpose so they can be bought or sniped.</p>
+<h4>How an attacker could have done it</h4>
+<pre><code>GET    https://API_HOST/api/v1/ud-integration/ud-admin      (customer token)
+DELETE https://API_HOST/api/v1/ud-integration/released-reserve-domains/&lt;name&gt;   (no token)</code></pre>
+<h4>Fix</h4>
+<p>Use <code>SuperAdminAccessGuard</code> (or <code>AdminTokenGuard</code> for automation) on the admin, reserve and release routes.</p>
+</div>
+
+<!-- F11 -->
+<div class="card">
+<h3><span class="tag med">Medium</span> F11 · Anyone can trigger cron jobs and transactional emails</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>File and line</th></tr>
+<tr><td><code>POST /marketplace/run</code> (blockchain transaction check)</td><td><code>src/components/marketplace/transaction-cron/cron.controller.ts:11</code></td></tr>
+<tr><td><code>POST /marketplace/run-trending-update</code></td><td><code>cron.controller.ts:17</code></td></tr>
+<tr><td><code>GET /marketplace/get-domain-listing-by-listing-id?listingId=</code> (sends the "listing success" email)</td><td><code>src/components/marketplace/domain-listing/domain.controller.ts:186</code></td></tr>
+<tr><td><code>GET /marketplace/send-buy-and-send-email?listingId=</code> (sends buyer and seller emails)</td><td><code>domain.controller.ts:194</code></td></tr>
+<tr><td><code>GET /marketplace/get-bulk-listing-by-listing-id</code></td><td><code>domain.controller.ts:291</code></td></tr>
+</table></div>
+<h4>What an attacker gets</h4>
+<p>Calling the cron routes in a loop makes the server do heavy blockchain and database work over and over, which slows the site down or knocks it over and burns RPC credits. Calling the email routes with listing ids sends fake "your domain sold" or "listing created" emails to real customers. These are real emails from your domain, so they are very believable for phishing follow ups, and they also hurt the mail sender's reputation. Note that the email routes are GET requests, which can even be triggered by a link or an image in a web page.</p>
+<h4>Fix</h4>
+<p>Protect the cron routes with <code>AdminTokenGuard</code> or remove them. The email sending should happen inside the listing and sale flow on the server, not through a public URL. If an endpoint is needed, make it POST with a server secret.</p>
+</div>
+
+<!-- F12 -->
+<div class="card">
+<h3><span class="tag med">Medium</span> F12 · Search analytics and Cryptomus order lookup are public</h3>
+<p><span class="tag env">prod</span><span class="tag env">uat</span></p>
+<h4>Endpoints</h4>
+<div class="tablewrap"><table>
+<tr><th>Method and path</th><th>File and line</th></tr>
+<tr><td><code>GET /search/management/history</code>, <code>top-tlds</code>, <code>search-trend</code>, <code>tld-chart</code>, <code>summary</code></td><td><code>src/components/search-management/search-management.controller.ts:63 to 117</code></td></tr>
+<tr><td><code>GET /cryptomus-integration/request/:orderId</code></td><td><code>src/components/cryptomus-integration/cryptomus.controller.ts:68</code></td></tr>
+</table></div>
+<h4>What is wrong</h4>
+<p>The search management controller's older routes use <code>SuperAdminAccessGuard</code>; the block marked <code>//New apis</code> was added without it. The Cryptomus route returns a payment order by id with no ownership check.</p>
+<h4>What an attacker gets</h4>
+<p>The full search history (what names people are looking for, which competitors and domain snipers would love), business analytics, and payment details of any Cryptomus order whose id they know or guess.</p>
+<h4>Fix</h4>
+<p>Add <code>SuperAdminAccessGuard</code> to the new search routes. Protect the Cryptomus lookup with <code>AccessTokenGuard</code> and check that the order belongs to the caller.</p>
+</div>
+
+<h2 id="prodonly">5. Problems only on prod (uat has already fixed them)</h2>
+<p>I compared every route on <code>prod-new</code> with <code>uat</code>. These are open on prod but already closed on uat, so deploying uat's security work removes them:</p>
+<ul>
+<li>The JWT environment binding fix (F4), commit <code>e3820557</code>.</li>
+<li>Affiliate dashboard and activity routes (F8): <code>/affiliate/dashboard/:affiliateKey</code>, its chart and activities routes, both <code>/admin/</code> routes, and seven <code>/activity/*</code> routes.</li>
+<li><code>DELETE /ud-integration/released-reserve-domains/:name</code> and <code>GET /ud-integration</code> (F10).</li>
+<li>Rate limiting on <code>/admin/rbacusers/login</code> and <code>/admin/rbacusers/verify-otp</code>. On prod the admin login has no rate limit at all, so an attacker can try passwords and OTP codes as fast as they like. On uat it uses <code>IpRateLimitGuard</code>.</li>
+</ul>
+<p>Recent security work already done by the team, for context: the Google SSO account takeover fix (23 Nov, <code>f1fc9621</code>, in prod), and coupon create and update authentication (5 Dec, <code>hotfix/coupon-api-security</code>, merged to prod as <code>135130be</code>). That fix left the coupon list and delete routes open; see F13.</p>
+
+<h2 id="fine">6. Checked and fine</h2>
+<div class="tablewrap"><table>
+<tr><th>Item</th><th>Why it is fine</th></tr>
+<tr><td><code>AdminTokenGuard</code> uses <code>==</code></td><td>With an unset <code>ADMIN_TOKEN</code>, a request without the header would pass (undefined == undefined). But <code>app-env-validation.ts:134</code> makes <code>ADMIN_TOKEN</code> required, so the app won't start without it. It's still worth switching to a constant time compare that rejects empty values.</td></tr>
+<tr><td><code>/admin/waitlist/*</code></td><td>Protected at the class level by <code>SuperAdminAccessGuard</code> (<code>waitlist.controller.ts</code>, second controller in the file).</td></tr>
+<tr><td><code>PUT /admin/rbacusers/reset-password</code></td><td>Public by design: it needs the emailed <code>resetPasswordToken</code>, which is verified before the password changes.</td></tr>
+<tr><td><code>GET /activity/report/download</code></td><td>Public by design: it needs a signed, expiring token in the link.</td></tr>
+<tr><td>Webhooks (Stripe, Coingate, Cryptomus, UD)</td><td>Must be public. Whether each one verifies its signature is a separate review and not part of this one.</td></tr>
+<tr><td>Login, register, search, listings, health</td><td>Meant to be public.</td></tr>
+</table></div>
+
+<h2 id="logs">7. What to search for in the production logs</h2>
+<p>To find out which of these were actually used, search the load balancer, nginx or app access logs for the period before the attack was noticed. Look at these paths, from IPs that are not the office or the admin team, and for requests with no <code>Authorization</code> header or with a customer token:</p>
+<pre><code>/api/v1/static-content/create|update|delete
+/api/v1/landing-page/faqs        (POST, PUT, DELETE)
+/api/v1/landing-page/testimonials (POST, PUT, DELETE)
+/api/v1/admin/user-management/
+/api/v1/admin/rbacusers/get-enquiry-details
+/api/v1/admin/rbacusers/page-access-details
+/api/v1/admin/rbacusers/login     (many attempts from one IP)
+/api/v1/refund/list
+/api/v1/refund-invoice
+/api/v1/order/management/history/
+/api/v1/internal/freename/
+/api/v1/activity/find-all-non-expired-keys
+/api/v1/affiliate/dashboard/
+/api/v1/ud-integration/
+/api/v1/marketplace/run
+/api/v1/marketplace/send-buy-and-send-email
+/api/v1/search/management/
+/api/v1/coupon/create             (before 5 Dec, any caller)
+/api/v1/coupon/update/            (before 5 Dec, non admin tokens)
+/api/v1/coupon/all                (non admin tokens)
+/api/v1/coupon/delete/
+/api/v1/coupon/fetch-coupon-type  (many different names from one IP)</code></pre>
+<p>For coupons, the database is quicker than the logs: list coupons by creation and update time up to 5 Dec, and the orders that used each of them.</p>
+<p>Also look for a single IP getting many 404 responses in a short time (wordlist scanning) followed by 200s, and for requests to the admin JS bundle from the same IPs. Requests to admin routes with a token whose user is not an admin confirm F1. Admin requests made with a token issued by a non prod environment confirm F4.</p>
+
+<h2 id="fix">8. Recommended fixes, in order</h2>
+<ol class="steps">
+<li><strong>Today:</strong> add the missing guards to F1, F2, F3, F5, F7, F9 and the coupon list and delete routes in F13. Each one is a one line <code>@UseGuards(...)</code> change. If deploying takes time, block <code>/api/v1/internal/</code>, <code>/api/v1/static-content/</code> (except fetch) and <code>/api/v1/admin/user-management/</code> at the load balancer or WAF in the meantime.</li>
+<li><strong>Today:</strong> merge <code>e3820557</code> (JWT environment binding) and uat's affiliate and admin login rate limit changes into prod, then rotate <code>JWT_ACCESS_TOKEN_SECRET</code> and <code>ADMIN_TOKEN</code>.</li>
+<li><strong>Clean up after the incident:</strong> restore static content, FAQs and testimonials from a backup. Check for changed user emails, deleted or blocked users, unexpected Freename registrations and DNS record changes, and released reserved domains. Tell affected users if personal data (emails, phones, orders, refunds, enquiries) was read, as data protection rules may require.</li>
+<li><strong>This week:</strong> fix F6, F8, F10, F11 and F12, and replace every <code>@ApiBearerAuth</code> that has no matching <code>@UseGuards</code>.</li>
+<li><strong>Structural fix, so this can't happen again:</strong> register a global guard (<code>APP_GUARD</code>) that requires a valid token on every route. Mark the few truly public routes with a <code>@Public()</code> decorator, and add a <code>@Roles('superAdmin')</code> decorator with a roles guard for admin routes. Then a forgotten decorator fails closed instead of open. Add a CI check that fails when a controller under <code>/admin</code> or <code>/internal</code> has a route without an admin guard. The script used for this audit can serve as that check.</li>
+</ol>
+
+<h2 id="method">9. How this audit was done</h2>
+<ul>
+<li>I updated the local backend checkout to the latest <code>uat</code> (4dc4255a) and exported <code>prod-new</code> (135130be) into a separate scratch folder. No file in the backend repo was edited.</li>
+<li>A small script read every <code>*.controller.ts</code> file, found each route decorator (<code>@Get</code>, <code>@Post</code>, <code>@Put</code>, <code>@Patch</code>, <code>@Delete</code>) and collected the guards from both the method and its own controller class. Prod has 632 routes (167 with no guard), and uat has 638 (150 with no guard).</li>
+<li>I read every flagged route by hand to rule out checks made inside the handler, middleware (only a request logger and rate limiters exist) and global guards (none). Routes that are public on purpose were removed from the findings.</li>
+<li>Limits: I didn't call any live endpoint or look at production data or logs, and I didn't print any secret values. I didn't review every service's internal logic beyond the parts quoted. Webhook signature checks and SQL injection are outside this review.</li>
+</ul>
+
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var label = document.getElementById('themeLabel');
+  var button = document.getElementById('themeToggle');
+  var saved = null;
+  try { saved = localStorage.getItem('auditTheme'); } catch (e) {}
+  var systemDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  function apply(theme) {
+    root.setAttribute('data-theme', theme);
+    // The label names the theme the button switches to.
+    label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+    button.setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme');
+  }
+  apply(saved === 'dark' || saved === 'light' ? saved : (systemDark ? 'dark' : 'light'));
+  button.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem('auditTheme', next); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

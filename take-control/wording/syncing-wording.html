@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take control: "still confirming" wording (for approval)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 20px; color: #171429; line-height: 1.5; background: #f7f7f9; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .meta { color: #7e7a93; font-size: 14px; margin-bottom: 24px; }
+  h2 { font-size: 17px; margin: 32px 0 10px; }
+  .why { background: #fff; border: 1px solid #e2e0ec; border-radius: 8px; padding: 14px 18px; font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .col h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #7e7a93; margin: 0 0 8px; }
+  .drawer { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .drawer.dark { background: #141415; }
+  .panel { border-radius: 8px; padding: 12px 16px; font-size: 14px; }
+  .panel.info { border: 1px solid rgba(38,57,237,.3); background: rgba(38,57,237,.07); }
+  .dark .panel.info { background: rgba(38,57,237,.18); color: #fff; }
+  .panel.warning { border: 1px solid #976301; background: #fdf3e0; }
+  .title { font-weight: 600; margin: 0 0 5px; }
+  .body { margin: 0; font-size: 13px; }
+  .note { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
+  .actions { display: flex; gap: 16px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .btn { background: #2639ed; color: #fff; border-radius: 6px; padding: 6px 14px; font-weight: 600; }
+  .dark .btn { background: rgba(38,57,237,.19); border: 1px solid #2639ed; }
+  .link { color: #2639ed; text-decoration: underline; }
+  .dark .link { color: #6b7bff; }
+  .later { color: #7e7a93; }
+  .dark .later { color: rgba(255,255,255,.7); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px; }
+  .tag.old { background: #fcedef; color: #7a1f2c; }
+  .tag.new { background: #e7f6ee; color: #12a05c; }
+  table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid #e2e0ec; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f2f8; }
+</style>
+</head>
+<body>
+<h1>Take control: the "still confirming" message</h1>
+<p class="meta">Approved by the user 14 Dec 2026. From Mohit sir's review of feature/take-control (point 1).</p>
+
+<div class="why">
+  <strong>Why it's needed:</strong> after Take control or Point to my wallet goes through, we read the chain to confirm it. If the network we read from is slow, we used to give up after about 12 seconds and show "That didn't go through", with the paid button active again, so a buyer could pay gas twice for something that already worked. Now we wait about 40 seconds, and if the network still hasn't caught up we show the message below. Its button only checks again and never sends a new transaction. The red "didn't go through" message now only appears when the transaction really failed on chain.
+</div>
+
+<h2>A. Step 1, Take control (ENS v1)</h2>
+<div class="pair">
+  <div class="col">
+    <h3>Before</h3>
+    <span class="tag old">Old: shown even when it worked</span>
+    <div class="drawer"><div class="panel warning">
+      <p class="title">One more step: take control.</p>
+      <p class="body">This makes you the manager of alice.eth, so only you can change where it points. Costs a small gas fee in ETH.</p>
+      <p class="note">That didn't go through, so nothing changed. Please try again.</p>
+      <div class="actions"><span class="btn">Take control</span><span class="later">Later</span></div>
+    </div></div>
+  </div>
+  <div class="col">
+    <h3>After (proposed)</h3>
+    <span class="tag new">New</span>
+    <div class="drawer"><div class="panel info">
+      <p class="title">Taking control of alice.eth</p>
+      <p class="body">Your transaction was sent, but Ethereum hasn't shown it yet. This can take a few minutes. No need to send it again.</p>
+      <div class="actions"><span class="btn">Check again</span><span class="link">View on explorer</span><span class="later">Later</span></div>
+    </div></div>
+  </div>
+</div>
+
+<h2>B. Step 2, Point to my wallet (ENS v1 and SPACE ID)</h2>
+<div class="pair">
+  <div class="col">
+    <h3>Light</h3>
+    <div class="drawer"><div class="panel info">
+      <p class="title">Pointing alice.eth to your wallet</p>
+      <p class="body">Your transaction was sent, but Ethereum hasn't shown it yet. This can take a few minutes. No need to send it again.</p>
+      <div class="actions"><span class="btn">Check again</span><span class="link">View on explorer</span><span class="later">Later</span></div>
+    </div></div>
+  </div>
+  <div class="col">
+    <h3>Dark (SPACE ID on BNB)</h3>
+    <div class="drawer dark"><div class="panel info">
+      <p class="title">Pointing guruprasad.bnb to your wallet</p>
+      <p class="body">Your transaction was sent, but BNB hasn't shown it yet. This can take a few minutes. No need to send it again.</p>
+      <div class="actions"><span class="btn">Check again</span><span class="link">View on explorer</span><span class="later">Later</span></div>
+    </div></div>
+  </div>
+</div>
+
+<h2>C. What each part does</h2>
+<table>
+  <tr><th>Part</th><th>Words</th><th>Behaviour</th></tr>
+  <tr><td>Title</td><td>Same as while waiting: "Taking control of …" / "Pointing … to your wallet"</td><td>Keeps the buyer in the same moment; nothing went wrong.</td></tr>
+  <tr><td>Body</td><td>"Your transaction was sent, but &lt;chain&gt; hasn't shown it yet. This can take a few minutes. No need to send it again."</td><td>Calm, blue (info), no warning colour.</td></tr>
+  <tr><td>Button</td><td>"Check again"</td><td>Reads the chain for about 12 more seconds. Found: carries on (step 2, or done). Not yet: back to this message. Never sends.</td></tr>
+  <tr><td>Link</td><td>"View on explorer"</td><td>The buyer can see the transaction for themselves.</td></tr>
+  <tr><td>Later</td><td>"Later"</td><td>Closes the panel as before.</td></tr>
+</table>
+
+<p class="meta" style="margin-top:20px">Also visible on the local preview page /design-preview/take-control (the three "NEW" rows).</p>
+</body>
+</html>

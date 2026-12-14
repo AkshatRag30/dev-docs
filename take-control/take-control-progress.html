@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take Control Progress</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .lede a { color: var(--accent); }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 16px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .stat b { display: block; font-size: 26px; line-height: 1.2; }
+  .stat span { font-size: 13px; color: var(--text-muted); }
+  h2 { font-size: 22px; margin: 52px 0 16px; }
+  h3 { font-size: 18px; margin: 0; }
+  h4 { font-size: 15px; margin: 22px 0 8px; color: var(--accent); }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card ul, .card ol { margin: 8px 0 0; padding-left: 20px; }
+  .card li { margin-bottom: 6px; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .findings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .finding { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  .finding h3 { font-size: 16px; margin-bottom: 6px; }
+  .finding p { font-size: 15px; margin: 0; color: var(--text-muted); }
+  .tablecard { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; margin-bottom: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  td.grp { font-weight: 600; color: var(--accent); background: var(--surface-soft); font-size: 13px; }
+  .sw { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .chip { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(128,128,128,.45); flex-shrink: 0; }
+  .callout { border-left: 4px solid var(--wait); background: var(--wait-soft); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .callout p { margin: 0; }
+  .callout.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .issue { display: grid; grid-template-columns: 28px 1fr; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--bad); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .issue .n { font-weight: 700; color: var(--bad); }
+  .issue p { margin: 0; font-size: 15px; }
+  .issue .where { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .phase { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 24px; margin-bottom: 14px; }
+  .phase-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .num { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 15px; flex-shrink: 0; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .tag.now { background: var(--ok-soft); color: var(--ok); }
+  .tag.wait { background: var(--wait-soft); color: var(--wait); }
+  .tag.size { background: var(--surface-soft); color: var(--text-muted); }
+  .tag.new { background: var(--warn-soft); color: var(--warn); }
+  .rows { display: grid; grid-template-columns: 130px 1fr; gap: 6px 16px; font-size: 15px; }
+  .rows dt { color: var(--text-muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+  .rows dd { margin: 0; }
+  ol.qs { counter-reset: q; list-style: none; padding: 0; margin: 0; }
+  ol.qs li { counter-increment: q; position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px 14px 56px; margin-bottom: 10px; }
+  ol.qs li::before { content: counter(q); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  ol.qs.team li::before { background: var(--wait-soft); color: var(--wait); }
+  ol.qs b { display: block; margin-bottom: 2px; }
+  ol.qs span { color: var(--text-muted); font-size: 15px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .findings { grid-template-columns: 1fr; }
+    .card, .phase { padding: 18px; }
+    .rows { grid-template-columns: 1fr; }
+    .rows dt { padding-top: 8px; }
+    ol.qs li { padding-left: 50px; }
+  }
+</style>
+<style>
+  .tag.done { background: var(--ok-soft); color: var(--ok); }
+  .tag.todo { background: var(--surface-soft); color: var(--text-muted); }
+  .meta { font-size: 14px; color: var(--text-muted); margin: 0 0 14px; }
+  .phase ul { margin: 6px 0 0; padding-left: 20px; font-size: 15px; }
+  .phase li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Take control · progress log</p>
+      <h1>Take control for ENS v1 and SPACE ID buyers</h1>
+      <p class="lede">What was built in each phase, why, how it was checked, and what's still open. Plan: <code>dev-docs/take-control/take-control-implementation-plan.md</code>. Brief: <code>take-control-brief.pdf</code> (Mohit sir). Branch <code>feature/take-control</code>, created 8 Dec 2026 off <code>origin/uat</code> at <code>89094e3</code>.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <nav class="toc"><a href="#phases">Phases</a><a href="#open">Open questions</a><a href="#testing">Testing log</a></nav>
+
+<h2 id="phases">Phases</h2>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">0</span><h3>Wording mockup</h3><span class="tag done">Done</span></div>
+  <p class="meta">8 Dec 2026 · not committed (dev-docs only, no app code) · approved by the user 8 Dec, A to F as drawn</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>dev-docs/take-control/wording/phase0-wording.html</code>: a drawn mockup of every new piece of copy, in the same style as the approved bulk listing phase 8 wording page, with a light and dark toggle. Six parts: A review step "After you buy" (today and after), B Bought screen (today and after), C all eight panel states, D receipt (buyer and other wallet), E My Domains (row, card, tooltip, popup), F names that don't change.</li>
+    <li>Every line is tagged <b>from brief</b> (Mohit sir's suggested copy, unchanged) or <b>proposed</b> (written by us where the brief has no words).</li>
+    <li><code>dev-docs/take-control/take-control-implementation-plan.md</code>: the full phased plan (written 8 Dec, before this phase).</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>Lines we wrote, because the brief doesn't word these moments:</b> "Switch your wallet to <code>&lt;chain&gt;</code> to take control." with the button "Switch to <code>&lt;chain&gt;</code>"; the two waiting lines ("Taking control of <code>&lt;name&gt;</code>" / "Pointing <code>&lt;name&gt;</code> to your wallet", "Waiting for the network…"); "View on explorer"; the step 2 text "You're now the manager of <code>&lt;name&gt;</code>. Last step: point <code>&lt;name&gt;</code> to your wallet, so anything sent to the name reaches you. Costs a small gas fee in <code>&lt;coin&gt;</code>."; the failed transaction line "That didn't go through, so nothing changed. Please try again."; the app link label; the My Domains popup title "Take control of <code>&lt;name&gt;</code>". All approved.</li>
+    <li><b>App fallback names one app, not both.</b> The brief says "Set its records in the ENS or SPACE ID app." We show the app that fits the name (ENS for .eth, SPACE ID for .bnb and .arb). Approved.</li>
+    <li><b>A wallet reject shows no message.</b> The panel simply returns to the step before with the button live, as the brief asks ("No error screen").</li>
+    <li><b>Q5, Bought screen footer (user, 8 Dec): keep Keep browsing.</b> Footer is Take control (primary), View Receipt, Keep browsing. Later sits in the panel and only hides it; the footer then returns to today's View Receipt and Keep browsing. This differs from my first drawing, which had removed Keep browsing; part B was redrawn to match.</li>
+    <li><b>Plan choices kept (user, 8 Dec):</b> the hook takes an object with <code>tld</code> and <code>enabled</code> instead of the brief's four arguments, and the gas check adds a small safety margin on top of estimate × gas price.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>Every brief string compared against the PDF pages 5 to 7 word for word.</li>
+    <li>Page viewed in both themes through its toggle, and reflows to one column under 700px.</li>
+    <li>No app code changed, so no tsc, ESLint or Vitest run this phase.</li>
+  </ul>
+  <h4>In plain words</h4>
+  <ul>
+    <li>Before writing any code, we drew every message a buyer will see, where it appears, and how it differs from today. You approved all of it, with one change: the Bought screen keeps its "Keep browsing" button.</li>
+  </ul>
+  <h4>Not done yet</h4>
+  <ul>
+    <li>Q6, what the receipt shows when no wallet is connected, is still open. It only affects phase 5.</li>
+    <li>Mohit sir and design haven't seen the page; the user approved it. It's safe to share if they want to.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">1</span><h3>Data, types and pure helpers</h3><span class="tag done">Done</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 29 new tests green on the first run, 432 of 432 in the whole suite</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/data/marketplace/claimControl.ts</code>: <code>CLAIM_CONTROL_REGISTRIES</code> (ENS_V1, SPACEID_BNB, SPACEID_ARB registry addresses from the brief, keyed by provider, until <code>/config</code> carries a <code>registry</code> field, Q1); the three ABI lists (collection: <code>reclaim</code>, <code>ownerOf</code>; registry: <code>owner</code>, <code>resolver</code>; resolver: <code>addr</code>, <code>setAddr</code>); <code>ZERO_ADDRESS</code>; <code>CLAIM_CONTROL_GAS_MARGIN_BPS</code> = 15000 (1.5×, the buy drawer's margin); <code>CLAIM_CONTROL_APPS</code> (ENS app per name link, SPACE ID home page until Q4 is answered).</li>
+    <li><code>src/types/marketplace/claimControl.ts</code>: <code>ClaimControlIneligibleReason</code> (notFlagged, noWallet, readFailed, notHolder, alreadyManager), <code>ClaimControlEligibility</code>, <code>ClaimControlEligibilityInput</code>, <code>ClaimControlPointInput</code>, <code>ClaimControlNextStep</code>, <code>ClaimControlPanelState</code> (the 12 states of plan §2.2 and wording part C), <code>ClaimControlApp</code>. Exported from <code>types/marketplace/index.ts</code>.</li>
+    <li><code>src/types/Domain.ts</code>: <code>needsClaimControl?: boolean</code> added to <code>MarketplaceRecentTransactionRow</code>, as the brief asks (the receipt API already sends it).</li>
+    <li><code>src/helpers/marketplace/claimControl.ts</code>: <code>CLAIM_CONTROL_IFACE</code> (one ethers Interface for all six calls), <code>claimControlFullName</code>, <code>claimControlNode</code>, <code>claimControlRegistryFor</code>, <code>claimControlEligibility</code> (checks a, b, c), <code>claimControlGasCost</code>, <code>hasEnoughGas</code>, <code>nextClaimControlStep</code> (step 2 routing), <code>claimControlApp</code>.</li>
+    <li><code>src/helpers/marketplace/claimControl.test.ts</code>: 29 Vitest tests.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>ABI as plain lists in <code>data/</code>, the ethers Interface in the helper.</b> Same split as the multichain <code>expiryReads.ts</code>: helpers may use ethers for pure encoding and hashing, data stays static constants. The chain calls come in phase 2 in <code>core/services</code>.</li>
+    <li><b>Check (a) needs both the flag and a known registry.</b> A collection flagged by the backend whose provider we have no registry for is not offered, rather than reading the wrong contract. Wrapped ENS and ENSv2 are never offered even if a config wrongly flagged them.</li>
+    <li><b>A failed read means "hide", never "eligible".</b> Plan §2.2. A garbage address counts as a failed read.</li>
+    <li><b>A zero manager still needs control.</b> If the registry has no manager set, the buyer still isn't the manager, so the panel shows. Reclaim sets it.</li>
+    <li><b>Gas check returns true, false or "can't tell".</b> When the balance, estimate or gas price can't be read, the helper returns null and the phase 2 hook decides; the wallet itself still refuses a transaction it can't pay for. Kept a 1.5× margin (user, 8 Dec).</li>
+    <li><b>Step 2 routing:</b> no resolver or a zero resolver → app link; record already the wallet → done; setAddr estimate fails → app link; otherwise Point to my wallet. An unreadable record with a working resolver still offers the button, since setAddr's own gas estimate is the real test.</li>
+    <li><b>Full name rebuilt from label and extension.</b> Receipt and My Domains rows carry them separately, and <code>domainName</code> sometimes already ends with the extension (same rule as <code>orderDetails</code>' <code>splitDomainName</code>), so the extension is never doubled. A name ethers can't normalise gives null, so the panel hides instead of crashing.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run src/helpers/marketplace/claimControl.test.ts</code>: 29 of 29 pass, first run. Whole suite: 34 files, 432 of 432 pass.</li>
+    <li><code>npx tsc --noEmit</code>: clean on the whole project.</li>
+    <li>ESLint on the six touched files: 0 errors. 5 warnings, all <code>no-explicit-any</code> at <code>Domain.ts</code> lines 232 to 239, in code this phase didn't touch (the change is 2 lines near line 156).</li>
+    <li>CLAUDE.md §8 greps: only the known old hits listed in §8 (<code>historyApi.ts</code>, <code>CreateFileFromUrl .tsx</code>, <code>WatchlistEntry</code> in helpers and data, the marketplace composites and buying flow). Nothing from the new files. <code>layer_audit.py</code> run from <code>src/</code>: no finding for any claimControl file.</li>
+    <li>Nothing renders yet, so no browser check this phase.</li>
+  </ul>
+  <h4>What the 29 tests cover</h4>
+  <ol>
+    <li><b>Check (a), 6 tests:</b> exactly ENS_V1, SPACEID_BNB and SPACEID_ARB are flagged in the full config; each gets the brief's registry; every registry is a valid address; UD, wrapped ENS and ENSv2 never; a flagged provider switched off is not offered; an unflagged collection is never eligible.</li>
+    <li><b>Check (b), 5 tests:</b> vitalik.eth with the wallet mocked as its NFT holder <code>0x2208…3A9D</code> is eligible (the brief's example); another wallet isn't; the manager <code>0xd8dA…6045</code> alone isn't; any letter case works; no wallet isn't.</li>
+    <li><b>Check (c), 3 tests:</b> wallet already manager is not offered, in any case; a zero manager still needs control.</li>
+    <li><b>Failed reads, 1 test:</b> a missing holder, a missing manager and a broken address all hide.</li>
+    <li><b>Names, 5 tests:</b> full name rebuilt without doubling; <code>eth</code> and <code>vitalik.eth</code> give their well known nodes; .bnb and .arb nodes follow the registrar rule; capitals don't change the node; a bad name gives null.</li>
+    <li><b>Selectors, 1 test:</b> all six functions encode with the selectors in the brief (and the standard ERC721 <code>ownerOf</code>).</li>
+    <li><b>Gas, 3 tests:</b> the 1.5× margin; exactly enough passes, one wei short and zero don't; unreadable inputs give null.</li>
+    <li><b>Step 2, 4 tests:</b> Point offered; already pointing is done; no resolver or failing setAddr gives the app link; an unreadable record still offers Point.</li>
+    <li><b>App link, 1 test:</b> ENS per name link, SPACE ID app, unknown provider null.</li>
+  </ol>
+  <h4>In plain words</h4>
+  <ul>
+    <li>This phase is the "brain" of the feature with nothing on screen yet: given what the blockchain says about a name, it answers "should we offer Take control?", "does the buyer have enough gas?" and "after taking control, what's next?". The 29 tests prove those answers against the brief, including Mohit sir's vitalik.eth example.</li>
+  </ul>
+  <h4>Not done yet</h4>
+  <ul>
+    <li>No chain is read and no wallet is asked yet: that's phase 2 (service and hook).</li>
+    <li>Q4: the SPACE ID link is the app's home page until a per name link is confirmed.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">2</span><h3>Service and hooks</h3><span class="tag done">Done</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 434 of 434 tests, tsc and ESLint clean · service checked live, read only, against Ethereum mainnet</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/core/services/marketplace/claimControl.service.ts</code>: every chain read, through the read only RPCs (<code>getReadProvider</code>), so they work whatever chain the wallet is on. <code>readClaimControl</code> (ownerOf and owner for one name), <code>readClaimControlBatch</code> (the same for many names on one chain in one Multicall3 call, <code>allowFailure</code> on every call), <code>readPointTarget</code> (resolver from the v1 registry, then addr), <code>estimateReclaim</code> and <code>estimateSetAddr</code> (gas units, <code>'reverted'</code>, or null when the RPC didn't answer), <code>readGasInputs</code> (balance and gas price). Nothing in it throws: a failed read gives null.</li>
+    <li><code>src/hooks/marketplace/useClaimControl.ts</code>: the hook for one name. Options object <code>{ name, tld, chainId, tokenContract, tokenId, enabled, expectedWallet, onDone }</code>; returns <code>{ state, step, fullName, chainName, gasCoin, txUrl, app, takeControl, pointToWallet, switchChain, dismiss, recheck }</code>.</li>
+    <li><code>src/hooks/marketplace/useClaimControlBatch.ts</code>: the My Domains check. Takes the rows, returns <code>{ needsControl, recheck }</code> (the set of row keys to badge).</li>
+    <li><code>src/helpers/marketplace/claimControl.ts</code>: two more pure helpers for the batch, <code>claimControlBatchItems</code> (keep flagged rows, group by chain) and <code>needsControlKeys</code> (the three checks on the batched reads), with 2 more tests (31 in the file).</li>
+    <li><code>src/types/marketplace/claimControl.ts</code>: <code>ClaimControlStep</code>, <code>ClaimControlOptions</code>, <code>ClaimControlController</code>, <code>ClaimControlBatchRow</code>, <code>ClaimControlBatchItem</code> (shared types live in <code>types/</code>, never in the hook file, §8 rule 5).</li>
+    <li><code>src/core/services/marketplace/chainExpiry.service.ts</code>: <code>MULTICALL3_ADDRESS</code> and <code>MULTICALL3_ABI</code> now exported (two words changed), so the new service reuses them instead of a second copy.</li>
+  </ul>
+  <h4>How the hook works</h4>
+  <ol>
+    <li><b>Check.</b> With a flagged collection, a valid name and a wallet: reads ownerOf and owner; runs checks a, b, c. Eligible → estimates reclaim from the wallet (a revert hides the panel: never offer a transaction that will fail) → reads balance and gas price → <code>lowGas</code> or <code>ready</code>. On the receipt, <code>expectedWallet</code> (the buyer) gives <code>wrongWallet</code> for any other wallet, or none.</li>
+    <li><b>Wrong chain is worked out at the end, not stored.</b> Whenever a state would show a send button (ready, pointReady, failed) and the wallet is on another chain, the hook reports <code>wrongChain</code>; switching chain flips it back with no new reads.</li>
+    <li><b>Take control.</b> Gets the signer, checks its chain right before sending (as <code>useOnChainCancel</code> does) and that it's the same wallet the checks ran for, sends <code>reclaim(tokenId, wallet)</code>, shows <code>pendingControl</code> with the explorer link, waits, then reads the registry again (up to 6 times, 2 s apart, since the read RPC can be a block behind) until the wallet is the manager.</li>
+    <li><b>Step 2.</b> Reads the resolver from the v1 registry and its addr. Already the wallet → <code>done</code>. No resolver, or the setAddr estimate reverts → <code>pointUnsupported</code> (app link). Otherwise <code>pointReady</code>. Point to my wallet sends <code>setAddr(node, wallet)</code> to that resolver, waits, reads addr again until it's the wallet → <code>done</code>.</li>
+    <li><b>Safety.</b> A busy flag blocks a second send while one is pending. A wallet reject returns to <code>ready</code> or <code>pointReady</code> with no message. A revert, or a mined transaction the chain doesn't confirm, gives <code>failed</code> with the right step for the retry button. A speed up in the wallet counts as the same transaction. Later (<code>dismiss</code>) hides the panel for this mount only.</li>
+  </ol>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>Reads and estimates on the read RPCs, sends on the wallet.</b> Estimating from the wallet's address on the read RPC works even while the wallet is on another chain, so low gas and "can't reclaim" are known before any switch.</li>
+    <li><b>Every mined transaction is confirmed by reading the chain.</b> The brief says "rerun check 3"; we also do it for step 2, and wait for the read RPC to catch up before the step 2 estimate. The live check (below) shows why: setAddr reverts until the wallet is the manager, so estimating too early would wrongly show the app link.</li>
+    <li><b>A revert and "no answer" are told apart.</b> A reclaim estimate that reverts hides the panel; an RPC that doesn't answer still offers the button (the wallet itself refuses what it can't pay for). Same for setAddr: only a revert gives the app link.</li>
+    <li><b>The hook imports <code>providerManager</code> and <code>isUserRejection</code> from <code>src/lib</code></b>, exactly as <code>useOnChainCancel</code> and <code>useBulkListingActions</code> do. The chain switch pattern is copied from <code>useBuyFlowActions</code>, not imported from that composite folder, so this adds no layering issue.</li>
+    <li><b>No wallet on the receipt gives <code>wrongWallet</code> for now.</b> Q6 is still open; the page decides what to draw in phase 5.</li>
+    <li><b>Batch rows are compared by content, not by array.</b> The table hands a new array every render, so the hook keys its reads on the flagged rows' content to avoid reading the chain on every render.</li>
+  </ul>
+  <h4>Live check (read only, 8 Dec, public RPCs, no wallet, nothing sent)</h4>
+  <div class="tablecard"><table>
+    <thead><tr><th>What</th><th>Result</th><th>Matches the brief</th></tr></thead>
+    <tbody>
+      <tr><td>uat <code>GET /marketplacev2/config</code></td><td>7 collections; <code>needsClaimControl</code> true for exactly ENS_V1, SPACEID_BNB, SPACEID_ARB, with the brief's contracts</td><td>Yes</td></tr>
+      <tr><td>Each registrar's <code>supportsInterface(0x28ed4f6c)</code></td><td>true on Ethereum, BNB Chain and Arbitrum</td><td>Yes (p. 3)</td></tr>
+      <tr><td>Registry manager of <code>eth</code>, <code>bnb</code>, <code>arb</code></td><td>Each is its own collection contract</td><td>Yes (p. 3, reclaim needs it)</td></tr>
+      <tr><td><code>readClaimControl</code>, vitalik.eth</td><td>holder <code>0x2208…3A9D</code>, manager <code>0xd8dA…6045</code></td><td>Yes (p. 1)</td></tr>
+      <tr><td><code>readPointTarget</code>, vitalik.eth</td><td>resolver <code>0x231b…8E63</code> (the address the phase 1 test uses), addr = the manager</td><td>n/a</td></tr>
+      <tr><td><code>estimateReclaim</code> from the holder</td><td>46,278 gas</td><td>Yes ("about 46,300")</td></tr>
+      <tr><td><code>estimateReclaim</code> from another wallet</td><td><code>'reverted'</code></td><td>Yes (p. 3, a non holder reverts)</td></tr>
+      <tr><td><code>estimateSetAddr</code> from the manager / from the holder</td><td>41,608 gas / <code>'reverted'</code></td><td>Yes (p. 3, setAddr only once manager)</td></tr>
+      <tr><td><code>readClaimControlBatch</code> with vitalik.eth and an unregistered name</td><td>vitalik's two addresses; unregistered gives no holder</td><td>n/a</td></tr>
+      <tr><td>Any read on an unknown chain</td><td>nulls, no crash</td><td>n/a</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Run with a temporary test file calling the real service functions, deleted straight after, so it isn't in the suite. The chain facts were read first with a separate script in Claude's scratch folder.</p>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 34 files, 434 of 434 pass (31 in <code>claimControl.test.ts</code>).</li>
+    <li><code>npx tsc --noEmit</code>: clean.</li>
+    <li>ESLint on the seven new or touched files: 0 errors, 0 warnings, and no <code>eslint-disable</code> lines.</li>
+    <li>CLAUDE.md §8 greps and <code>layer_audit.py</code> (from <code>src/</code>): only the known old items; nothing from the new files.</li>
+  </ul>
+  <h4>In plain words</h4>
+  <ul>
+    <li>This phase connects the "brain" from phase 1 to the real blockchain and the wallet. It can now look a name up on chain, decide whether to offer Take control, check the buyer has gas, send the two transactions, and confirm each one really worked. Still nothing on screen: the panel that shows all this is phase 3.</li>
+    <li>Using Mohit sir's vitalik.eth example, the code read exactly what his brief says, and predicted the same 46,300 gas for Take control.</li>
+  </ul>
+  <h4>Not done yet</h4>
+  <ul>
+    <li><b>No wallet has sent a transaction through this hook yet.</b> takeControl and pointToWallet are covered by types and review only; they get their first real run in phase 4 or 5 on the dev server, then the fork and real wallet passes in phase 7.</li>
+    <li>No unit test for the hook itself (the plan marked it optional); all its decisions go through the tested helpers.</li>
+    <li>Q6 (receipt with no wallet) still open.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">3</span><h3>TakeControlPanel</h3><span class="tag done">Done</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 448 of 448 tests, tsc and ESLint clean · user checked the preview on 3002, 8 Dec</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/design-system/composites/marketplace/take-control/TakeControlPanel/TakeControlPanel.tsx</code>: the panel. Draws only: <code>state</code>, <code>step</code>, <code>name</code>, <code>chainName</code>, <code>gasCoin</code>, <code>txUrl</code>, <code>app</code> come in as props; <code>onTakeControl</code>, <code>onPointToWallet</code>, <code>onSwitchChain</code>, <code>onLater</code> go out. <code>primaryInFooter</code> drops the main button for the Bought screen (Q5); <code>variant</code> is <code>modal</code> (inside a drawer) or <code>card</code> (on the receipt page). Draws nothing while hidden or checking.</li>
+    <li><code>takeControlCopy.ts</code> (same folder): every approved word in one place. <code>takeControlCopy</code> gives the title, body, note and tone for a state; <code>takeControlPrimary</code> gives the main button (label, which callback, disabled, spinner), shared so the Bought screen footer in phase 4 uses the same words; <code>takeControlOffersLater</code>.</li>
+    <li><code>TakeControlPanel.module.scss</code>: one box with three tones through <code>data-tone</code> (info, warning, success), a text button for Later, and underlined links for the explorer and the app.</li>
+    <li><code>takeControlCopy.test.ts</code>: 14 tests that lock the approved wording for parts B, C1 to C8 and D, and the button for each state.</li>
+    <li><code>composites/marketplace/index.ts</code>: exports <code>TakeControlPanel</code> and <code>takeControlPrimary</code>.</li>
+    <li><b>Temporary:</b> <code>pages/design-preview/take-control.tsx</code> and <code>.module.scss</code>, an unlinked page showing all 13 states, each inside a drawer and on the page, with the site header for the theme switch. Static sample props, no reads, no wallet. To be removed or kept once checked.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>Own box, not <code>NoticeBanner</code>.</b> NoticeBanner takes one body string and one action; the panel needs a note line, up to three actions and a link.</li>
+    <li><b>Colours.</b> Text from the role tokens (<code>--color-text-primary</code>, <code>-secondary</code>, <code>--color-accent</code> for links). Warning and success boxes from the status role tokens. The info box is a brand tint, as in the approved mockup: <code>--color-blue-primary-alpha-07</code> with an <code>alpha-30</code> border; translucent, so it works on the white drawer, the black page and the dark surface. In dark it goes to <code>alpha-18</code> (the 7% tint nearly vanished on black), the same strength as the dark tinted buttons. Allowed by CLAUDE.md §7 rule 1 as a commented brand fill.</li>
+    <li><b>Wording, three small fits.</b> (1) The pending line approved as "On Ethereum this can take a minute" uses the name's own chain ("On BNB…"). (2) On step 2's wrong chain the note line is left out, since only step 1's switch line was approved; the "Switch to <code>&lt;chain&gt;</code>" button says it. (3) The low gas and wrong wallet lines keep the brief's missing full stop, word for word.</li>
+    <li><b>No checking skeleton.</b> The panel draws nothing until the reads finish, so nothing flashes in and out for names that turn out not eligible.</li>
+    <li><b>Accessibility.</b> The box is a polite live region, so a screen reader hears "Taking control…" and "You control…" as they change. Later and the links have focus rings.</li>
+    <li><b>No Figma frame</b> (plan Q3), so sizes follow the buying flow's type scale (14px title, 13.5px body, small buttons).</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 35 files, 448 of 448 pass (14 new).</li>
+    <li><code>npx tsc --noEmit</code>: clean. ESLint on the new folder, the barrel and the preview page: clean.</li>
+    <li>Every token in the SCSS checked against <code>tokens.scss</code>: one guessed name (<code>--space-3-5</code>) didn't exist and was replaced with <code>--space-4</code> before anything ran.</li>
+    <li>CLAUDE.md §4 and §8 checks on the new folder and preview: no <code>!important</code>, no <code>&lt;img&gt;</code>, no <code>&lt;a&gt;</code> (external links use <code>next/link</code>), no inline style, no data hook imported by the composite, no raw colours (the only hex is inside a comment).</li>
+    <li><b>Browser (user, 8 Dec):</b> the user opened <code>/design-preview/take-control</code> on <code>localhost:3002</code> and checked it in both themes at mobile, tablet and desktop widths; no changes asked for. The preview page stays until phase 4 is done (user, 8 Dec).</li>
+  </ul>
+  <h4>In plain words</h4>
+  <ul>
+    <li>This is the box the buyer will actually see, in all 13 situations from the approved wording page. It's not on any real screen yet; a hidden preview page shows every version side by side so you can check it in light and dark and on phone, tablet and desktop widths.</li>
+  </ul>
+  <h4>Not done yet</h4>
+  <ul>
+        <li>Wiring into real screens: phase 4 (review step, Bought screen).</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">4</span><h3>Review step and Bought screen</h3><span class="tag todo">Built; waiting for the user's tests on 3002</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 448 of 448 tests, tsc clean, ESLint 0 errors · dev server on 3002 compiled it (answers 200); no browser or wallet test yet</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>buying-flow/useBuyFlowActions.ts</code>: new <code>needsClaimControl</code> on the actions, from the listing's collection in the config it already reads (<code>claimControlRegistryFor(collectionFor(…))</code>). False for UD, wrapped ENS, ENSv2 and any listing without a contract.</li>
+    <li><code>AfterYouBuySection</code>: optional <code>needsClaimControl</code>. On: Ownership reads "the name moves to you instantly, then one more step gives you full control" and a note follows the expiry note: "ENS v1 and SPACE ID names need one small extra transaction after purchase to make you the manager. Until then the seller can still change where the name points." (approved part A, primary text colour, as drawn). Off: byte for byte today's text.</li>
+    <li><code>ReviewPurchaseStep</code>: passes <code>needsClaimControl</code> through.</li>
+    <li><code>BuyResultStep</code>: optional <code>children</code>, drawn under the summary card (an empty slot takes no room). <code>BuyResultFooter</code>: optional <code>primaryDisabled</code>, and an optional second text link (<code>tertiaryLabel</code>, <code>onTertiary</code>). Every other caller is unchanged.</li>
+    <li><code>BuyFlowModal</code>: calls <code>useClaimControl</code> for the listing (on only while the drawer is open on the success step of a flagged name, with <code>awaitHolder</code>), draws <code>TakeControlPanel</code> under the summary card with Later in the panel, and while the panel offers a button the footer is that button (Take control, Switch to <code>&lt;chain&gt;</code>, Taking control…, Point to my wallet…) with View Receipt and Keep browsing as links (Q5). Otherwise the footer is exactly today's.</li>
+    <li><code>useClaimControl</code>: two additions. <code>awaitHolder</code> rereads ownerOf for up to about 12 seconds right after a purchase, because the read RPC can be a block behind and would otherwise still show the seller, hiding the panel. And a reset when the name changes: the buy drawer stays mounted between purchases, so the step, Later and tx link now start over for each new name.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>The flag comes through <code>useBuyFlowActions</code>,</b> which already reads the config, so <code>BuyFlowModal</code> gets no new config hook.</li>
+    <li><b><code>BuyFlowModal</code> imports <code>useClaimControl</code>:</b> CLAUDE.md §8 allowed exception 1, an action hook owned by one button (Take control), as the plan said. It's the only new line in the rule 6 grep; commented in the code.</li>
+    <li><b>The panel imports by path, not the marketplace barrel,</b> because the barrel also exports <code>BuyFlowModal</code> (a circular import).</li>
+    <li><b>View Receipt loses its spinner while it's a link</b> under Take control (links have none); it keeps it when it's the main button.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 448 of 448. <code>npx tsc --noEmit</code>: clean.</li>
+    <li>ESLint on <code>buying-flow/</code>, the hook and the types: 0 errors, 2 warnings, both already in the old code (<code>handleConnectWallet</code> unused in <code>BuyFlowModal</code>; <code>let result: any</code> in <code>useBuyFlowActions</code>), checked against <code>HEAD</code>.</li>
+    <li>§8 rule 6 grep: the one planned new line (above); everything else is the known list. No <code>!important</code>, <code>&lt;img&gt;</code> or inline style in the changed SCSS and components.</li>
+    <li>Dev server on 3002 answers 200 after the changes, so they compile. Claude can't see the browser.</li>
+  </ul>
+  <h4>User tests to run on 3002 (nothing below is done yet)</h4>
+  <ol>
+    <li><b>Review step, no purchase needed:</b> open the buy drawer on an ENS v1 <code>.eth</code>, a <code>.bnb</code> and an <code>.arb</code> listing: new Ownership line and note. Then a UD, a wrapped ENS and an ENSv2 listing: today's "transfers on chain instantly", no note. Light and dark.</li>
+    <li><b>Bought screen, needs a real purchase</b> (cheapest on BNB Chain or Arbitrum): after buying, the panel appears under the summary card within a few seconds; footer is Take control, View Receipt, Keep browsing. Later hides the panel and the footer goes back to View Receipt and Keep browsing.</li>
+    <li><b>Take control:</b> confirm in the wallet → "Taking control of…" with a working explorer link → step 2 → Point to my wallet → "You control … and it points to your wallet."; footer back to View Receipt.</li>
+    <li><b>Reject in the wallet</b> once on each step: back to the same step, no error.</li>
+    <li><b>Wrong chain:</b> switch the wallet to Polygon before pressing Take control: footer says "Switch to <code>&lt;chain&gt;</code>".</li>
+    <li><b>A UD purchase</b> still shows today's Bought screen exactly.</li>
+  </ol>
+  <h4>Found by the user (8 Dec) and fixed</h4>
+  <ul>
+    <li><b>The new Ownership line ran past the drawer's edge</b> ("…gives you full cont", user's screenshot, dark theme). Cause: <code>KeyValueRows</code> keeps every value on one line (<code>white-space: nowrap</code>), right for amounts, wrong for a sentence. Fix: a new optional <code>wrap</code> on one row (<code>.wrapRow</code>: label keeps its width, value wraps in the space left), used only by the take control Ownership row. Every other row of every list is unchanged.</li>
+    <li><b>Second screenshot (user, 8 Dec, dark): the wrapped Ownership value was right aligned and the new text too faint.</b> Fixed: a wrapping row's value is now left aligned (<code>.wrapRow .value</code>); the take control Ownership value uses the primary text colour instead of muted; the panel's body text uses the primary text colour instead of secondary (white in dark, near black in light); Keep browsing on the Bought screen is back to the primary colour like View Receipt (it had been dimmed by mistake). The extra note under the expiry line was already the primary colour.</li>
+    <li><b>Test order changed (user, 8 Dec):</b> phase 5 (receipt) is finished first, so one real purchase tests the Bought screen and the receipt together.</li>
+  </ul>
+  <h4>In plain words</h4>
+  <ul>
+    <li>Buyers of ENS v1 and SPACE ID names now see, before paying, that one more small step will be needed, and right after buying, the Bought screen offers that step with the box you approved. Every other name looks exactly as before.</li>
+  </ul>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">5</span><h3>Receipt page</h3><span class="tag todo">Built; tested together with phase 4 by one purchase</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 448 of 448 tests, tsc and ESLint clean (0 warnings) · receipt route compiles on 3002 (200)</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>pages/receipt/[orderHash].tsx</code>: calls <code>useClaimControl</code> with the receipt row (<code>domainName</code>, <code>tld</code>, <code>chainId</code>, <code>tokenContract</code>, <code>tokenId</code>), on only when the row has <code>needsClaimControl: true</code>, with <code>expectedWallet</code> = the row's <code>buyer</code>. Draws <code>TakeControlPanel</code> (card variant, every button on the panel) between the receipt cards and What next. Connect wallet opens the usual wallet popup (<code>useAppKit().open({ view: 'Connect' })</code>, as the buy drawer does).</li>
+    <li><code>receipt.module.scss</code>: <code>.takeControl</code>, the same 35px side margin as the What next card; hidden when printing ("Download receipt"), since it's an action, not part of the receipt.</li>
+    <li><code>TakeControlPanel</code>: optional <code>onConnectWallet</code>; in the wrong wallet state it adds a Connect wallet button. Label in <code>takeControlCopy.ts</code> (<code>CONNECT_WALLET_LABEL</code>), locked by the wording test.</li>
+    <li><code>useClaimControl</code>, three additions: <code>walletConnected</code> in what it returns; it waits in <code>checking</code> while wagmi reconnects the wallet on page load (no flash of "Connect the wallet…"); and for a viewer who isn't the buyer it first reads the chain and shows the connect line only while the <b>buyer</b> still holds the name and isn't its manager, otherwise nothing.</li>
+    <li>Preview page: a "no wallet connected" state added.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>Q6 (user, 8 Dec): the approved line plus a Connect wallet button</b> when no wallet is connected. A different connected wallet gets the line only (approved part D).</li>
+    <li><b>Visitors see nothing once the buyer has control.</b> Found while looking at uat: the five flagged sales there have all been reclaimed already or have moved to another wallet, yet the first version would have asked any visitor to "Connect the wallet that bought this name". Receipts are shareable links, so the hook now checks the buyer's own state on chain before asking.</li>
+    <li><b>The page wires the hook</b> (CLAUDE.md §8 rule 7: data in the page, through hooks); the panel stays a drawing only.</li>
+    <li><b><code>setUpAppKit()</code> during render,</b> exactly as <code>BuyFlowModal</code>, <code>ListingFlowModal</code> and <code>BulkListingFlowModal</code> already do.</li>
+  </ul>
+  <h4>Live look at uat's flagged sales (read only, 8 Dec)</h4>
+  <div class="tablecard"><table>
+    <thead><tr><th>Receipt</th><th>Buyer still holds</th><th>Buyer is manager</th><th>What the receipt shows</th></tr></thead>
+    <tbody>
+      <tr><td>guruprasad.bnb <code>0x58a3…9eb4</code></td><td>Yes</td><td>Yes</td><td>Nothing, for everyone (already reclaimed)</td></tr>
+      <tr><td>mohitagar.bnb <code>0x2cb9…9959</code></td><td>Yes</td><td>Yes</td><td>Nothing, for everyone (already reclaimed)</td></tr>
+      <tr><td>moagrw.arb <code>0xabd8…6a2c</code>, <code>0x3e03…d148</code>; guruprasad.bnb <code>0x44bc…d15b</code></td><td>No (resold)</td><td>No</td><td>Nothing, for everyone</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">lalitpur.eth (Ethereum) has no flag on its receipt, so it's a wrapped ENS or ENSv2 name: correct. So no existing receipt can show the Take control state; the new purchase in the test below is needed.</p>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 448 of 448. <code>npx tsc --noEmit</code>: clean. ESLint on the receipt page, preview, panel, KeyValueRows, AfterYouBuySection, hook and types: 0 errors, 0 warnings.</li>
+    <li>Receipt and preview routes answer 200 on 3002 after the changes.</li>
+  </ul>
+  <h4>Combined user test, phases 4 and 5 (one purchase of a .bnb or .arb name)</h4>
+  <ol>
+    <li><b>Before buying:</b> the review step's new Ownership line now wraps inside the drawer (light and dark, phone width too). A UD listing is unchanged.</li>
+    <li><b>Buy</b> a cheap .bnb or .arb name. Bought screen: the panel appears within a few seconds; footer Take control, View Receipt, Keep browsing.</li>
+    <li><b>Press View Receipt</b> (don't take control yet): the receipt shows the panel above What next with Take control and Later.</li>
+    <li><b>On the receipt</b>, open the same page in a private window with no wallet: "Connect the wallet that bought this name" + Connect wallet. With a different wallet: the line only.</li>
+    <li><b>Back with the buying wallet:</b> reject in the wallet once (panel stays), then Take control → "Taking control of…" with a working explorer link → step 2 → Point to my wallet → "You control … and it points to your wallet."</li>
+    <li><b>Reload the receipt:</b> nothing shows now (you're the manager). Print preview never shows the panel.</li>
+    <li><b>Wrong chain:</b> at any step, switch the wallet to Polygon: the button becomes "Switch to <code>&lt;chain&gt;</code>".</li>
+  </ol>
+  <h4>In plain words</h4>
+  <ul>
+    <li>The receipt now offers the same Take control box to the buyer until they've done it. Someone else opening the link is asked to connect the buying wallet, but only while the step is really still needed; after that, the receipt looks exactly as before.</li>
+  </ul>
+</div>
+
+<div class="phase" id="spaceid-finding">
+  <div class="phase-head"><span class="num">!</span><h3>Finding from the user's purchase: SPACE ID moves the manager on its own</h3><span class="tag done">Decided 8 Dec</span></div>
+  <p class="meta">8 Dec 2026 · user bought guruprasad.bnb on BNB Chain for 0.01 USDT (tx <code>0x9bc7…7cbe</code>, receipt <code>0xfe97…fb66</code>) on localhost:3002 against uat · checked by Claude with read only chain calls</p>
+  <h4>What the user saw</h4>
+  <ul>
+    <li>Review step: the new Ownership line and note (after the alignment and colour fixes).</li>
+    <li>Bought screen: no Take control panel; today's footer (View Receipt, Keep browsing).</li>
+  </ul>
+  <h4>Why: the chain</h4>
+  <ul>
+    <li>Right after the sale, the buyer <code>0x8FD5…e4D0</code> is both the NFT holder and the registry manager. Check (c) correctly said there is nothing to take, so the panel stayed hidden. The code did what the brief says.</li>
+    <li>The purchase transaction itself contains a BNB registry <code>NewOwner(…, buyer)</code> event, next to the NFT transfer. The SPACE ID registrar moves the manager to the new holder as part of every transfer.</li>
+    <li>Same in every other SPACE ID sale on uat that could be read: moagrw.arb twice (Arbitrum registry <code>NewOwner</code> to buyers <code>0x5b1c…A24E</code> and <code>0xD32d…99c2</code>) and mohitagar.bnb (BNB registry <code>NewOwner</code> to <code>0x27d3…9Cc8</code>).</li>
+    <li><b>So SPACE ID .bnb and .arb buyers never need reclaim.</b> The brief's simulation showed reclaim <i>works</i> for SPACE ID, not that it's <i>needed</i>. ENS v1 is different: its registrar does not touch the registry on transfer (the vitalik.eth split is live proof).</li>
+    <li><b>But the address record does not move.</b> guruprasad.bnb's resolver <code>0x7A18…3C1D</code> still points the name at <code>0x2030…f238</code>, neither the buyer nor the seller of this sale. Anything sent to guruprasad.bnb goes there until the buyer changes it. Step 2 (Point to my wallet) would fix that; step 1 is not needed.</li>
+  </ul>
+  <h4>Checked again, fully decoded (user asked "are you sure?", 8 Dec)</h4>
+  <div class="tablecard"><table>
+    <thead><tr><th>Sale</th><th>NFT to buyer, token id = receipt</th><th>Registry NewOwner: parent = namehash(tld), label = keccak(name)</th><th>New manager = buyer</th></tr></thead>
+    <tbody>
+      <tr><td>guruprasad.bnb <code>0x9bc7…</code> (the user's purchase)</td><td>Yes</td><td>Yes, after the NFT transfer</td><td>Yes</td></tr>
+      <tr><td>guruprasad.bnb <code>0xed9b…</code>, <code>0x46e2…</code></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>moagrw.arb <code>0x0718…</code>, <code>0x80f7…</code></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><td>mohitagar.bnb <code>0x951e…</code></td><td colspan="3">Old receipt not served by any public RPC now; an earlier read showed a registry NewOwner to its buyer</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Every one of these transactions calls only Seaport, which only transfers the NFT, and only the registrar may set a .bnb or .arb name's manager: so the registrar does it inside every transfer. Not proven here: the address record staying stale was checked on guruprasad.bnb only; that ENS v1 still needs reclaim rests on the live vitalik.eth split and the reclaim estimate, not on an ENS v1 sale of ours.</p>
+  <h4>What is now wrong</h4>
+  <ul>
+    <li>The approved review step note "ENS v1 and SPACE ID names need one small extra transaction after purchase to make you the manager" is untrue for SPACE ID, and the Ownership line "then one more step gives you full control" too.</li>
+    <li>The backend flags SPACEID_BNB and SPACEID_ARB with <code>needsClaimControl: true</code> (config and receipts), which is what drives that copy.</li>
+  </ul>
+  <h4>Decision (user, 8 Dec, option 2 of the note to Mohit sir)</h4>
+  <ul>
+    <li><b>ENS v1:</b> works as in the brief (Take control, then Point to my wallet).</li>
+    <li><b>SPACE ID .bnb and .arb:</b> no step 1. After a purchase (Bought screen and receipt only), offer only "Point to my wallet" when the address record points to another wallet; otherwise show nothing. No My Domains badge for SPACE ID.</li>
+    <li>New and changed wording drawn for approval: <code>wording/spaceid-wording.html</code> (parts A to E). The code changes after approval.</li>
+  </ul>
+  <h4>Not tested yet</h4>
+  <ul>
+    <li>Nothing of the Take control flow itself: it can only show for ENS v1 today. ENS v1 on Ethereum is cheap right now (gas about 0.19 gwei on 8 Dec; reclaim about 46,300 gas is a few cents).</li>
+  </ul>
+</div>
+
+<div class="phase" id="spaceid-change">
+  <div class="phase-head"><span class="num">4b</span><h3>SPACE ID change: point step only</h3><span class="tag done">Main path passed (user, 8 Dec)</span></div>
+  <p class="meta">8 Dec 2026 · not committed · wording approved by the user 8 Dec (spaceid-wording.html, A to E) · 457 of 457 tests, tsc clean, ESLint 0 errors (2 old warnings) · receipt and preview compile on 3002 (200)</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>data/marketplace/claimControl.ts</code>: <code>CLAIM_CONTROL_MODES</code>: ENS_V1 <code>reclaim</code>, SPACEID_BNB and SPACEID_ARB <code>pointOnly</code>.</li>
+    <li><code>helpers/marketplace/claimControl.ts</code>: <code>claimControlModeFor</code> (ENS v1 only when the config flags it; SPACE ID whatever the backend flag says, so the point step survives if the backend turns its flag off as suggested to Mohit sir); <code>claimControlRegistryFor</code> now follows the mode; <code>pointOnlyReady</code> (wallet holds and manages the name); the My Domains batch keeps ENS v1 rows only (part E).</li>
+    <li><code>useClaimControl</code>: SPACE ID path: after the reads (still waiting for the buyer to show as holder after a purchase), if the wallet holds and manages the name it goes straight to the point step; already pointing to the wallet, or not pointable here, shows nothing. The receipt's visitor check does the same for the buyer. The point step now has a low gas check for both ENS v1 and SPACE ID. Returns <code>mode</code>.</li>
+    <li><code>takeControlCopy.ts</code>: <code>mode</code> input; SPACE ID title, body and low gas line as approved; low gas button follows the step.</li>
+    <li><code>useBuyFlowActions</code>: <code>claimControlMode</code>; <code>needsClaimControl</code> (the review note) is now ENS v1 only. <code>AfterYouBuySection</code> note: "ENS v1 names need…". <code>BuyFlowModal</code> turns the panel on for both modes and passes <code>mode</code>.</li>
+    <li>Receipt: the hook is on for every loaded receipt and decides from the sale's collection (shows nothing for UD, wrapped ENS, ENSv2); passes <code>mode</code>.</li>
+    <li>Tests: 9 more (457): mode per provider, <code>pointOnlyReady</code>, the batch keeping ENS v1 only, and the approved SPACE ID wording. Preview page: 8 SPACE ID states.</li>
+  </ul>
+  <h4>Live prediction for the user's guruprasad.bnb (read only, 8 Dec)</h4>
+  <ul>
+    <li>Buyer <code>0x8FD5…e4D0</code> holds and manages it; it points to <code>0x2030…f238</code>; a <code>setAddr</code> to the buyer from the buyer estimates at 41,486 gas, about 0.0000031 BNB with the margin; the buyer has 0.00012 BNB. So its receipt should show "One more step: point guruprasad.bnb to your wallet." with Point to my wallet.</li>
+  </ul>
+  <h4>User test results (user, 8 Dec, localhost:3002 against uat, BNB Chain mainnet, MetaMask, screenshots)</h4>
+  <div class="tablecard"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Receipt with Account 3 (not the buyer) connected</td><td>Pass: "One more step: point guruprasad.bnb to your wallet." + "Connect the wallet that bought this name", no button</td></tr>
+      <tr><td>Receipt with Account 1 (the buyer) on BNB Chain</td><td>Pass: point panel with Point to my wallet and Later</td></tr>
+      <tr><td>Point to my wallet, confirmed in MetaMask</td><td>Pass: "Pointing guruprasad.bnb to your wallet" with a spinner and View on explorer, then "✓ You control guruprasad.bnb and it points to your wallet."</td></tr>
+      <tr><td>On chain afterwards (read by Claude)</td><td>Pass: addr(guruprasad.bnb) = <code>0x8FD5…e4D0</code> (was <code>0x2030…f238</code>); manager unchanged, the buyer</td></tr>
+    </tbody>
+  </table></div>
+  <h4>More user checks (user, 8 Dec)</h4>
+  <div class="tablecard"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Reload the receipt as the buyer after done</td><td>Pass: panel gone</td></tr>
+      <tr><td>Receipt in a private window, no wallet, after done</td><td>Pass: nothing shows (the name points to the buyer, so nothing is left to ask)</td></tr>
+      <tr><td>Review step of a .bnb listing (0.15 USDT, seller 0xeF51…5494)</td><td>Pass: "transfers on chain instantly", no extra note</td></tr>
+      <tr><td>Review step of an ENS v1 .eth listing</td><td>Not possible: no ENS v1 listing on uat</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Not covered yet: reject in MetaMask on the point step, the Connect wallet button (only shows while the step is still needed, so it needs a fresh SPACE ID purchase pointing elsewhere), the View on explorer link opening, and everything ENS v1 (no ENS v1 listing on uat to buy).</p>
+  <h4>User test to run</h4>
+  <ol>
+    <li>Open <code>/receipt/0xfe979895e23cf95722c6ce331e7d2941d5df3fc7567b80853639630fcebbfb66</code> with the buying wallet (Account 1, <code>0x8FD5…e4D0</code>) on BNB Chain: the point panel.</li>
+    <li>Same receipt with Account 3 connected: the title and "Connect the wallet that bought this name", no button. In a private window with no wallet: the same plus Connect wallet.</li>
+    <li>Back on Account 1: reject once in MetaMask (panel stays), then Point to my wallet → "Pointing…" with a working BscScan link → "You control guruprasad.bnb and it points to your wallet."</li>
+    <li>Reload: nothing shows (it now points to you).</li>
+    <li>Review step of any .bnb or .arb listing: "transfers on chain instantly", no note. An ENS v1 .eth listing: the new line and "ENS v1 names need…".</li>
+  </ol>
+</div>
+
+<div class="phase" id="phase-6">
+  <div class="phase-head"><span class="num">6</span><h3>My Domains: Needs control badge (ENS v1 only)</h3><span class="tag todo">Built; can't be seen live without an ENS v1 name that needs control</span></div>
+  <p class="meta">8 Dec 2026 · not committed · 458 of 458 tests, tsc and ESLint clean · My Domains and the preview compile on 3002 (200)</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>composites/my-domains/take-control/NeedsControlChip</code>: the amber "Needs control" pill (same pill as PendingCancelChip's warning look) with the approved tooltip "You hold this name but the previous owner still manages it. Take control to fix this."</li>
+    <li><code>MyDomainRow</code> and <code>MyDomainCard</code>: optional <code>needsControl</code> and <code>onTakeControl</code>. The chip sits next to the chain badge (row) or the status chip (card); a Take control button stacks above the row's usual action (List, Delist, Renew…), the same way Delist sits above Edit price, so the Action column keeps its width. Hidden in bulk mode. Every other row and card is laid out exactly as before (the new wrapper uses <code>display: contents</code> when off).</li>
+    <li><code>MyDomainsTable</code>: passes <code>needsControl</code> (a set of row ids) and <code>onTakeControl</code> through.</li>
+    <li><code>pages/seller-hub/my-domains</code>: <code>useClaimControlBatch</code> on every row (it keeps only ENS v1 rows and reads them in one Multicall3 call per chain); a popup (the shared <code>Modal</code>, title "Take control of <code>&lt;name&gt;</code>") with <code>TakeControlPanel</code>, driven by <code>useClaimControl</code> for the picked name. Done rechecks the badges; Later, or a name that turns out to need nothing, closes the popup.</li>
+    <li><code>takeControlCopy.ts</code>: the four approved part E strings (badge, tooltip, row action, popup title), locked by a test. Preview page: the chip and button.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>The page wires both hooks</b> (CLAUDE.md §8 rule 7); the row, card, table and chip only draw. No new hook import in any composite (rule 6 grep: nothing new).</li>
+    <li><b>The badge is checked against the connected wallet.</b> A row held by another of the account's wallets gets no badge until that wallet is connected (check b).</li>
+    <li><b>SPACE ID gets no badge</b> (approved SPACE ID wording part E).</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>458 of 458 tests; tsc clean; ESLint clean on the page, listings, chip and panel folders.</li>
+    <li>§8 rule 6 grep on <code>composites/my-domains</code>: no new hook imports. <code>layer_audit.py</code>: nothing for the new files. No <code>!important</code>, <code>&lt;img&gt;</code> or inline style.</li>
+  </ul>
+  <h4>User checks</h4>
+  <ol>
+    <li>My Domains with your usual wallet: looks exactly as before (no badge on UD, SPACE ID or wrapped ENS names); bulk list and bulk delist still work.</li>
+    <li>The preview page: the chip (hover for the tooltip) and the button, both themes.</li>
+    <li>The real badge, popup and Take control need a wallet holding an unwrapped ENS v1 name whose manager is someone else: same blocker as the ENS v1 purchase test.</li>
+  </ol>
+</div>
+
+<h2 id="review-14dec">Mohit sir's review fixes (14 Dec 2026)</h2>
+<p>All four points checked against origin/feature/take-control fcdcbdf; all four were real. Fixed on feature/take-control; wording of fix 1 approved by the user, committed 4876fd1 and pushed 14 Dec. The local preview page was not pushed.</p>
+<h3>Built</h3>
+<ol>
+  <li><strong>False "failed" after a successful transaction.</strong> <code>useClaimControl.ts</code>: after a mined reclaim or setAddr, the chain is read for about 40 seconds (20 × 2s, was 6 × 2s). If the read RPC still lags, a new state <code>syncing</code> shows "Your transaction was sent, but &lt;chain&gt; hasn't shown it yet. This can take a few minutes. No need to send it again." with <strong>Check again</strong> (reads only, about 12 seconds), View on explorer and Later. <code>failed</code> is now only shown when the transaction reverted or nothing was sent. While syncing, a wallet or chain change and <code>recheck</code> look for the sent transaction instead of rerunning step 1, so the paid button can't come back. A read that throws during the wait counts as "not yet". Files: <code>useClaimControl.ts</code>, <code>types/marketplace/claimControl.ts</code> (state + <code>checkAgain</code>), <code>takeControlCopy.ts</code>, <code>TakeControlPanel.tsx</code> (<code>onCheckAgain</code>), wired in <code>BuyFlowModal</code>, the receipt and My Domains.</li>
+  <li><strong>Raw pixel sizes.</strong> <code>AfterYouBuySection .claimNote</code> and the <code>TakeControlPanel</code> title, body, note, Later and link now use <code>--text-nav</code> (14px), <code>--text-small-13</code>, <code>--leading-normal</code>, <code>--space-3</code>. The body was 13.5px (no token), now 13px; line heights move by under 1px. The check icon keeps a 1px optical nudge (commented). Receipt's 35px margin unchanged, as Mohit sir agreed.</li>
+  <li><strong>Tooltip not keyboard reachable.</strong> <code>NeedsControlChip</code> and the older <code>PendingCancelChip</code> (same problem) are now focusable (<code>tabIndex=0</code>, focus ring) and carry the tooltip text as <code>aria-describedby</code> for screen readers.</li>
+  <li><strong>Unused handler.</strong> <code>handleConnectWallet</code> removed from <code>BuyFlowModal</code>, plus the <code>useAppKit</code> call and import that only it used (it predates this branch).</li>
+</ol>
+<h3>Checks</h3>
+<ul>
+  <li>vitest: 496 of 496 (4 new syncing tests in takeControlCopy.test.ts).</li>
+  <li>tsc clean; eslint clean on every touched file (one old warning in useBuyFlowActions.ts, not touched).</li>
+  <li>Not yet: a real slow RPC case is hard to reproduce on demand; the syncing panel can be seen on /design-preview/take-control (three NEW rows). Keyboard Tab to the My Domains badge to check by hand.</li>
+</ul>
+<h3>In plain words</h3>
+<p>If the network we read from is slow after a buyer takes control or points their name, they no longer see a scary "it failed" message with a button that would make them pay again. They see a calm "it was sent, the network is catching up" message with a Check again button that costs nothing. The small text sizes now use the design system's sizes, the "Needs control" badge can be reached with the keyboard, and a leftover unused function is gone.</p>
+<p>Wording for approval: <code>wording/syncing-wording.html</code>.</p>
+
+<h2 id="open">Open questions</h2>
+<div class="card">
+  <div class="tablecard"><table>
+    <thead><tr><th>#</th><th>Question</th><th>For</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Q1</td><td>Registry field on <code>/config</code></td><td>Guru</td><td>Open; frontend map used meanwhile</td></tr>
+      <tr><td>Q2</td><td>Copy approval</td><td>User</td><td>Approved 8 Dec (phase 0)</td></tr>
+      <tr><td>Q3</td><td>Figma frame for the panel</td><td>Design</td><td>Open</td></tr>
+      <tr><td>Q4</td><td>ENS and SPACE ID app links</td><td>User</td><td>Open</td></tr>
+      <tr><td>Q5</td><td>Later vs Keep browsing</td><td>User</td><td>Answered 8 Dec: keep Keep browsing</td></tr>
+      <tr><td>Q6</td><td>Receipt with no wallet connected</td><td>User</td><td>Answered 8 Dec: approved line + Connect wallet button</td></tr>
+      <tr><td>Q7</td><td>Fork setup for testing</td><td>Guru</td><td>Open</td></tr>
+      <tr><td>Q8</td><td>Tell Mohit sir SPACE ID needs only "Point to my wallet" (registrar moves the manager in the sale; also corrects Trails TF7 and acceptance check 10)</td><td>User</td><td>Sent by the user 11 Dec</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<h2 id="testing">Testing log</h2>
+<p class="muted">How every phase was tested, so reviewers can judge it. <b>Automated checks</b> are run by Claude on the code (TypeScript <code>tsc</code>, ESLint, Vitest, the CLAUDE.md §8 layering greps). <b>Manual checks</b> are run by the user in the browser on <code>localhost:3002</code> against the uat backend. Claude never runs <code>next build</code> or starts a server.</p>
+<div class="card">
+  <h3>At a glance</h3>
+  <div class="tablecard"><table>
+    <thead><tr><th>Phase</th><th>Automated (Claude)</th><th>Manual / live</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>0 Wording</td><td>None (no app code); brief strings compared to the PDF</td><td>User reviewed the mockup page and approved A to F, 8 Dec</td><td>Approved</td></tr>
+      <tr><td>1 Helpers</td><td>29 new Vitest tests (432 total), tsc, ESLint, §8 greps, <code>layer_audit.py</code></td><td>None (nothing on screen)</td><td>Pass, first run</td></tr>
+      <tr><td>2 Service and hooks</td><td>2 more tests (434 total), tsc, ESLint, §8 greps, <code>layer_audit.py</code>; live read only run of the real service on Ethereum mainnet and the uat config (by Claude, public RPCs, nothing sent)</td><td>None yet: no wallet transaction sent through the hook</td><td>Pass</td></tr>
+      <tr><td>3 Panel</td><td>14 wording tests (448 total), tsc, ESLint, token check, §4 and §8 rule greps</td><td>User looked at <code>/design-preview/take-control</code> on 3002, both themes, three widths, 8 Dec</td><td>Pass</td></tr>
+      <tr><td>4 Review and Bought</td><td>448 tests, tsc, ESLint (2 old warnings), §8 greps; dev server compiles (200)</td><td>Pending: user tests 1 to 6 in the phase 4 entry (review step on flagged and unflagged listings; a real flagged purchase for the Bought screen)</td><td>Automated pass; manual pending</td></tr>
+      <tr><td>5 Receipt</td><td>448 tests, tsc, ESLint (0 warnings); receipt route compiles (200); read only chain look at uat's 5 flagged sales</td><td>Pending: combined phase 4 and 5 test (one .bnb or .arb purchase), steps 1 to 7 in the phase 5 entry</td><td>Automated pass; manual pending</td></tr>
+      <tr><td>4b SPACE ID point step</td><td>457 tests, tsc, ESLint (2 old warnings), §8 greps; live read only prediction; on chain confirmation after the user's test</td><td>User, 8 Dec: guruprasad.bnb receipt as a visitor and as the buyer, Point to my wallet end to end on BNB mainnet. Still to do: reject, reload, no wallet window, review step text</td><td>Main path pass</td></tr>
+      <tr><td>6 My Domains</td><td>458 tests, tsc, ESLint, §8 greps, layer_audit.py; page compiles (200)</td><td>Pending: My Domains unchanged for your names; preview chip. Live badge needs an ENS v1 name that needs control</td><td>Automated pass; manual pending</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+  <footer>Take control progress log · started 8 Dec 2026 · dev-docs is local only.</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

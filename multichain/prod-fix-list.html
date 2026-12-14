@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi chain prod fixes</title>
+<style>
+  :root { --bg:#f7f7f8; --card:#fff; --text:#16161a; --muted:#5d5d66; --line:#e3e3e8; --must:#c8261b; --must-bg:#fdecea; --should:#a35b00; --should-bg:#fff4e0; --ok:#1d7a3a; --ok-bg:#e6f5ea; --accent:#2639ed; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#141415; --text:#f2f2f4; --muted:#a3a3ad; --line:#2a2a2e; --must:#ff8a80; --must-bg:#3a1512; --should:#ffc26b; --should-bg:#33240b; --ok:#7ddc95; --ok-bg:#0f2a17; --accent:#8c95ff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:36px 0 12px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .summary { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px; }
+  .pill { padding:6px 12px; border-radius:999px; font-weight:600; font-size:13px; }
+  .must { background:var(--must-bg); color:var(--must); }
+  .should { background:var(--should-bg); color:var(--should); }
+  .done { background:var(--ok-bg); color:var(--ok); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:14px; }
+  .card h3 { margin:0 0 10px; font-size:16px; display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+  .id { color:var(--muted); font-weight:600; font-size:13px; }
+  .row { display:grid; grid-template-columns:130px 1fr; gap:4px 14px; margin:6px 0; }
+  .row b { color:var(--muted); font-weight:600; font-size:13px; padding-top:1px; }
+  .row div { min-width:0; overflow-wrap:anywhere; }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:13px; background:var(--bg); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:14px; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:13px; }
+  .tablewrap { overflow-x:auto; }
+  @media (max-width:600px) { .row { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Multi chain prod fixes</h1>
+  <p class="sub">Everything to fix before multi chain goes to production. Started 4 Dec 2026; new issues are added here as they come in. Branch for the fixes: <code>multichain-frontend</code>.</p>
+  <div class="summary">
+    <span class="pill done">Fixed and checked by you: 4 (P1, P2, S4, S8)</span>
+    <span class="pill should">Fixed or done, waiting for your check: 10 (S1, S2, S3, S6, S7, U1, U2, U3, U4, U5)</span>
+    <span class="pill must">Open: 2 (P3 parked, S5)</span>
+    <span class="pill should">Our own open items: 3 (O1 to O3)</span>
+    <span class="pill done">All of 4 Dec committed and pushed: 8f8aca8</span>
+  </div>
+
+  <h2>Status at a glance (end of 4 Dec)</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Id</th><th>Issue</th><th>What we changed</th><th>Main files</th><th>Status</th></tr>
+    <tr><td>P1</td><td>Buy Now on the details page failed for every listing off Polygon</td><td>The details mapper now passes the listing's chainId, tokenContract and maker to the buy drawer (Polygon UD when a reply has none)</td><td><code>helpers/marketplace/orderDetails.ts</code>, test <code>orderDetailsChain.test.ts</code></td><td>Fixed, checked by you (lalitpur.eth)</td></tr>
+    <tr><td>P2</td><td>Every price said USDT, even where the listing is paid in USDC</td><td>New coin helper (the backend's currencySymbol, else the chain's coin: USDC on Ethereum and Base, USDT elsewhere), a display coin context set by each flow root, a local USDC logo; every per listing price, balance line, button and input follows it. Trails stays USDT (Polygon only)</td><td><code>helpers/marketplace/coin.ts</code>, <code>primitives/token-suffix/DisplayCoinContext.tsx</code>, TokenSuffix, TokenChainIcon, buy drawer screens, listing and bulk drawers, ListingRow, WatchlistPriceCell, MyDomainRow and MyDomainCard, history mapper, details and receipt pages, <code>public/assets/img/my-domains/usd-coin-usdc.svg</code>, test <code>coin.test.ts</code></td><td>Fixed, checked by you (lalitpur.eth, prisonerofazkaban.u receipt)</td></tr>
+    <tr><td>P3</td><td>ENS v1 and SPACE ID buyers are never told to reclaim control</td><td>Nothing built yet; explanation, places and button options written below; email to Mohit sir drafted</td><td>(none)</td><td>Open, parked by Mohit sir until after Monday 7 Dec</td></tr>
+    <tr><td>S1</td><td>Edit price could leave the name unlisted when the backend is a block behind</td><td>One automatic retry 4 seconds after the cancel, only on CHEAPER_ORDER_STILL_VALID or 503, only right after a cancel</td><td><code>core/services/my-domains/listingOrder.service.ts</code>, <code>lib/marketplace-order-client.ts</code>, ListingFlowModal, useListingFlowActions, test <code>listingOrderRetry.test.ts</code></td><td>Fixed, waiting for your check (a normal price change still works)</td></tr>
+    <tr><td>S2</td><td>A failed config made other chains' listings look "not found"</td><td>The config hook reports a real failure (not a 404); the buy drawer waits while the config loads and shows "Couldn't load the marketplace" after a failure</td><td><code>hooks/marketplace/useMarketplaceConfig.ts</code>, <code>helpers/marketplace/config.ts</code> (isConfigFailure), useBuyFlowActions, BuyFlowModal, test <code>configFailure.test.ts</code></td><td>Fixed in the buy drawer, wording approved by you (4 Dec); My Domains notice still undecided</td></tr>
+    <tr><td>S3</td><td>"Log in first" after an expired login opened the home page</td><td>The button logs out properly first (clears cookies and cache, opens /login) when the login has expired</td><td>ListingFlowModal, BulkListingFlowModal</td><td>Fixed, waiting for your check</td></tr>
+    <tr><td>S4</td><td>The header's "Logout" or address button did nothing</td><td>Restored the click action dropped in commit a059160 (1 Oct); button kept</td><td><code>design-system/layouts/header/index.tsx</code></td><td>Fixed, checked by you</td></tr>
+    <tr><td>S5</td><td>Mobile: profile doesn't open while the address shows; reload shows "Logout"</td><td>Nothing changed; part 1 explained (the wallet connection drops on reload), part 2 not found in the code</td><td>(none)</td><td>Open, waiting for your details (what was tapped, which browser, console error)</td></tr>
+    <tr><td>S6</td><td>Bulk list asked a Polygon only seller to pick a chain</td><td>The batch chain comes from the seller's own names per mode (list or delist); one chain is picked automatically and set in the chain filter, for Bulk delist too</td><td><code>helpers/my-domains/bulkListing.ts</code> (bulkCandidateChains), <code>pages/seller-hub/my-domains/index.tsx</code>, test <code>bulkCandidateChains.test.ts</code></td><td>Fixed, waiting for your check</td></tr>
+    <tr><td>S7</td><td>Tooltips split words mid word ("selec / ting")</td><td><code>word-break: break-all</code> replaced with <code>overflow-wrap: anywhere</code> in both tooltip styles</td><td><code>primitives/tooltip/Tooltip.module.scss</code></td><td>Fixed, waiting for your check</td></tr>
+    <tr><td>S8</td><td>My Domains listings panel missing in light mode</td><td>The panel (14px inset, subtle border, 4px corners) now applies in both themes, page colour fill in light as in Figma 93:52870</td><td><code>pages/seller-hub/my-domains/my-domains.module.scss</code></td><td>Fixed, checked by you</td></tr>
+    <tr><td>S9</td><td>Expired login still looks logged in; My Domains shows 0 everywhere and "No domains match these filters"</td><td>Nothing yet; to decide on Monday 7 Dec</td><td><code>context/AuthContext.tsx</code>, <code>core/redux/api.ts</code>, <code>pages/seller-hub/my-domains/index.tsx</code></td><td>Open, decision Monday</td></tr>
+    <tr><td>U1</td><td>Bulk List cut off on the banner; Bulk delist only in Quick Actions</td><td>Bulk list, Bulk delist and "List A Domain ↗" moved into the Live Listings row (right side), as in your design; the banner keeps only its title and text; the filter row is unchanged</td><td><code>composites/marketplace/listings/ListingsHeading</code> (new optional actions slot), MyDomainsHeroBanner and its scss, <code>pages/seller-hub/my-domains/index.tsx</code></td><td>Done, waiting for your check</td></tr>
+    <tr><td>U2</td><td>Totals across chains said USDT</td><td>My Domains stat tiles and the homepage price filter label say USD</td><td>PortfolioStatsRow, <code>pages/index.tsx</code></td><td>Done, waiting for your check</td></tr>
+    <tr><td>U3</td><td>My Domains Interest values not aligned with the "Interest" heading</td><td>Values left aligned at every width like every other column (they were centred from tablet up); same left padding as the heading</td><td><code>composites/my-domains/listings/MyDomainRow/MyDomainRow.module.scss</code> (.interestCell)</td><td>Fixed, waiting for your check</td></tr>
+    <tr><td>U4</td><td>Make "My domains" stand out in the sidebar</td><td>New <code>highlight</code> flag on sidebar items, set on My domains: accent blue label, icon and count while not selected (hover too, light and dark, signed out too); the normal selected design when it is the current page</td><td><code>types/marketplace/navigation.ts</code>, <code>data/marketplace/navigation.ts</code>, <code>layouts/sidebar/SidebarNavItem</code> (tsx and scss)</td><td>Done, waiting for your check</td></tr>
+    <tr><td>U5</td><td>Tapping the wallet address in the header should open Profile's Wallets tab</td><td>The header button now opens <code>/profile?tab=wallets</code> when it shows a wallet address; when it says "Logout" (no wallet) it still logs out (S4)</td><td><code>design-system/layouts/header/index.tsx</code> (handleAccountClick, profileHref)</td><td>Done, waiting for your check</td></tr>
+    <tr><td>O1</td><td>Approval fee shown in the listing drawer is about 3x too high on Ethereum</td><td>Nothing yet (use the live gas price like the buy drawer)</td><td><code>hooks/my-domains/useNftApprovals.ts</code></td><td>Open</td></tr>
+    <tr><td>O2</td><td>A wallet that doesn't own the name reached the approval step</td><td>Nothing yet</td><td>listing drawer</td><td>Open, to investigate</td></tr>
+    <tr><td>O3</td><td>Layering: useBuyFlowActions sits in a composite folder</td><td>Nothing yet</td><td>buying-flow</td><td>To record in the layering plan</td></tr>
+    <tr><td>O4</td><td>Network error said "Polygon" on every chain</td><td>Nothing needed</td><td>BuyFlowModal</td><td>Not a bug</td></tr>
+  </table>
+  </div>
+
+  <h2>What's left</h2>
+  <div class="card">
+    <div class="row"><b>Your checks</b><div>S1 (a normal price change still works), S3 (expired login opens the login page), S6 (Polygon only account: Bulk list picks Polygon by itself), S7 (tooltip wraps between words), U1 (Bulk list and Bulk delist in the Live Listings row, light and dark, desktop, tablet, phone), U2 (USD on the stat tiles and the price filter), U3 (Interest values line up under their heading at laptop and tablet widths), U4 (My domains blue in the sidebar and mobile menu when not selected, normal when selected, light and dark), U5 (tapping the wallet address opens Profile on the Wallets tab; "Logout" still logs out).</div></div>
+    <div class="row"><b>Your decisions</b><div>Sold tab: show sold names from History (suggested defaults: sale price, dashes for renewal and interest, no new wording); S9 on Monday 7 Dec: the 401 refresh and logout fix in api.ts, and whether My Domains gets a "couldn't load" message; S2: whether My Domains gets a "couldn't load" notice too (the drawer wording is approved); S5: what was tapped and in which browser.</div></div>
+    <div class="row"><b>Mohit sir</b><div>Send the P3 email (drafted); P3 reclaim control after Monday 7 Dec.</div></div>
+    <div class="row"><b>Guru (backend)</b><div>Orders don't carry <code>currencySymbol</code> yet (the chain fallback labels them correctly); History duplicate DELIST rows and the missing LISTING row (2 Dec).</div></div>
+    <div class="row"><b>Then</b><div>Committed and pushed as 8f8aca8 on origin/multichain-frontend (4 Dec). Next, the before PR steps: rebase on uat, all checks and the layering greps, the PR description. O1 and O2 after that.</div></div>
+    <div class="row"><b>Testing</b><div>Gate B is complete: real buys passed on all 5 chains (Arbitrum, BNB, Polygon direct and Trails on 3 Dec; Base prisonerofazkaban.u and Ethereum lalitpur.eth on 4 Dec).</div></div>
+    <div class="row"><b>Checks today</b><div>Typecheck clean, 403 tests pass (28 new today), lint: no new warnings.</div></div>
+  </div>
+
+  <h2>Must fix before prod</h2>
+
+  <div class="card">
+    <h3><span class="id">P1</span> Buy Now on the details page fails for every listing not on Polygon <span class="pill must">Must</span></h3>
+    <div class="row"><b>Reported</b><div>Review, 4 Dec</div></div>
+    <div class="row"><b>What happens</b><div>Opening <code>tullu.eth</code> (ENS v2, 100 USDC) from its details page and pressing Buy Now shows "Couldn't load this listing". Buying the same name from the homepage works.</div></div>
+    <div class="row"><b>Cause (checked)</b><div><code>src/helpers/marketplace/orderDetails.ts</code> (<code>mapOrderDetailToMarketplaceOrder</code>, around line 42) builds the listing without <code>chainId</code> or <code>tokenContract</code>, so the buy drawer assumes Polygon and rejects the order. The homepage mapper (<code>useLiveListings</code>) passes both. This mapper is used by <code>pages/details/[orderId].tsx</code>, so it isn't dead code as an earlier note said.</div></div>
+    <div class="row"><b>Fix</b><div>Done 4 Dec: <code>mapOrderDetailToDomainOverview</code> now takes the chain and contract from the order with <code>listingTargetOf</code> (Polygon UD when a reply has none, same as the homepage) and passes <code>chainId</code>, <code>tokenContract</code> and <code>maker</code> on the listing. The chain badge and renewal use the same values. The receipt mapper was left alone: it never opens the buy drawer. New test <code>orderDetailsChain.test.ts</code> (Ethereum ENS v2 and the no chain fallback). Typecheck clean, 377 tests pass, lint clean.</div></div>
+    <div class="row"><b>Status</b><div>Fixed and checked by you on 4 Dec (lalitpur.eth details page: Buy Now opens the drawer on Ethereum). Committed in 8f8aca8.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">P2</span> Every price says USDT, even where the listing is paid in USDC <span class="pill must">Must</span></h3>
+    <div class="row"><b>Reported</b><div>Mohit sir, 4 Dec, and the review</div></div>
+    <div class="row"><b>Decision</b><div>Show the real coin everywhere ("har jagah"): Polygon, Arbitrum, BNB show <b>USDT</b> (USDT0 too); Ethereum and Base show <b>USDC</b>. Ethereum stays on USDC in the backend config for now ("abhi usdc rakho"). Replaces the 1 Dec Q16 decision that the label stays USDT.</div></div>
+    <div class="row"><b>Where</b><div>Buy drawer (price, balance line, "Not enough", approval step, pending and receipt), single and bulk listing forms, listings table rows and cards, details page, watchlist, My Domains rows and cards, history, receipts. About 25 places hardcode "USDT".</div></div>
+    <div class="row"><b>Balance check</b><div>Only the word is wrong. The buy flow reads the balance, allowance and order currency from the listing's chain coin in the config (<code>useBuyFlowActions.ts</code> lines 154 to 158 and 246), so on Base and Ethereum it really checks USDC. Risk: a buyer who sees "Not enough USDT" may buy the wrong token.</div></div>
+    <div class="row"><b>Fix</b><div>One helper that returns the display coin for a chain, from the backend's <code>currencySymbol</code> on the order or the config's chain currency, with USDT0 shown as USDT. Use it on every screen above.</div></div>
+    <div class="row"><b>Estimate</b><div>2 to 3 hours plus about 30 minutes of checking</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>New pure helper <code>helpers/marketplace/coin.ts</code> (<code>displayCoinFor</code>, <code>displayCoinOfRow</code>: the backend's <code>currencySymbol</code> first, else the chain's currency in the config) and a local USDC logo. A display only <code>DisplayCoinProvider</code> is set once at each flow root (buy drawer, single and bulk listing drawers, details and receipt pages); <code>TokenSuffix</code>, <code>TokenChainIcon</code> and the price inputs read it, USDT by default. Changed: buy drawer (pay with card, balance line, "Not enough", approve button and step, pending checklist, review and bought amounts), listing form price input and min price message, bulk price inputs and totals, bulk delist list, listings table rows and promoted cards (<code>priceCurrency</code> from the three mappers), watchlist price cell (new <code>priceCoin</code>), My Domains rows and cards, history amounts and logo, details and receipt pages. New tests <code>coin.test.ts</code>. Typecheck clean, 387 tests pass, lint: only the 3 old warnings.</div></div>
+    <div class="row"><b>Left as USDT</b><div>Trails text (Trails pays in USDT on Polygon only); the receipt's "USDT equivalent" network fee line (never shown for real orders). Totals that add several chains together now say <b>USD</b> (user, 4 Dec): My Domains stat tiles ("USD · $x", "USD live on sale") and the homepage price filter label (it already compares dollar values). The Profile currency preference already reads USD and was left alone.</div></div>
+    <div class="row"><b>Status</b><div>Fixed and checked by you on 4 Dec (lalitpur.eth: header price, pay with card, balance line, listing price and "Approve USDC, then buy" all say USDC with the USDC logo). Committed in 8f8aca8.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">P3</span> ENS v1 and SPACE ID buyers are never told to reclaim control <span class="pill must">Must</span></h3>
+    <div class="row"><b>Reported</b><div>Review, 4 Dec. Live on uat now.</div></div>
+    <div class="row"><b>What happens</b><div>For these collections, owning the NFT isn't enough: the buyer must reclaim control, or the seller keeps control of the name's records. The drawer says "Ownership: transfers on chain instantly" and never mentions it.</div></div>
+    <div class="row"><b>Cause (checked)</b><div>The config sets <code>needsClaimControl: true</code> for these collections (<code>types/marketplace/config.ts</code>), but no screen reads it. The wording is in <code>AfterYouBuySection.tsx</code> line 18.</div></div>
+    <div class="row"><b>Fix</b><div>When the listing's collection has <code>needsClaimControl</code>, show a reclaim step after purchase (in the drawer and on the receipt) and change the "Ownership" line. New wording, so it needs an approved mockup first.</div></div>
+    <div class="row"><b>In plain words</b><div>Two things move separately for these names: owning the NFT (moves to the buyer instantly, can't be taken back) and controlling the name's records, like which wallet the name points to (stays with the seller until the buyer sends one extra "reclaim" transaction). Until then the seller could, for example, point the name at their own wallet so money sent to the name goes to them.</div></div>
+    <div class="row"><b>Which names</b><div>Live uat config: SPACE ID on Arbitrum (.arb) and BNB (.bnb), and ENS v1 plain .eth need it. ENS wrapped, ENS v2 (like tullu.eth) and UD on Polygon and Base don't.</div></div>
+    <div class="row"><b>Suggested places</b><div>1. Before buying, in the review drawer's "After you buy": for these names only, change the Ownership line and add a short note that one more transaction is needed and the seller can change the records until then. 2. Right after buying, on the Bought screen: a clear "One more step: take control of [name]" box with a button (most important spot). 3. Receipt and order details page, under "What next", as a lasting reminder. 4. Later, optional: My Domains "Needs attention", listing bought names not yet reclaimed (needs an on chain read).</div></div>
+    <div class="row"><b>Button options</b><div>A (suggested for now): the button opens the name's page on the official site (ENS app for .eth, SPACE ID for .arb and .bnb) where the buyer reclaims; no new contract code. B (later): send the reclaim transaction from our own drawer; smoother but new on chain code, about a day plus testing per chain.</div></div>
+    <div class="row"><b>Plan when picked up</b><div>Places 1, 2 and 3 with option A, then option B and the My Domains reminder if Mohit sir wants them. First step: a wording mockup page for approval.</div></div>
+    <div class="row"><b>Status</b><div>Open, parked. 4 Dec: Mohit sir said to put it in an email and skip it for now; he'll explain after Monday (7 Dec).</div></div>
+  </div>
+
+  <h2>Should fix</h2>
+
+  <div class="card">
+    <h3><span class="id">S1</span> Edit price can leave the name unlisted <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>Review, 4 Dec</div></div>
+    <div class="row"><b>What happens</b><div>The new price is posted as soon as the old listing's cancel is mined. If the backend's RPC is a block behind, it rejects the new price with <code>CHEAPER_ORDER_STILL_VALID</code> or a 503. The name ends up unlisted with a "list again" toast.</div></div>
+    <div class="row"><b>Fix</b><div>Retry the post once automatically after a few seconds on those two errors, before falling back to the toast.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div><code>listingOrder.service.ts</code>: new <code>postWithRetryAfterCancel</code> waits 4 seconds (<code>RELIST_RETRY_DELAY_MS</code>) and posts once more when the backend answers <code>CHEAPER_ORDER_STILL_VALID</code> or 503 (<code>isBackendBehindChain</code> in <code>lib/marketplace-order-client.ts</code>). Only right after a cancel: <code>beforePost</code> now returns true when it just cancelled the old listing (ListingFlowModal), so a normal first listing and bulk listing never wait or retry. A second failure, or any other error, still shows the existing "list again" toast. The drawer stays on its publishing screen during the wait. New test <code>listingOrderRetry.test.ts</code> (6 cases). Typecheck clean, 393 tests pass, lint: only an old warning.</div></div>
+    <div class="row"><b>Status</b><div>Fixed, committed in 8f8aca8. Hard to trigger by hand (needs the backend a block behind); check that a normal price change still works.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S2</span> Misleading screen when the config fails to load <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>Review, 4 Dec</div></div>
+    <div class="row"><b>What happens</b><div>If <code>/marketplacev2/config</code> fails, listings on chains other than Polygon show "not found" instead of a network error.</div></div>
+    <div class="row"><b>Fix</b><div>Tell "config failed" apart from "chain not supported" and show a network error with a retry for the first. Wording to approve.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div><code>useMarketplaceConfig</code> now reports <code>failed</code> (pure rule <code>isConfigFailure</code> in <code>helpers/marketplace/config.ts</code>: a request error or a garbled reply; not a 404, which means the endpoint isn't deployed, and not while loading). The buy drawer's <code>loadOrder</code> returns <code>config-loading</code> while the config is on its way (the drawer stays on its loading screen and reloads by itself once it arrives, no "not found" flash) and <code>config-error</code> after a failure, which shows a new "Couldn't load the marketplace" screen instead of "Couldn't load this listing". New test <code>configFailure.test.ts</code>. Typecheck clean, 398 tests pass, lint: only old warnings.</div></div>
+    <div class="row"><b>Wording (approved 4 Dec)</b><div>Title "Connection issue". Heading "Couldn't load the marketplace". Text "The marketplace's settings didn't load, so this listing can't be read right now. Check your connection, then close this and try again. Nothing was charged."</div></div>
+    <div class="row"><b>Not covered yet</b><div>My Domains has the same root cause: with a failed config, names off Polygon quietly show as not listable ("Coming soon") instead of an error. Waiting for the user's decision on whether to add a notice there.</div></div>
+    <div class="row"><b>Status</b><div>Fixed in the buy drawer, not committed. Wording approved by you on 4 Dec. Still open: whether My Domains gets a notice too.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S3</span> "Log in first" after an expired login opens the home page, not the login page <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec</div></div>
+    <div class="row"><b>What happens</b><div>In the listing drawer, when verifying the wallet finds the site login expired, the drawer offers "Log in first". Pressing it lands on the home page instead of the login page.</div></div>
+    <div class="row"><b>Cause (checked)</b><div>The button did go to <code>/login</code>, but the old login cookie is still in the browser, so the app still thinks you're logged in, and the route guard (<code>src/component/ProtectedRoute.tsx</code> lines 67 to 81) sends a logged in visitor away from <code>/login</code> to <code>/</code>.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>In the single and bulk listing drawers, the button now calls the app's own <code>logout()</code> when the login has expired: it clears the cookies and the cached data and opens <code>/login</code>, which the guard then allows. A visitor who really is logged out still goes straight to <code>/login</code>. The buy drawer has no "login expired" state, only real logged out visitors, so it was already fine. Typecheck clean, 398 tests pass, lint: only an old warning.</div></div>
+    <div class="row"><b>Status</b><div>Fixed, committed in 8f8aca8. Your check: let the login expire (or remove the access token cookie's backend session), start a listing, press "Log in first", and the login page should open.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S4</span> The header's "Logout" (or wallet address) button does nothing when tapped <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (iPhone, stagemarketplace.endlessdomains.io)</div></div>
+    <div class="row"><b>What happens</b><div>Sometimes the header shows a "Logout" button at the top right, and tapping it does nothing. Same for the wallet address shown there when a wallet is connected. Logging out still works from the sidebar or the mobile menu's Logout.</div></div>
+    <div class="row"><b>When it shows "Logout"</b><div>The header button (<code>src/design-system/layouts/header/index.tsx</code> line 150) shows the connected wallet's address when a wallet is connected, and the word "Logout" when you're logged into the site but no wallet is connected. On a phone there's often no wallet connected (or the connection dropped), so "Logout" shows. On desktop with MetaMask connected, the address shows instead. That's why it seems to appear only sometimes. It is not tied to the session expiring.</div></div>
+    <div class="row"><b>Cause (checked)</b><div>The button has no click handler. The header still defines <code>handleLogout</code> (line 71), but nothing calls it, and the code comment above the button still says "Click still logs out either way". Git history: commit <code>a059160</code> ("fixed ui ux bugs", Smriti, 1 Oct 2026) changed the button to show the wallet address and dropped <code>onClick={handleLogout}</code> by accident (<code>&lt;PrimaryButton size='sm' onClick={handleLogout}&gt;Logout</code> became <code>&lt;PrimaryButton size='sm'&gt;{address ? truncateAddress(address) : 'Logout'}</code>). On mobile a tap also flips a <code>showDropdown</code> flag, but no dropdown exists, so nothing visible happens.</div></div>
+    <div class="row"><b>Fix</b><div>One line: put <code>onClick={handleLogout}</code> back on the button, which is what the comment says it does. Tapping "Logout" or the address then logs out (there is no account menu yet). An account menu on the address instead would need a design.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div><code>onClick={handleLogout}</code> restored on the header button. Tapping "Logout" (or the wallet address) now runs the app's logout: clears the cookies and cached data and opens the login page. You decided to keep the button (not remove it). Typecheck clean; lint shows only the file's old unused import warnings.</div></div>
+    <div class="row"><b>Status</b><div>Fixed and checked by you on 4 Dec (tapping "Logout" logs out and opens the login page). Committed in 8f8aca8.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S5</span> On mobile, with the wallet address showing, the profile page doesn't open; after a reload it shows "Logout" and the profile opens <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (mobile)</div></div>
+    <div class="row"><b>What happens</b><div>While the header shows the wallet address, the profile page doesn't open. After reloading the site, the header shows "Logout" instead, and then the profile page opens.</div></div>
+    <div class="row"><b>Part 1: reload turns the address into "Logout" (explained)</b><div>The header shows the address only while a wallet is connected in that browser session. On phones, especially through WalletConnect or a wallet's own in app browser, the wallet connection often isn't restored after a reload. The site login (the login cookie) survives the reload, the wallet link doesn't, so after the reload you're still logged in with no wallet connected and the header falls back to "Logout" (see S4). The login didn't change or expire; only the wallet connection dropped.</div></div>
+    <div class="row"><b>Part 2: profile not opening (not found in the code yet)</b><div>Checked: the bottom bar's Account button is a plain link to <code>/profile</code> (<code>MobileBottomNav.tsx</code> line 23) with nothing wallet related; the profile page (<code>pages/profile/index.tsx</code>) and its default Profile tab never read the connected wallet (only the Wallets tab's <code>useLinkWallet</code> does, when opened); the login guard (<code>src/component/ProtectedRoute.tsx</code>) only looks at the login cookie, never the wallet. Nothing in our code blocks <code>/profile</code> because a wallet is connected.</div></div>
+    <div class="row"><b>Likely explanations</b><div>1. If the tap was on the address button in the header: that button does nothing at all (S4), so it never opens the profile, with or without a wallet. 2. If the tap was on Account in the bottom bar: something else, most likely a browser error at that moment or the wallet app's browser holding the page; needs the console to see.</div></div>
+    <div class="row"><b>Needed from you</b><div>What was tapped (the address at the top, or Account at the bottom); which browser (Safari, or MetaMask's or another wallet's own browser); whether the address bar changed to <code>/profile</code> while the page stayed the same. If it's the bottom Account button: connect the iPhone to a Mac, open Safari's Web Inspector (Develop, then the iPhone), tap Account, and send any red console error.</div></div>
+    <div class="row"><b>Status</b><div>Open, investigating. Part 1 explained; part 2 waits for the details above.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S6</span> Bulk list asks a seller with names only on Polygon to pick a chain first <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (My Domains with privatefantasy.og and jayhk47.og, both on Polygon)</div></div>
+    <div class="row"><b>What happens</b><div>Pressing Bulk list shows "Pick a chain in the chain filter to start selecting. One batch lists on one chain." with Select All 0 and every Select button greyed out, although every name the seller owns is on Polygon.</div></div>
+    <div class="row"><b>Cause (checked)</b><div><code>bulkBatchChain</code> picks the batch chain by itself only when there's exactly one listable chain, and the page passed it every chain the marketplace config supports (<code>approvalContracts</code>), not the chains the seller's own names are on. Before multi chain that list was just Polygon, so Polygon was picked automatically; with 5 chains in the config it always asked. The select mode effect that sets the chain filter (C1, 24 Nov) had the same rule and only ran for Bulk list.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>New pure helper <code>bulkCandidateChains</code> in <code>helpers/my-domains/bulkListing.ts</code>: the chains the seller can actually pick names on, per mode (names that could be listed for Bulk list, listed names for Bulk delist), kept to chains the marketplace can list; every listable chain when nothing can be picked (the old behaviour). My Domains now keeps two batch chains, one for Bulk list and one for Bulk delist, from these. When the seller's names for that mode are all on one chain, select mode picks it and sets the chain filter to it (then puts the seller's filter back on leaving), for Bulk delist too, and switching straight from one mode to the other re-picks. Names on several chains still ask for a chain, as designed (one batch is one chain). New test <code>bulkCandidateChains.test.ts</code> (5 cases). Typecheck clean, 403 tests pass, lint clean.</div></div>
+    <div class="row"><b>Status</b><div>Fixed, committed in 8f8aca8. Your check: with the Polygon only account, press Bulk list; the chain filter should switch to Polygon and the names should be selectable straight away. With names on two chains it should still ask.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S7</span> Tooltips split words in the middle ("selec / ting") <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (My Domains Select button tooltip, dark mode)</div></div>
+    <div class="row"><b>Cause (checked)</b><div>The tooltip primitive (<code>src/design-system/primitives/tooltip/Tooltip.module.scss</code>) used <code>word-break: break-all</code>, added so long domain names with no spaces would wrap. break-all lets the browser cut every word at any letter, sentences included.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>Both tooltip styles (the plain one and the portal one) use <code>overflow-wrap: anywhere</code> instead: sentences wrap between words, and only a word too long for a line by itself (a long domain name) is split. Affects every tooltip on the site, all for the better; nothing else changed.</div></div>
+    <div class="row"><b>Status</b><div>Fixed, committed in 8f8aca8. Your check: hover a greyed Select button; the sentence should wrap between words. A long domain name tooltip should still wrap inside its box.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S8</span> My Domains: the listings panel is missing in light mode <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (light mode has no container around tabs, heading, filters and table; dark mode has one)</div></div>
+    <div class="row"><b>Figma (checked)</b><div>Light frame 93:52868, panel <code>Section</code> 93:52870: fill #F9F9F9, 1px border #2639ED at 8% opacity (outside), corner radius 4, content inset 14px (tabs at 14,12). Dark frame 93:49561, panel 93:49863: fill white at 5%, 1px border white at 9%, radius 4. So the panel is in both themes.</div></div>
+    <div class="row"><b>Cause (checked)</b><div><code>pages/seller-hub/my-domains/my-domains.module.scss</code> <code>.mainStack</code> only drew the panel inside <code>@include dark</code>, so light mode had no padding, border or corners.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>The panel styles now apply in both themes: 14px inset, 1px <code>--color-border-subtle</code> border (the same role the Watchlist panel uses for Figma's faint blue border), 4px corners. Background <code>--color-bg-page</code> in light (#F9F9F9, exactly Figma's fill) and <code>--color-bg-surface</code> in dark, unchanged. On phones the panel now has the same 14px inset in light as it already had in dark.</div></div>
+    <div class="row"><b>Status</b><div>Fixed and checked by you on 4 Dec ("it works now"). Committed in 8f8aca8.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">S9</span> Expired login still looks logged in, and My Domains looks empty <span class="pill should">Should</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (login expired, header still shows the wallet address, My Domains shows 0 on every tile and "No domains match these filters")</div></div>
+    <div class="row"><b>Cause (checked)</b><div>1. <code>AuthContext</code> counts you as logged in whenever the access token cookie exists; it never checks the token is still valid, and the cookie has no expiry, so it outlives the token. The header address comes from the wallet, not the login. 2. My Domains loads through the shared RTK Query setup (<code>core/redux/api.ts</code>), which has no 401 handling: no refresh, no logout. The refresh in <code>error.service.ts</code> only covers the older request helper. 3. The page only uses <code>isError</code> for the ?list toast, so a failed load looks like an empty list.</div></div>
+    <div class="row"><b>Suggested fix</b><div>Main: in <code>api.ts</code>, on a 401 try one refresh with the refresh cookie and retry; if that fails, log out properly and go to /login (covers every page). Smaller: a "couldn't load your domains" message on My Domains instead of the empty list (new wording, needs approval; same question as the open S2 My Domains notice).</div></div>
+    <div class="row"><b>Status</b><div>Noted, nothing changed. To decide on Monday 7 Dec; the main fix touches the shared data setup every page uses.</div></div>
+  </div>
+
+  <h2>Other UI changes</h2>
+
+  <div class="card">
+    <h3><span class="id">U1</span> Bulk list and Bulk delist moved into the Live Listings row <span class="pill should">UI</span></h3>
+    <div class="row"><b>Asked</b><div>You, 3 and 4 Dec: Bulk List on the blue banner wasn't fully visible; you first asked for the buttons next to Sync Now, then (with a screenshot of the design) in the Live Listings heading row.</div></div>
+    <div class="row"><b>Done</b><div>The banner keeps only "List a domain" (its Bulk List button and the sizing styles for it removed). <code>ListingsHeading</code> got an optional <code>actions</code> slot on the right (additive: the home page and Watchlist headings are unchanged). My Domains passes Bulk list (blue PrimaryButton, small) and Bulk delist (dark PrimaryButton, small); both do exactly what Quick Actions' Bulk list and Bulk delist do (Bulk delist also switches to For sale). On narrow screens the buttons drop under the title. The first version in the filter row was reverted, so the filter row is as committed.</div></div>
+    <div class="row"><b>Note</b><div>Figma draws Bulk List on the banner, so this moves away from the design on your request; worth telling the designer.</div></div>
+    <div class="row"><b>4 Dec, later</b><div>You chose to move "List A Domain" too: it now ends the row as a text action with an arrow (<code>FiArrowUpRight</code>), styled by <code>.listDomainLink</code> in <code>my-domains.module.scss</code> (text colour, medium weight, underline on hover). It switches to the Not listed tab, same as before. <code>MyDomainsHeroBanner</code> only draws its button when a caller passes <code>onListDomain</code>; My Domains no longer passes it, so the banner shows just its title and text.</div></div>
+    <div class="row"><b>Status</b><div>Done, committed in 8f8aca8, waiting for your check.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">U2</span> Totals across chains labelled USD <span class="pill should">UI</span></h3>
+    <div class="row"><b>Asked</b><div>You, 4 Dec ("total only").</div></div>
+    <div class="row"><b>Done</b><div>My Domains stat tiles: "USD · $x" and "USD live on sale"; the homepage price filter label in USD (it already compares dollar values). The Profile currency preference already read USD and was left alone. Done together with P2.</div></div>
+    <div class="row"><b>Status</b><div>Done, committed in 8f8aca8, waiting for your check.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">U3</span> Interest values not aligned with the "Interest" heading <span class="pill should">UI</span></h3>
+    <div class="row"><b>Reported</b><div>You, 4 Dec (My Domains table, light mode)</div></div>
+    <div class="row"><b>Cause</b><div><code>MyDomainRow.module.scss</code> <code>.interestCell</code> centred the eye and heart counts from tablet width up, while the heading and every other column are left aligned.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>The values are left aligned at every width. The heading and the cell use the same left padding (<code>--space-3</code>), so the eye icon starts under the "I" of Interest. Mobile cards were already left aligned and are unchanged.</div></div>
+    <div class="row"><b>Status</b><div>Fixed, committed in 8f8aca8, waiting for your check.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">U4</span> "My domains" highlighted in blue in the sidebar <span class="pill should">UI</span></h3>
+    <div class="row"><b>Asked</b><div>You, 4 Dec: My domains should be blue when not selected, so users notice it; when selected, the usual selected design.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>New optional <code>highlight</code> flag on sidebar items (<code>types/marketplace/navigation.ts</code>), set only on My domains (<code>data/marketplace/navigation.ts</code>). <code>SidebarNavItem</code> adds a <code>.highlight</code> class while the row isn't selected: label, icon (currentColor) and count in <code>--color-accent</code> (#2639ED in light, #6b7bff in dark for contrast), kept on hover, and not dimmed when signed out (it still routes to /login then). On the My Domains page the row shows the normal selected design. The desktop sidebar and the mobile menu both draw rows through SidebarSection, so both get it.</div></div>
+    <div class="row"><b>Note</b><div>Not in Figma (an inactive row is grey there); worth telling the designer.</div></div>
+    <div class="row"><b>Status</b><div>Done, committed in 8f8aca8, waiting for your check.</div></div>
+  </div>
+
+  <div class="card">
+    <h3><span class="id">U5</span> Wallet address in the header opens Profile's Wallets tab <span class="pill should">UI</span></h3>
+    <div class="row"><b>Asked</b><div>You, 4 Dec: clicking the wallet address at the top should go to the wallet section of My Profile.</div></div>
+    <div class="row"><b>Done (4 Dec)</b><div>The header button calls <code>handleAccountClick</code>: with a wallet connected (the button shows the address) it opens <code>profileHref('wallets')</code>, that is <code>/profile?tab=wallets</code>, which the Profile page opens on the Wallets tab; with no wallet (the button says "Logout") it logs out as fixed in S4. Typecheck clean; lint shows only the header's old unused import warnings.</div></div>
+    <div class="row"><b>Note</b><div>With the address taking you to Profile, logging out while a wallet is connected is done from the sidebar or mobile menu Logout.</div></div>
+    <div class="row"><b>Status</b><div>Done, committed in 8f8aca8, waiting for your check.</div></div>
+  </div>
+
+  <h2>Our own open items from testing</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Id</th><th>Issue</th><th>Status</th></tr>
+    <tr><td>O1</td><td>The approval fee shown in the listing drawer uses ethers' worst case <code>maxFeePerGas</code>, so on Ethereum it reads about 3 times the real fee (Polygon 1.8 times; other chains show "&lt; 0.0001" anyway). Use the live gas price like the buy drawer. <code>useNftApprovals.ts</code> lines 46 to 47.</td><td>Open</td></tr>
+    <tr><td>O2</td><td>The listing drawer let a wallet that doesn't own the name reach the approval step (Account 3 on guruprasad.bnb, 3 Dec). Check the owner first.</td><td>Open, investigate</td></tr>
+    <tr><td>O4</td><td>The buy drawer's network error says "Couldn't reach the Polygon network" on every chain (<code>BuyFlowModal.tsx</code>, <code>'network-error'</code> notice). Should name the listing's chain. Found 4 Dec while doing P2.</td><td>Not a bug (checked 4 Dec during S2): the drawer replaces the heading with the listing's chain when it shows it (<code>BuyFlowModal.tsx</code> around line 700); only the constant still says Polygon.</td></tr>
+    <tr><td>O3</td><td>Layering: <code>useBuyFlowActions</code> sits in the composite folder and reads data hooks; move it to <code>src/hooks/marketplace/</code> like <code>useListingFlowActions</code>. Not a user bug.</td><td>Record in layering plan</td></tr>
+  </table>
+  </div>
+
+  <h2>Change log</h2>
+  <div class="tablewrap">
+  <table>
+    <tr><th>Date</th><th>Change</th></tr>
+    <tr><td>4 Dec</td><td>Doc started with Mohit sir's coin label request and the review's 3 must fix and 2 should fix items; each cause checked in the code. Our own open items added.</td></tr>
+    <tr><td>4 Dec</td><td>P1 fixed in the details mapper, with a new test; waiting for the manual check.</td></tr>
+    <tr><td>4 Dec</td><td>P2 fixed across every per listing screen; totals across chains wait for a decision. O4 (Polygon named in the network error on every chain) added.</td></tr>
+    <tr><td>4 Dec</td><td>Totals across chains labelled USD. P3 explained and the suggested places and button options written down; parked for later.</td></tr>
+    <tr><td>4 Dec</td><td>S1 fixed: one automatic retry 4 seconds after the cancel when the backend is a block behind.</td></tr>
+    <tr><td>4 Dec</td><td>S2 fixed in the buy drawer (config loading and config failed told apart from not found); wording and the My Domains part wait for the user. O4 turned out not to be a bug.</td></tr>
+    <tr><td>4 Dec</td><td>You checked P1 and P2 on lalitpur.eth: both work.</td></tr>
+    <tr><td>4 Dec</td><td>Base real buy (prisonerofazkaban.u, 0.20 USDC): the receipt shows USDC through the chain fallback, since the backend sent no currencySymbol.</td></tr>
+    <tr><td>4 Dec</td><td>Ethereum real buy (lalitpur.eth, 0.10 USDC) passed; real buys now pass on all 5 chains.</td></tr>
+    <tr><td>4 Dec</td><td>S4 (header Logout / address button has no click action since commit a059160) and S5 (mobile profile not opening while the address shows; reload drops the wallet connection) added from your reports, with the full checks.</td></tr>
+    <tr><td>4 Dec</td><td>S4 fixed: the header button logs out again (button kept, your call). You checked it.</td></tr>
+    <tr><td>4 Dec</td><td>S6 added from your report and fixed: bulk list and bulk delist pick the chain by themselves when the seller's names are all on one chain.</td></tr>
+    <tr><td>4 Dec</td><td>S7 fixed: tooltips wrap between words instead of mid word.</td></tr>
+    <tr><td>4 Dec</td><td>S8 fixed from Figma 93:52870: the My Domains listings panel now shows in light mode too. You checked it.</td></tr>
+    <tr><td>4 Dec</td><td>Status at a glance, What's left and the U1 and U2 cards added, so every change of the day is in one place.</td></tr>
+    <tr><td>4 Dec</td><td>U3 fixed: Interest values left aligned under their heading.</td></tr>
+    <tr><td>4 Dec</td><td>U4 done: My domains blue in the sidebar when not selected.</td></tr>
+    <tr><td>4 Dec</td><td>U5 done: the wallet address in the header opens Profile on the Wallets tab.</td></tr>
+    <tr><td>4 Dec</td><td>Everything committed in one commit (8f8aca8, 55 files) and pushed to origin/multichain-frontend; typecheck clean, 403 tests pass.</td></tr>
+    <tr><td>4 Dec</td><td>S2 wording approved. U1: "List A Domain" moved into the Live Listings row too; the banner shows only its title and text.</td></tr>
+    <tr><td>4 Dec</td><td>Mohit sir parked P3 until after Monday (email drafted). S3 added from your report and fixed: the expired login button logs out properly before opening the login page.</td></tr>
+      <tr><td>4 Dec</td><td>History Summary card: the Withdrawals tile removed at your request, since sale money goes straight to the seller's wallet and there is no in app balance to withdraw. Committed in 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>Dark mode filter row matched to Figma 93:49909: flat #171717 chips (dropdowns and Sync Now) with no gradient or highlight, and a 76 by 31 view toggle whose white active half fills its side. Dark only; light unchanged. Committed in 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>Bulk delist in the Live Listings row now only shows when at least 2 names are listed (changed from 1 at your request; a single listing is delisted from its own row). Committed in 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>S9 noted: an expired login still looks logged in and My Domains looks empty. Cause checked, fix suggested, decision on Monday 7 Dec.</td></tr>
+      <tr><td>4 Dec</td><td>Bulk delist border made visible in dark mode: the dark PrimaryButton variant's 1px edge now uses the strong border role (white at 30%), the emphasis role (57%) on hover. Light unchanged; Bulk delist is the only dark variant button. Committed in 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>My Domains "Sold, all time" tile now reads the History summary (all time): sold count and earned USD, matching History. It was a fixed 0 because sold names leave My Domains' own list. Shows a dash until the wallet is verified. Committed in 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>You checked the Sold tile: History set to All time shows the same $0.39, so both pages agree. Afternoon changes committed and pushed as 619e4db.</td></tr>
+      <tr><td>4 Dec</td><td>Sold figures checked on chain for the verified wallet (A24E): "This month" is right (1 BNB sale, $0.10). "All time" $0.39 is still open: Polygon and BNB give $0.20, and the Base scan is rerunning; if Base has no sale from this wallet, ask Guru.</td></tr>
+  </table>
+  </div>
+</main>
+</body>
+</html>

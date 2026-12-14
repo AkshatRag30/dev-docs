@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trails on Every Chain Wording</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    --btn-dark: #222222;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      --btn-dark: #2b2b2e;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    --btn-dark: #2b2b2e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  h2 { font-size: 22px; margin: 52px 0 16px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .callout { border-left: 4px solid var(--wait); background: var(--wait-soft); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .callout p { margin: 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .mock { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 10px 0 14px; }
+  .drawer { width: 100%; max-width: 420px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); margin: 10px 0 14px; }
+  .drawer .dh { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; justify-content: space-between; }
+  .drawer .db { padding: 18px 16px; text-align: center; }
+  .drawer .df { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .btn.full { display: block; width: 100%; text-align: center; }
+  .btn.dark { background: var(--btn-dark); }
+  .btn.off { opacity: .45; }
+  .btn.ghost { background: transparent; color: var(--text-muted); font-weight: 500; padding: 4px; }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .lnk { color: var(--accent); font-size: 13px; text-decoration: underline; }
+  .icon { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin: 6px 0 0; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; text-align: left; }
+  .kv span:nth-child(odd) { color: var(--text); font-weight: 500; }
+  .kv span:nth-child(even) { color: var(--text-muted); text-align: right; }
+  .summary { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .panel { text-align: left; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+  .panel b.t { display: block; margin-bottom: 4px; }
+  .panel .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .panel.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .panel.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin: 6px 0; font-size: 14px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--wait-soft); color: var(--wait); white-space: nowrap; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .tip { display: inline-block; max-width: 300px; background: var(--btn-dark); color: #fff; font-size: 13px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: 1px; margin-left: 4px; white-space: nowrap; }
+  .tag.brief { background: var(--ok-soft); color: var(--ok); }
+  .tag.mine { background: var(--warn-soft); color: var(--warn); }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ba > div { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); font-size: 14px; min-width: 0; }
+  .ba h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .ba .after h5 { color: var(--ok); }
+  .ba .drawer { margin: 0; max-width: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .q { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 8px 0 0; font-size: 14px; }
+  .mcard { max-width: 240px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 14px; background: var(--surface); }
+  .mcard .top { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .ba, .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .row { grid-template-columns: 1fr auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Trails on every chain · phase 0 · wording to approve</p>
+      <h1>Trails lines stop saying Polygon and USDT</h1>
+      <p class="lede">Every Trails line that names Polygon or USDT today, drawn before and after. After the change, the chain and coin come from the listing (or from the checkout once one exists), through the helpers the site already uses. Only the chain and coin words change; the sentences stay the ones you approved in November. Approve each part (A to G), or tell me what to change.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <div class="callout"><p><span class="tag brief">today</span> is the live text. <span class="tag mine">proposed</span> is new and waiting for your approval. The coin is the one each chain's listings are paid in: <b>USDT on Polygon, Arbitrum and BNB</b>, <b>USDC on Ethereum and Base</b>. The chain names come from the marketplace config, which calls BNB Chain "BNB" (the same name the take control box and the Switch button already use). The examples are <b>moagrw.polygon</b> (Polygon), <b>alice.bnb</b> (BNB) and <b>bob.eth</b> (Ethereum).</p></div>
+
+  <nav class="toc"><a href="#a">A What you pay</a><a href="#b">B Pay step</a><a href="#c">C Buying screen</a><a href="#d">D Refund screen</a><a href="#e">E Refund toast</a><a href="#f">F Not available notes</a><a href="#g">G Lines that stay</a></nav>
+
+  <!-- A -->
+  <h2 id="a">A. Review step, "What you pay" with Pay with any token picked</h2>
+  <p class="muted"><code>WhatYouPaySection.tsx</code>: the Total row and the shield note. The Listing price row already uses the right coin.</p>
+  <div class="ba">
+    <div><h5>Today (every chain)</h5>
+      <div class="kv"><span>Total</span><span><b style="color:var(--text)">25.00 USDT + Trails fee</b></span></div>
+      <p class="sub" style="color:var(--text)">🛡 Trails turns your token into USDT and buys the domain for you on Polygon, sent straight to your wallet. If the purchase can't complete, the USDT is refunded to your wallet on Polygon.</p>
+    </div>
+    <div class="after"><h5>After, bob.eth on Ethereum <span class="tag mine">proposed</span></h5>
+      <div class="kv"><span>Total</span><span><b style="color:var(--text)">25.00 USDC + Trails fee</b></span></div>
+      <p class="sub" style="color:var(--text)">🛡 Trails turns your token into USDC and buys the domain for you on Ethereum, sent straight to your wallet. If the purchase can't complete, the USDC is refunded to your wallet on Ethereum.</p>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">moagrw.polygon (same as today)</p><p class="sub" style="color:var(--text)">🛡 Trails turns your token into USDT and buys the domain for you on Polygon, sent straight to your wallet. If the purchase can't complete, the USDT is refunded to your wallet on Polygon.</p></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">alice.bnb</p><p class="sub" style="color:var(--text)">🛡 Trails turns your token into USDT and buys the domain for you on BNB, sent straight to your wallet. If the purchase can't complete, the USDT is refunded to your wallet on BNB.</p></div>
+  </div>
+
+  <!-- B -->
+  <h2 id="b">B. Pay with any token step, the line above the Trails widget</h2>
+  <p class="muted"><code>TrailsPayStep.tsx</code></p>
+  <div class="ba">
+    <div><h5>Today</h5><p>Pick a token and network to pay 25.00 USDT for bob.eth. Trails shows the full cost, fees included, before you confirm.</p></div>
+    <div class="after"><h5>After, bob.eth <span class="tag mine">proposed</span></h5><p>Pick a token and network to pay 25.00 USDC for bob.eth. Trails shows the full cost, fees included, before you confirm.</p></div>
+  </div>
+
+  <!-- C -->
+  <h2 id="c">C. Buying screen while Trails works</h2>
+  <p class="muted"><code>BuyFlowModal.tsx</code> progress step. The chain is the one the checkout pays into.</p>
+  <div class="ba">
+    <div><h5>Today</h5>
+      <div class="drawer"><div class="dh"><span>Buying</span><span>✕</span></div><div class="db"><div class="icon">⏳</div><b>Buying alice.bnb</b><p class="sub">Trails is converting your payment and buying the domain for you on Polygon. This usually takes a minute or two. You can close this, we'll let you know when it's done.</p></div></div></div>
+    <div class="after"><h5>After, alice.bnb <span class="tag mine">proposed</span></h5>
+      <div class="drawer"><div class="dh"><span>Buying</span><span>✕</span></div><div class="db"><div class="icon">⏳</div><b>Buying alice.bnb</b><p class="sub">Trails is converting your payment and buying the domain for you on BNB. This usually takes a minute or two. You can close this, we'll let you know when it's done.</p></div></div></div>
+  </div>
+
+  <!-- D -->
+  <h2 id="d">D. Refund screen</h2>
+  <p class="muted"><code>BuyFlowModal.tsx</code> refunded step. The amount, coin and chain come from the refund itself, so on BNB the amount is read with 18 decimals (phase 3). "View refund" also opens the refund on that chain's explorer instead of Polygonscan.</p>
+  <div class="ba">
+    <div><h5>Today</h5>
+      <div class="drawer"><div class="dh"><span>Payment refunded</span><span>✕</span></div><div class="db"><div class="icon">❗</div><b>Payment refunded</b><p class="sub">The purchase couldn't complete, so Trails refunded 2.00 USDT to your wallet on Polygon. It's not converted back to your original token.</p></div><div class="df"><span class="btn full">View refund</span><span class="btn ghost">Close</span></div></div></div>
+    <div class="after"><h5>After, alice.bnb <span class="tag mine">proposed</span></h5>
+      <div class="drawer"><div class="dh"><span>Payment refunded</span><span>✕</span></div><div class="db"><div class="icon">❗</div><b>Payment refunded</b><p class="sub">The purchase couldn't complete, so Trails refunded 2.00 USDT to your wallet on BNB. It's not converted back to your original token.</p></div><div class="df"><span class="btn full">View refund</span><span class="btn ghost">Close</span></div></div></div>
+  </div>
+  <div class="mock"><p class="muted" style="margin:0 0 4px">bob.eth</p><p class="sub" style="color:var(--text)">The purchase couldn't complete, so Trails refunded 25.00 USDC to your wallet on Ethereum. It's not converted back to your original token.</p></div>
+
+  <!-- E -->
+  <h2 id="e">E. Refund toast (after closing the drawer or reloading)</h2>
+  <p class="muted"><code>data/trails/copy.ts</code>. A checkout saved before this change has no chain or coin stored, so it keeps today's Polygon and USDT wording, which is right for every checkout made so far.</p>
+  <div class="ba">
+    <div><h5>Today</h5><div class="panel warn"><b class="t">Payment refunded</b>2.00 USDT was refunded to your wallet on Polygon, not converted back to your original token.</div></div>
+    <div class="after"><h5>After, bob.eth <span class="tag mine">proposed</span></h5><div class="panel warn"><b class="t">Payment refunded</b>25.00 USDC was refunded to your wallet on Ethereum, not converted back to your original token.</div></div>
+  </div>
+
+  <!-- F -->
+  <h2 id="f">F. "Not available" notes that suggest paying directly</h2>
+  <p class="muted"><code>BuyFlowModal.tsx</code>: the four notes that say "buy with USDT from your wallet". On a USDC chain that would send the buyer looking for the wrong coin.</p>
+  <div class="ba">
+    <div><h5>Today (bob.eth)</h5>
+      <p class="sub" style="color:var(--text)"><b>This listing ends too soon.</b> Paying with another token takes a few minutes, and this listing ends in less than 15 minutes. You can still buy it with USDT from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>Paying with other tokens is unavailable.</b> This option isn't available right now. You can still buy with USDT from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>This price can't be paid with another token.</b> You can still buy it with USDT from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>This wallet isn't linked to your account.</b> Connect the wallet you use with your Endless Domains account, or buy with USDT from your wallet.</p>
+    </div>
+    <div class="after"><h5>After, bob.eth <span class="tag mine">proposed</span></h5>
+      <p class="sub" style="color:var(--text)"><b>This listing ends too soon.</b> Paying with another token takes a few minutes, and this listing ends in less than 15 minutes. You can still buy it with USDC from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>Paying with other tokens is unavailable.</b> This option isn't available right now. You can still buy with USDC from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>This price can't be paid with another token.</b> You can still buy it with USDC from your wallet.</p>
+      <p class="sub" style="color:var(--text)"><b>This wallet isn't linked to your account.</b> Connect the wallet you use with your Endless Domains account, or buy with USDC from your wallet.</p>
+    </div>
+  </div>
+  <div class="q">The price note stays general on purpose. On Ethereum it will also show for a listing under 5 USD (the server's per chain minimum), and the sentence still holds. The minimum comes from the server, so the frontend never writes a number into the text.</div>
+
+  <!-- G -->
+  <h2 id="g">G. Lines that stay as they are</h2>
+  <div class="card">
+    <p><b>History "Purchase in progress" notice:</b> it doesn't name a chain or a coin, so nothing changes.</p>
+    <p><b>"is yours" toast, "Payment didn't go through" toast, the log in again line:</b> no chain or coin, nothing changes.</p>
+    <p><b>Take control after a Trails purchase (TF7):</b> a Trails purchase ends on the same Bought screen, so the approved take control box shows there with its gas note, such as "You need a little BNB on BNB to point it to your wallet". No new wording.</p>
+    <p><b>"Couldn't reach the Polygon network":</b> that's the direct USDT payment's connection error, not Trails (plan Q7). It stays out of this work unless you want it in.</p>
+  </div>
+
+  <h2>How to answer</h2>
+  <div class="card"><p>Reply with something like <b>"A to G approved"</b>, or the exact words to change. The code changes only after you approve, in phase 4.</p></div>
+
+  <footer>Trails on every chain · phase 0 wording · 9 Dec 2026 · dev-docs is local only.</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

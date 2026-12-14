@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take Control Wording</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --wait: #9457f6; --wait-soft: #f4eefe;
+    --ok: #12805c; --ok-soft: #e4f5ee;
+    --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef;
+    --btn-dark: #222222;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --wait: #b996fa; --wait-soft: #2c2142;
+      --ok: #4fd1a0; --ok-soft: #173229;
+      --warn: #f5a35c; --warn-soft: #3a2614;
+      --bad: #ff7d93; --bad-soft: #3a1c24;
+      --btn-dark: #2b2b2e;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --wait: #b996fa; --wait-soft: #2c2142;
+    --ok: #4fd1a0; --ok-soft: #173229;
+    --warn: #f5a35c; --warn-soft: #3a2614;
+    --bad: #ff7d93; --bad-soft: #3a1c24;
+    --btn-dark: #2b2b2e;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  .lede { color: var(--text-muted); margin: 0; max-width: 680px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .toggle:hover { border-color: var(--accent); }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+  nav.toc a { font-size: 14px; text-decoration: none; color: var(--accent); background: var(--accent-soft); padding: 6px 12px; border-radius: 999px; }
+  h2 { font-size: 22px; margin: 52px 0 16px; }
+  p { margin: 0 0 12px; }
+  .muted { color: var(--text-muted); font-size: 15px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .card p:last-child { margin-bottom: 0; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .86em; background: var(--surface-soft); border-radius: 6px; padding: 1px 6px; word-break: break-word; }
+  .callout { border-left: 4px solid var(--wait); background: var(--wait-soft); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px; }
+  .callout p { margin: 0; }
+  .callout.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .mock { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 10px 0 14px; }
+  .drawer { width: 100%; max-width: 420px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); margin: 10px 0 14px; }
+  .drawer .dh { padding: 12px 16px; border-bottom: 1px solid var(--border); font-weight: 600; display: flex; justify-content: space-between; }
+  .drawer .db { padding: 18px 16px; text-align: center; }
+  .drawer .df { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .btn { display: inline-block; background: var(--accent); color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .btn.full { display: block; width: 100%; text-align: center; }
+  .btn.dark { background: var(--btn-dark); }
+  .btn.off { opacity: .45; }
+  .btn.ghost { background: transparent; color: var(--text-muted); font-weight: 500; padding: 4px; }
+  .btn.small { padding: 4px 10px; font-size: 12px; }
+  .lnk { color: var(--accent); font-size: 13px; text-decoration: underline; }
+  .icon { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+  .sub { color: var(--text-muted); font-size: 13px; margin: 6px 0 0; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; text-align: left; }
+  .kv span:nth-child(odd) { color: var(--text); font-weight: 500; }
+  .kv span:nth-child(even) { color: var(--text-muted); text-align: right; }
+  .summary { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+  .panel { text-align: left; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; }
+  .panel b.t { display: block; margin-bottom: 4px; }
+  .panel .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .panel.ok { border-color: var(--ok); background: var(--ok-soft); }
+  .panel.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .row { display: grid; grid-template-columns: 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin: 6px 0; font-size: 14px; }
+  .chip { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--wait-soft); color: var(--wait); white-space: nowrap; }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .tip { display: inline-block; max-width: 300px; background: var(--btn-dark); color: #fff; font-size: 13px; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; vertical-align: 1px; margin-left: 4px; white-space: nowrap; }
+  .tag.brief { background: var(--ok-soft); color: var(--ok); }
+  .tag.mine { background: var(--warn-soft); color: var(--warn); }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ba > div { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface); font-size: 14px; min-width: 0; }
+  .ba h5 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+  .ba .after h5 { color: var(--ok); }
+  .ba .drawer { margin: 0; max-width: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .q { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 8px 0 0; font-size: 14px; }
+  .mcard { max-width: 240px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 14px; background: var(--surface); }
+  .mcard .top { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  footer { margin-top: 56px; font-size: 13px; color: var(--text-muted); }
+  @media (max-width: 700px) {
+    header.top { flex-direction: column; }
+    .ba, .grid2 { grid-template-columns: 1fr; }
+    .card { padding: 18px; }
+    .row { grid-template-columns: 1fr auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Take control · phase 0 · wording to approve</p>
+      <h1>Taking control of an ENS v1 or SPACE ID name: what buyers will see</h1>
+      <p class="lede">Each card below is one screen or message, drawn roughly as it will look, with when it appears and what changes from today. Colours and spacing will follow the real design system; this page is only about the words and where they go. Approve each part (A to F), or tell me what to change.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <div class="callout" style="border-color:var(--ok);background:var(--ok-soft)"><p><b>Approved 8 Dec, A to F as drawn.</b> Q5: Keep browsing stays (part B redrawn to match). Q6 (receipt with no wallet connected) still open; it only affects phase 5.</p></div>
+  <div class="callout"><p><span class="tag brief">from brief</span> means the words are Mohit sir's suggested copy, unchanged. <span class="tag mine">proposed</span> means the brief doesn't word that moment, so I wrote it. Examples use <b>alice.eth</b> (Ethereum, gas in ETH), <b>bob.bnb</b> (BNB Chain, gas in BNB) and <b>carol.arb</b> (Arbitrum, gas in ETH).</p></div>
+
+  <nav class="toc"><a href="#why">Why it changes</a><a href="#a">A Review step</a><a href="#b">B Bought screen</a><a href="#c">C Panel states</a><a href="#d">D Receipt</a><a href="#e">E My Domains</a><a href="#f">F Names with no change</a></nav>
+
+  <h2 id="why">Why anything changes</h2>
+  <div class="ba">
+    <div><h5>Today</h5>Buying an ENS v1 or SPACE ID name moves only the NFT. The seller is still the <b>manager</b>, so the name keeps pointing at the seller's wallet and the seller can still change it. Nothing on our site says so.</div>
+    <div class="after"><h5>After</h5>We tell the buyer before they pay, then offer one small transaction (<b>Take control</b>) and an optional second one (<b>Point to my wallet</b>) on the Bought screen, the receipt and My Domains, until it's done.</div>
+  </div>
+
+  <!-- A -->
+  <h2 id="a">A. Review step, "After you buy"</h2>
+  <p class="muted">Where: the review step of the buy flow, only for ENS v1, .bnb and .arb names. Every other name keeps today's text exactly.</p>
+  <div class="ba">
+    <div><h5>Today</h5>
+      <div class="kv"><span>Ownership</span><span>transfers on chain instantly</span><span>Visible in your account</span><span>10 to 15 minutes</span><span>Seller</span><span>0x8a3f…91c2</span></div>
+      <p class="sub">This listing expires 20 Dec 2026. If the seller cancels or someone else buys first, the purchase will fail and nothing is charged.</p>
+    </div>
+    <div class="after"><h5>After (flagged names)</h5>
+      <div class="kv"><span>Ownership</span><span><b style="color:var(--text)">the name moves to you instantly, then one more step gives you full control</b> <span class="tag brief">from brief</span></span><span>Visible in your account</span><span>10 to 15 minutes</span><span>Seller</span><span>0x8a3f…91c2</span></div>
+      <p class="sub">This listing expires 20 Dec 2026. If the seller cancels or someone else buys first, the purchase will fail and nothing is charged.</p>
+      <p class="sub" style="color:var(--text)">ENS v1 and SPACE ID names need one small extra transaction after purchase to make you the manager. Until then the seller can still change where the name points. <span class="tag brief">from brief</span></p>
+    </div>
+  </div>
+
+  <!-- B -->
+  <h2 id="b">B. Bought screen (buy flow success step)</h2>
+  <p class="muted">Where: the last step of the buy flow, right after the purchase confirms. Heading and summary card stay as today; the panel sits under the summary card.</p>
+  <div class="ba">
+    <div><h5>Today</h5>
+      <div class="drawer"><div class="dh"><span>Bought</span><span>✕</span></div>
+        <div class="db"><div class="icon">✅</div><b>alice.eth is yours</b><p class="sub">(today's subtext)</p>
+          <div class="summary kv"><span>You paid</span><span>120 USDT</span><span>Transaction</span><span>0x4b1e…a07d</span></div></div>
+        <div class="df"><span class="btn full">View Receipt</span><span class="btn ghost">Keep browsing</span></div></div>
+    </div>
+    <div class="after"><h5>After (flagged names)</h5>
+      <div class="drawer"><div class="dh"><span>Bought</span><span>✕</span></div>
+        <div class="db"><div class="icon">✅</div><b>alice.eth is yours</b> <span class="tag brief">from brief</span><p class="sub">(today's subtext)</p>
+          <div class="summary kv"><span>You paid</span><span>120 USDT</span><span>Transaction</span><span>0x4b1e…a07d</span></div>
+          <div class="panel"><b class="t">One more step: take control.</b>This makes you the manager of alice.eth, so only you can change where it points. Costs a small gas fee in ETH. <span class="tag brief">from brief</span><div class="acts"><span class="btn ghost small">Later</span></div></div></div>
+        <div class="df"><span class="btn full">Take control</span><span class="btn ghost">View Receipt</span><span class="btn ghost">Keep browsing</span></div></div>
+    </div>
+  </div>
+  <div class="q"><b>Q5 answered 8 Dec: keep Keep browsing.</b> Footer is Take control (primary), View Receipt, Keep browsing. <b>Later</b> sits in the panel and only hides the panel; the footer then goes back to today's View Receipt and Keep browsing. The receipt and My Domains still offer Take control afterwards.</div>
+
+  <!-- C -->
+  <h2 id="c">C. Every state the panel can be in</h2>
+  <p class="muted">Where: the same panel on the Bought screen, the receipt and the My Domains popup. Only one of these shows at a time. If the buyer rejects in their wallet, the panel just goes back to the state before, with the button live and no message.</p>
+  <div class="grid2">
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">1. Wallet on another chain</p>
+      <div class="panel"><b class="t">One more step: take control.</b>This makes you the manager of alice.eth, so only you can change where it points. Costs a small gas fee in ETH.
+        <p class="sub" style="color:var(--text)">Switch your wallet to Ethereum to take control. <span class="tag mine">proposed</span></p>
+        <div class="acts"><span class="btn small">Switch to Ethereum</span> <span class="tag mine">proposed</span><span class="btn ghost small">Later</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">2. Not enough gas on that chain (e.g. paid through Trails from another chain)</p>
+      <div class="panel warn"><b class="t">One more step: take control.</b>This makes you the manager of carol.arb, so only you can change where it points. Costs a small gas fee in ETH.
+        <p class="sub" style="color:var(--text)">You need a little ETH on Arbitrum to take control <span class="tag brief">from brief</span></p>
+        <div class="acts"><span class="btn small off">Take control</span><span class="btn ghost small">Later</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">3. Step 1 sent, waiting for the chain</p>
+      <div class="panel"><b class="t">Taking control of alice.eth</b>Waiting for the network. On Ethereum this can take a minute. <span class="tag mine">proposed</span>
+        <div class="acts"><span class="btn small off">Taking control…</span><span class="lnk">View on explorer</span> <span class="tag mine">proposed</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">4. Step 1 done, step 2 offered</p>
+      <div class="panel"><b class="t">You're now the manager of alice.eth.</b>Last step: point alice.eth to your wallet, so anything sent to the name reaches you. Costs a small gas fee in ETH. <span class="tag mine">proposed</span>
+        <div class="acts"><span class="btn small">Point to my wallet</span> <span class="tag brief">from brief</span><span class="btn ghost small">Later</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">5. Step 2 sent, waiting for the chain</p>
+      <div class="panel"><b class="t">Pointing alice.eth to your wallet</b>Waiting for the network. This can take a minute. <span class="tag mine">proposed</span>
+        <div class="acts"><span class="btn small off">Pointing…</span><span class="lnk">View on explorer</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">6. Step 2 can't be done here (no resolver, or the resolver refuses)</p>
+      <div class="panel"><b class="t">You're now the manager of bob.bnb.</b>You now control this name. Set its records in the ENS or SPACE ID app. <span class="tag brief">from brief</span>
+        <div class="acts"><span class="lnk">Open the SPACE ID app</span> <span class="tag mine">proposed</span></div></div>
+      <p class="sub">The brief says "the ENS or SPACE ID app". I'd show only the one that fits the name: "Set its records in the ENS app." for .eth, "Set its records in the SPACE ID app." for .bnb and .arb.</p></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">7. All done (shows once, then the panel hides everywhere)</p>
+      <div class="panel ok"><b class="t">✓ You control alice.eth and it points to your wallet. <span class="tag brief">from brief</span></b></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">8. A transaction failed on the chain (rare)</p>
+      <div class="panel warn"><b class="t">One more step: take control.</b>This makes you the manager of alice.eth, so only you can change where it points. Costs a small gas fee in ETH.
+        <p class="sub" style="color:var(--text)">That didn't go through, so nothing changed. Please try again. <span class="tag mine">proposed</span></p>
+        <div class="acts"><span class="btn small">Take control</span><span class="btn ghost small">Later</span></div></div></div>
+  </div>
+
+  <!-- D -->
+  <h2 id="d">D. Receipt page</h2>
+  <p class="muted">Where: the receipt of a sale of an ENS v1, .bnb or .arb name, above the Next steps card. It uses the same panel and states as part C. Shown only while the buyer still isn't the manager.</p>
+  <div class="grid2">
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">Viewer is the buyer</p>
+      <div class="panel"><b class="t">One more step: take control.</b>This makes you the manager of bob.bnb, so only you can change where it points. Costs a small gas fee in BNB. <span class="tag brief">from brief</span>
+        <div class="acts"><span class="btn small">Take control</span><span class="btn ghost small">Later</span></div></div></div>
+    <div class="mock" style="margin:0"><p class="muted" style="margin:0 0 4px">A different wallet is connected</p>
+      <div class="panel warn"><b class="t">One more step: take control.</b>Connect the wallet that bought this name <span class="tag brief">from brief</span></div></div>
+  </div>
+  <div class="q"><b>Question (Q6):</b> what should the receipt show when no wallet is connected at all? I'd show the same line as a different wallet, "Connect the wallet that bought this name", with a <b>Connect wallet</b> button <span class="tag mine">proposed</span>. The other choice is to show nothing until a wallet connects.</div>
+
+  <!-- E -->
+  <h2 id="e">E. My Domains</h2>
+  <p class="muted">Where: rows and cards on My Domains, for names you hold in a flagged collection whose manager is still someone else. This also catches names bought on other marketplaces or received by transfer. The row action opens the part C panel in a small popup.</p>
+  <div class="mock">
+    <p class="muted" style="margin:0 0 6px">List view row:</p>
+    <div class="row"><span><b>alice.eth</b></span><span class="chip warn">Needs control</span> <span class="btn small">Take control</span><span class="btn small dark">List</span></div>
+    <div class="tip">You hold this name but the previous owner still manages it. Take control to fix this.</div> <span class="tag brief">from brief</span>
+    <p class="sub">The tooltip shows on hover (desktop) or tap (mobile) of the Needs control badge. The badge text is <b>Needs control</b> <span class="tag brief">from brief</span>, the row action is <b>Take control</b>.</p>
+    <p class="muted" style="margin:14px 0 6px">Grid card and mobile card:</p>
+    <div class="mcard"><div class="top"><span class="chip warn">Needs control</span><span class="chip">Ethereum</span></div><b>alice.eth</b><p class="sub">Not listed</p><div style="display:flex;gap:6px;margin-top:8px"><span class="btn small">Take control</span><span class="btn small dark">List</span></div></div>
+    <p class="muted" style="margin:14px 0 6px">Popup title when opened from a row:</p>
+    <div class="drawer" style="max-width:360px"><div class="dh"><span>Take control of alice.eth</span> <span class="tag mine">proposed</span><span>✕</span></div>
+      <div class="db"><div class="panel" style="margin:0"><b class="t">One more step: take control.</b>This makes you the manager of alice.eth, so only you can change where it points. Costs a small gas fee in ETH.<div class="acts"><span class="btn small">Take control</span><span class="btn ghost small">Later</span></div></div></div></div>
+  </div>
+
+  <!-- F -->
+  <h2 id="f">F. Names with no change at all</h2>
+  <div class="card"><p>UD names, wrapped ENS names and ENSv2 names have no manager split. Their review step keeps "Ownership: transfers on chain instantly", their Bought screen keeps View Receipt and Keep browsing, and no panel or badge shows anywhere. Same for any .eth, .bnb or .arb name you already manage.</p></div>
+
+  <h2>How to answer</h2>
+  <div class="card"><p>Reply in chat with something like: <b>"A to F approved"</b>, or <b>"approve all, Q5 keep Keep browsing, Q6 show nothing"</b>, or the exact words to change. The two questions are in B (Q5) and D (Q6). Nothing in the app changes until you approve. If Mohit sir or design want to see it first, this page is safe to share.</p></div>
+
+  <footer>Take control · phase 0 wording to approve · 8 Dec 2026 · dev-docs is local only.</footer>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

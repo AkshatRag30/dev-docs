@@ -1,0 +1,174 @@
+<title>Multi Chain Status</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a status document for a manager
+   IDEA a project ledger: one strip of all 14 phases, then a chain by step test grid
+   PICTURE the phase strip, 13 filled cells and the last one half filled, with commit ids
+   COLOUR white ground, near black ink, ultramarine for done, amber for in progress, grey for waiting
+   TYPE Spectral 500 for headings + Inter for text
+   LAYOUT laptop: title and the ask across the top, phase strip full width below; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--soft:light-dark(#5d5a66,#a4a2b4);--rule:light-dark(#e3e2ea,#262838);--done:light-dark(#1d2bd8,#7d88ff);--doneBg:light-dark(#e9ebff,#1a1f4a);--wip:light-dark(#a35a00,#ffb347);--wipBg:light-dark(#fff2dc,#3a2a10);--wait:light-dark(#8a8796,#6f6d80);--waitBg:light-dark(#f2f1f5,#1a1b27);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,46px)}
+h2{font-size:clamp(24px,3vw,30px);margin-bottom:14px}
+p{margin:0 0 12px;max-width:68ch}
+.meta{color:var(--soft);font-size:14px;margin:10px 0 18px}
+.lead{font-size:18px;max-width:70ch}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start}
+.ask{border-left:3px solid var(--done);padding:4px 0 4px 16px}
+.ask b{display:block;margin-bottom:4px}
+.ask ol{margin:0;padding-left:20px}
+.ask li{margin-bottom:6px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:18px;margin:26px 0 8px}
+.figs div{border-top:1px solid var(--rule);padding-top:10px}
+.figs strong{display:block;font:600 clamp(26px,3.4vw,34px)/1 Spectral,Georgia,serif}
+.figs span{color:var(--soft);font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:22px}
+.cell{border-radius:4px;padding:10px 8px 12px;min-height:118px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.3}
+.cell .n{font:600 20px/1 Spectral,Georgia,serif}
+.cell code{font-size:12px;color:var(--soft)}
+.cell.d{background:var(--doneBg);border-top:4px solid var(--done)}
+.cell.w{background:var(--wipBg);border-top:4px solid var(--wip)}
+.key{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--soft);margin-top:12px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+section{border-top:1px solid var(--rule)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td.c{text-align:center;white-space:nowrap}
+.ok{color:var(--done);font-weight:600}
+.wp{color:var(--wip);font-weight:600}
+.no{color:var(--wait)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin-bottom:8px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:var(--waitBg);color:var(--soft);white-space:nowrap}
+.tag.f{background:var(--doneBg);color:var(--done)}
+.tag.o{background:var(--wipBg);color:var(--wip)}
+.foot{color:var(--soft);font-size:14px}
+@media(max-width:900px){.strip{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(max-width:760px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.cell{min-height:0}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Multi chain marketplace: build done, real chain testing under way</h1>
+      <p class="meta">Status as of 2 Dec 2026 · Frontend, branch <code>multichain-frontend</code> (pushed) · Prepared by Akshat</p>
+      <p class="lead">All 12 build phases are finished, committed and pushed. Polygon passed its full regression. Today the backend switched on all five chains on uat, and Arbitrum and BNB already work end to end for sellers. What's left is the final test round (phase 13) on Ethereum and Base, the real test buys, and the pull request.</p>
+    </div>
+    <div class="ask">
+      <b>What I need from you</b>
+      <ol>
+        <li>A UD name on Base, so Base can be tested at all.</li>
+        <li>About $3 later for one real $0.10 buy each on Arbitrum, BNB and Ethereum (after the free fork buys pass).</li>
+        <li>Answers to Q13 and Q14 below when you have a moment.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="figs">
+    <div><strong>12 / 12</strong><span>build phases committed</span></div>
+    <div><strong>5 / 5</strong><span>chains live on uat</span></div>
+    <div><strong>2 / 5</strong><span>chains tested end to end for sellers</span></div>
+    <div><strong>361</strong><span>automated tests passing</span></div>
+    <div><strong>&lt; 1¢</strong><span>gas per step on Arbitrum and BNB</span></div>
+  </div>
+
+  <div class="strip" id="strip"></div>
+  <div class="key"><span><i style="background:var(--done)"></i>Done and committed</span><span><i style="background:var(--wip)"></i>In progress</span></div>
+</div></div>
+
+<section class="band"><div class="wrap">
+  <h2>Phase 13 testing: Arbitrum and BNB pass for sellers</h2>
+  <p>Every step runs against the real uat backend with real names and real gas. Buys are first done free on a private copy of each chain (a fork), then once for real at $0.10 to confirm the backend records the sale.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Chain (collection)</th><th>Approve</th><th>List</th><th>Change price</th><th>Delist</th><th>Buy on fork</th><th>Real buy</th><th>Bulk list</th></tr></thead>
+    <tbody id="grid"></tbody>
+  </table></div>
+  <p class="foot" style="margin-top:12px">Measured costs today: Arbitrum approval about 0.0000014 ETH and the cancel about 0.0000011 ETH; BNB approval and cancel together about 0.0000056 BNB. The fork buy of the real Arbitrum order moved the name to the buyer and split the money exactly: 0.0975 to the seller, 0.0025 (2.5%) fee.</p>
+</div></div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>What's built</h2>
+    <ul class="plain">
+      <li><b>Every flow follows the name's own chain:</b> listing, bulk listing, buying, delisting, History, watchlist and My Domains read the chain, contract, stablecoin and decimals from the backend's marketplace settings. Switching a chain on is a backend setting, with no frontend release.</li>
+      <li><b>Seven collections on five chains:</b> UD (Polygon), UD Base, SPACE ID .arb and .bnb, and ENS in three kinds (plain, wrapped, v2).</li>
+      <li><b>Expiry rules per name:</b> SPACE ID and ENS expiry is read from the chain, and listings end before the name expires.</li>
+      <li><b>Logos and filters:</b> SPACE ID and ENS logos, and chain filters that list whatever chains are switched on.</li>
+      <li><b>Price change redesign:</b> Delist is the main button, Edit price a small link. Every price change cancels the old listing on chain first, so no old cheaper listing is ever left buyable. Tested live on Arbitrum today.</li>
+      <li><b>Test tools:</b> one command starts a fork of any chain with test money and a name.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Problems found and their state</h2>
+    <ul class="plain">
+      <li><span class="tag f">Fixed</span> A listed name close to its expiry date showed a List button on My Domains. Found on <code>moagrw.arb</code>, fixed in <code>6248b0d</code>.</li>
+      <li><span class="tag o">Watching</span> Once on Arbitrum, My Domains kept showing a delisted name as listed until a reload. The BNB delist refreshed correctly. Checking on the next delist.</li>
+      <li><span class="tag o">Backend</span> History drops a listing's "Listing" row once it's cancelled, so History looks mostly red (Delisting). I'll ask Guru to keep the row.</li>
+      <li><span class="tag o">Deploy</span> The frontend on uat is still the old build, so single listing and adding to the watchlist fail there until this branch is deployed.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Decisions on record and open questions</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Item</th><th>State</th><th>Effect</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Item">Marketplace only for this release (your call, 2 Dec)</td><td data-l="State"><span class="tag f">Decided</span></td><td data-l="Effect">Claim control after buying ENS or SPACE ID, and the main website's List link, come after deployment.</td></tr>
+      <tr><td data-l="Item">Every price change cancels on chain (team, 1 Dec)</td><td data-l="State"><span class="tag f">Built</span></td><td data-l="Effect">Committed <code>0665040</code>.</td></tr>
+      <tr><td data-l="Item">Trails stays Polygon only (Q10, 30 Nov)</td><td data-l="State"><span class="tag f">Decided</span></td><td data-l="Effect">Other chains buy directly with their stablecoin.</td></tr>
+      <tr><td data-l="Item">Price label stays "USDT" on every chain (Q16)</td><td data-l="State"><span class="tag f">Decided</span></td><td data-l="Effect">A Base listing is really USDC; wording can change later.</td></tr>
+      <tr><td data-l="Item">Freename</td><td data-l="State"><span class="tag">Off</span></td><td data-l="Effect">Backend keeps it off until its token id issue is fixed; our side is ready.</td></tr>
+      <tr><td data-l="Item">Q13: what Profile's "Default network" should do</td><td data-l="State"><span class="tag o">Open, you</span></td><td data-l="Effect">Not built until answered.</td></tr>
+      <tr><td data-l="Item">Q14: keep test networks (Sepolia etc.) in the wallet picker?</td><td data-l="State"><span class="tag o">Open, you</span></td><td data-l="Effect">Removed for now; a two line change to bring back.</td></tr>
+      <tr><td data-l="Item">Q15: UD Base names end in ".u" or ".ud"?</td><td data-l="State"><span class="tag o">Open, Guru</span></td><td data-l="Effect">Settled once we have a UD Base name.</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Next steps to the pull request</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Step</th><th>Needs</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Step">Ethereum: list, change price, delist <code>tullu.eth</code> (ENS v2); plain and wrapped ENS on forks</td><td data-l="Needs">Nothing, gas on hand</td><td data-l="When">3 Dec</td></tr>
+      <tr><td data-l="Step">Bulk listing and transfer away on Arbitrum and BNB</td><td data-l="Needs">Nothing</td><td data-l="When">3 Dec</td></tr>
+      <tr><td data-l="Step">Base: full round</td><td data-l="Needs">A UD Base name</td><td data-l="When">When the name arrives</td></tr>
+      <tr><td data-l="Step">One real $0.10 buy per chain, plus a Trails buy on Polygon</td><td data-l="Needs">About $3 for the buyer wallet</td><td data-l="When">After fork buys</td></tr>
+      <tr><td data-l="Step">Rebase on uat, full checks, pull request</td><td data-l="Needs">Gate B done</td><td data-l="When">Right after</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+  const phases = [
+    ['0','Setup and baseline','',1],['1','Layering move','5af14f2',1],['2','Settings from backend','6adbd1c',1],['3','Reads per chain, one wallet setup','4ba31fa',1],
+    ['4','Order builder','f5a86d9',1],['5','Amounts and decimals','eeede2e',1],['6','Rows know their chain','08ba8d6',1],['7','Polygon regression passed','Gate A',1],
+    ['8','Fork test tools','b07f33d',1],['9','List and delist per chain','bce370b',1],['10','Buy per chain','212e3b6',1],['11','ENS, three kinds','e6a0070',1],
+    ['12','Logos and chain filters','6248b0d',1],['13','Real chain testing, then PR','in progress',0]
+  ];
+  document.getElementById('strip').innerHTML = phases.map(([n,t,c,d]) => '<div class="cell ' + (d ? 'd' : 'w') + '"><span class="n">' + n + '</span><span>' + t + '</span>' + (c ? '<code>' + c + '</code>' : '') + '</div>').join('');
+  const Y = '<span class="ok">Pass</span>', W = '<span class="wp">Next</span>', N = '<span class="no">Waiting</span>';
+  const cols = ['Approve','List','Change price','Delist','Buy on fork','Real buy','Bulk list'];
+  const rows = [
+    ['Polygon (UD)', [Y,Y,Y,Y,Y,Y,Y], 'Gate A'],
+    ['Arbitrum (SPACE ID .arb)', [Y,Y,Y,Y,Y,N,W]],
+    ['BNB (SPACE ID .bnb)', [Y,Y,W,Y,W,N,W]],
+    ['Ethereum (ENS)', [W,W,W,W,W,N,W], 'tullu.eth (ENS v2) on 3 Dec'],
+    ['Base (UD Base)', [N,N,N,N,N,N,N], 'needs a name']
+  ];
+  document.getElementById('grid').innerHTML = rows.map(([name,v,note]) => '<tr><td data-l="Chain"><b>' + name + '</b>' + (note ? '<br><span class="foot">' + note + '</span>' : '') + '</td>' + v.map((x,i) => '<td class="c" data-l="' + cols[i] + '">' + x + '</td>').join('') + '</tr>').join('');
+}
+</script>
