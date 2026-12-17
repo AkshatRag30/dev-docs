@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take control: the three bugs from the 15 Dec test, explained</title>
+<style>
+  :root { --blue: #2639ed; --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; --red: #b4232c; --green: #12a05c; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 980px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.6; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 21px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 20px 0 6px; color: var(--blue); }
+  p, li { font-size: 15px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  pre { background: #12121a; color: #e8e6f5; border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .tldr { border: 2px solid var(--blue); border-radius: 10px; padding: 14px 20px; margin: 20px 0; background: #f6f7ff; }
+  .bug { border: 1px solid var(--line); border-radius: 10px; padding: 4px 20px 14px; margin: 16px 0; }
+  .bug h3 { color: var(--red); }
+  .tip { border-left: 4px solid var(--blue); background: #f1f2fe; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 10px 12px 10px 52px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .clue { color: var(--green); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Take control: the three bugs from the 15 Dec test</h1>
+<p class="meta">Written 15 Dec 2026 for Akshat. What went wrong when you tested cryptoprivateisland.eth on a colleague's laptop, how each problem was tracked down, and how you can do the same checks yourself next time. Fixes are on <code>feature/take-control</code> (not committed yet); new wording in <code>wording/wallet-wording.html</code>.</p>
+
+<div class="tldr">
+  <strong>In short:</strong> Take control itself works on ENS v1 (the reclaim went through on mainnet). The test found three real bugs around it: <strong>(1)</strong> with several wallet extensions the button silently did nothing, <strong>(2)</strong> when MetaMask dropped the second transaction the page spun "Pointing…" forever, and <strong>(3)</strong> a name left half done (managed but not pointing to you) had no way to be finished on our site. All three are fixed.
+</div>
+
+<h2>The three bugs, in simple words</h2>
+
+<div class="bug">
+  <h3>Bug 1: the button did nothing (several wallet extensions)</h3>
+  <p><strong>What you saw:</strong> you pressed Take control and nothing happened. No wallet popup, nothing in Network or Console.</p>
+  <p><strong>Why:</strong> a browser has one "default wallet" slot, <code>window.ethereum</code>. When several wallet extensions are installed (MetaMask, Phantom, Rabby, Coinbase…), they fight over it and one wins. The site connected to <strong>MetaMask</strong> through the wallet modal, but Take control asked the default slot for the wallet, and that was <strong>another extension with no account connected</strong> to the site. It got "no accounts" back and quietly gave up.</p>
+  <p><strong>The fix:</strong> Take control now asks <strong>the wallet the site is actually connected to</strong> (the same one shown in the header), like History's wallet check already did. And it never gives up silently: if the wallet can't be reached, is on the wrong network or the wrong account, the box says so ("Your wallet didn't respond…" / "Your wallet is on a different account…") and the button stays. A network switch the wallet never answers can no longer freeze the button either.</p>
+</div>
+
+<div class="bug">
+  <h3>Bug 2: "Pointing…" spun forever</h3>
+  <p><strong>What you saw:</strong> after confirming Point to my wallet, the box said "Pointing… Waiting for the network" for minutes and never changed. Etherscan said "Transaction Hash not found", and MetaMask's Activity said <strong>Interaction failed</strong>, with no block and no gas paid.</p>
+  <p><strong>Why:</strong> MetaMask never actually sent it. With its <strong>Smart Transactions</strong> feature it submits privately and only publishes when the transaction lands; this one failed or was dropped before landing. Our page was waiting for it to be mined, and something that's never sent is never mined, so the wait never ended.</p>
+  <p><strong>The fix:</strong> after about 90 seconds the page starts asking the chain directly about the transaction. If the chain has never seen it (three checks in a row) and the name didn't change, the box goes back to "That didn't go through, so nothing changed. Please try again." with the button. A transaction that's merely slow (the chain can see it) keeps waiting, up to ten minutes.</p>
+</div>
+
+<div class="bug">
+  <h3>Bug 3: a half done name couldn't be finished</h3>
+  <p><strong>What you saw:</strong> after step 1 worked and step 2 failed, closing and reopening would have shown no box at all, and the "Needs control" badge would be gone.</p>
+  <p><strong>Why:</strong> the ENS v1 box only appeared while someone <em>else</em> was the manager. Once you were the manager (step 1 done), the page decided there was nothing left to do, even though step 2 (pointing the name to your wallet) wasn't done.</p>
+  <p><strong>The fix:</strong> if you hold and manage an ENS v1 name but it doesn't point to your wallet, the box opens straight on <strong>step 2, Point to my wallet</strong> (on the Bought screen, the receipt and My Domains). My Domains also reads this for every ENS v1 name you hold and shows a new badge, <strong>"Not pointing to you"</strong>, with a <strong>Point to my wallet</strong> button.</p>
+</div>
+
+<h2>How each bug was found</h2>
+<p>Each step below narrowed the problem down using something you can see yourself. The trick is to ask one question at a time and pick a check whose answer rules out half the possibilities.</p>
+<ol class="steps">
+  <li><strong>"Nothing happens on click."</strong> I read the code that runs on the click (<code>takeControl</code> in <code>useClaimControl.ts</code>). Before the wallet ever opens, it has three exits that return without a message: no wallet object, a different network, a different account.</li>
+  <li><strong>"Nothing in Network or Console either."</strong> <span class="clue">Clue:</span> one of the three exits (a different account) re-reads the chain, which <em>would</em> show requests in the Network tab. Nothing there meant it was one of the other two, which are purely local.</li>
+  <li><strong>Three console lines</strong> on the page: <code>eth_accounts</code> came back <code>[]</code> while the header showed 0x8187…6B93 connected, and <code>eth_chainId</code> was <code>'0x1'</code>. <span class="clue">Proof:</span> the default wallet slot had no account; the site was connected to a different wallet. That's bug 1.</li>
+  <li><strong>Disable every other wallet extension and retry.</strong> MetaMask opened with the right reclaim transaction. <span class="clue">Confirmed</span> bug 1, and showed the rest of the flow works.</li>
+  <li><strong>"Pointing…" for minutes.</strong> MetaMask showed "Transaction submitted", Etherscan "not found", then MetaMask Activity "Interaction failed" with no block or gas. <span class="clue">Clue:</span> no block and no gas means it never reached the chain. Our wait only ends when something is mined: that's bug 2.</li>
+  <li><strong>Read the name's state straight from the chain</strong> (holder, manager, resolver, address record, and the wallet's transaction count). Holder and manager were the wallet, the record was empty, and the count showed transaction #59 (the second one) was never used. <span class="clue">Proof</span> that step 1 landed and step 2 never left the wallet.</li>
+  <li><strong>Simulate the step 2 call without sending it</strong> (a gas estimate from the same wallet). It succeeded. <span class="clue">Proof</span> that our transaction was fine: the wallet dropped it, the call wasn't broken.</li>
+  <li><strong>Read the code that decides whether to show the box</strong> (<code>claimControlEligibility</code>): it hides once you're the manager. <span class="clue">That's</span> bug 3: after a failed step 2 there was no way back.</li>
+</ol>
+
+<h2>How you can check this yourself next time</h2>
+
+<h3>1. A button does nothing</h3>
+<ul>
+  <li><strong>Network tab, then click.</strong> Requests appear → the code ran and is doing something; nothing appears → it stopped before reaching the chain or wallet (usually a wallet problem).</li>
+  <li><strong>Console tab.</strong> After these fixes, every give up writes a line starting with <code>[take-control]</code>, saying why.</li>
+  <li><strong>Which wallet answers?</strong> Paste these one at a time in the Console and compare with the header's address:
+<pre>await window.ethereum?.request({ method: 'eth_accounts' })   // [] = the default wallet isn't connected to this site
+await window.ethereum?.request({ method: 'eth_chainId' })    // '0x1' Ethereum, '0x89' Polygon, '0x38' BNB, '0x2105' Base, '0xa4b1' Arbitrum</pre></li>
+  <li><strong>Quick test:</strong> disable every wallet extension except the one you use, reload, reconnect. If it then works, it's a several wallets problem.</li>
+</ul>
+
+<h3>2. A transaction seems stuck</h3>
+<ul>
+  <li><strong>MetaMask → Activity.</strong> Pending = still waiting (you can Speed up); Confirmed = done; Failed = didn't go through. Open the entry: a block number and gas paid mean it reached the chain; none means it never did.</li>
+  <li><strong>"View on explorer"</strong> in our box opens Etherscan. "Transaction Hash not found" for more than a couple of minutes means the chain never received it.</li>
+  <li><strong>The wallet's page on Etherscan</strong> (search the address) lists its real transactions. If the stuck one isn't there, it was never sent.</li>
+  <li><strong>Smart Transactions</strong> (MetaMask → Settings → Advanced) can cause drops on small transactions; turning it off sends straight to the network.</li>
+</ul>
+
+<h3>3. Is a name done or half done?</h3>
+<p>Open the name on <strong>app.ens.domains</strong>. It shows, without any code:</p>
+<table>
+  <tr><th>ENS app shows</th><th>Means</th></tr>
+  <tr><td>Owner = your wallet, Manager = someone else</td><td>Needs Take control (step 1)</td></tr>
+  <tr><td>Owner and Manager = your wallet, ETH address empty or another address</td><td>Half done: needs Point to my wallet (step 2). Our My Domains now shows "Not pointing to you".</td></tr>
+  <tr><td>Owner, Manager and ETH address = your wallet</td><td>Done</td></tr>
+</table>
+<p>You can also finish step 2 in the ENS app yourself: Records → Edit → ETH address → Save.</p>
+
+<h3>4. A good order to check things in</h3>
+<ol>
+  <li>Network tab: did the click do anything at all?</li>
+  <li>Console: any <code>[take-control]</code> line or red error?</li>
+  <li>Wallet: which account and network is it on; does it match the header?</li>
+  <li>MetaMask Activity / Etherscan: did the transaction reach the chain?</li>
+  <li>ENS app: what is the name's real state now?</li>
+</ol>
+<div class="tip">Rule of thumb: <strong>trust the chain, not the screen.</strong> The page, the wallet and the explorer can each lag or be wrong for a while; the name's owner, manager and address record (ENS app or Etherscan) are the truth.</div>
+
+<h2>What changed in the code</h2>
+<table>
+  <tr><th>File</th><th>Change</th><th>Bug</th></tr>
+  <tr><td><code>hooks/marketplace/useClaimControl.ts</code></td><td>Signer from the connected AppKit wallet first; every wallet problem shown; network switch with a time limit; dropped transaction detection; half done ENS v1 goes to step 2</td><td>1, 2, 3</td></tr>
+  <tr><td><code>core/services/marketplace/claimControl.service.ts</code></td><td><code>readSentTransaction</code> (mined / pending / never seen), <code>readPointTargetsBatch</code> (resolver + address record for many names)</td><td>2, 3</td></tr>
+  <tr><td><code>helpers/marketplace/claimControl.ts</code></td><td><code>needsPointKeys</code>, <code>claimControlWalletShort</code></td><td>3, 1</td></tr>
+  <tr><td><code>hooks/marketplace/useClaimControlBatch.ts</code></td><td>Also returns <code>needsPoint</code></td><td>3</td></tr>
+  <tr><td><code>types/marketplace/claimControl.ts</code></td><td>States <code>walletUnreachable</code>, <code>wrongAccount</code>; <code>walletShort</code></td><td>1</td></tr>
+  <tr><td>TakeControlPanel copy + component, NeedsControlChip, MyDomainRow / Card / Table, My Domains page, receipt, BuyFlowModal</td><td>New notes, new badge and button, pass <code>walletShort</code> and <code>needsPoint</code></td><td>1, 3</td></tr>
+</table>
+<p class="meta">Checks: type check clean, lint clean, 502 tests pass (5 new). Still to do: approve the wording, then test on that laptop again with all wallet extensions on.</p>
+<p class="meta">Follow up, not changed: listing, delisting, bulk listing and the buy flow use the same old "default wallet slot" helper, so they can show the same silent failure with several wallet extensions.</p>
+</body>
+</html>

@@ -4,6 +4,8 @@ Figma: file `hq6HmB04UFUlFiJp9f9eGv` (marketplace akshat), section **"portfolio"
 Branch: a new `portfolio` branch off `dark-mode` (decided 30 Oct, Q12), created when phase 1 starts.
 Written 30 Oct 2026. Code comments cite this file as "portfolio plan §N.N".
 
+> **Update 16 Dec 2026:** the backend's public routes are live on stage. Public mode now follows its own plan, `public-portfolio-integration-plan.md` (phases 0 to 6; rule: follow the backend). Where this file's §8 and §12 disagree with it, that plan wins. See §8.1.2.
+
 ---
 
 ## 1. Context
@@ -374,7 +376,25 @@ Tab → content: All = every name; Listing = `status === 'for-sale'`; Sold Histo
 2. Commit 7e86bbeb: PUT /users only resets email verification when the address actually changes (profile plan bug from 29 Oct, backend half fixed). Same commit disables .sol in domain search.
 3. Own mode is live from phase 7 (progress log). Public mode still waits on §8.2.
 
+### 8.1.2 Update 16 Dec 2026 (backend origin/uat 63fdecc7, stage checked)
+
+The backend shipped the public seller routes (branch `feat/ED-public-portfolio`, merged 14 Dec, guide `FRONTEND_INTEGRATION_GUIDE 3.docx`, explained in `public-portfolio-api-explained.html`). Against §8.2:
+
+| §8.2 item | Delivered? |
+|---|---|
+| 1. Public profile | **Yes**, `GET /users/public/:username`, no wallet (`walletShort` never sent) |
+| 2. Privacy | **Partly**: one flag, `isPublicProfileEnabled` on `PUT /users` and both GET user routes; off by default; every public route 404s until it's on. **No `showSalesHistory`**: sold names are always public |
+| 3. Stats | **Yes**, plus a USD total and per coin breakdown, and the Endless Score (tier and rank, not a five point value) |
+| 4. Names list | **Yes**, page based with counts, filters (`q`, `tld`, `status`, `type`, `sort`), premium flag, categories, price change, rule based estimate; views always null; only names ever listed appear |
+| 5. Sales | Folded into item 4 (`status=SOLD`) |
+| 6. Username on orders | Not part of this delivery |
+| 7. Offers, messaging, alerts, collections | Not part of this delivery (stay Coming soon) |
+
+Decided 16 Dec (user): **follow the backend** wherever page and backend differ. That changes Q2, Q6 and Q9 below; the full list is the new plan's §3.
+
 ### 8.2 What the backend should add (for the phase 0 message)
+
+> Delivered 14 Dec, mostly; see §8.1.2. Kept as written for the record.
 
 1. `GET /users/public/:username` (no auth): `{ username, fullName, avatarUrl, bio, memberSince, lastActiveAt, primaryName, walletShort, isVerifiedSeller }`; 404 when the user doesn't exist **or** the portfolio is private (unless the caller is the owner). Never email, phone or Telegram.
 2. Privacy: GET/PATCH `/users/privacy` `{ publicPortfolio, showSalesHistory }` (already asked 27 Oct, profile plan §15.12 item 7), enforced inside items 1, 3, 4.
@@ -385,6 +405,8 @@ Tab → content: All = every name; Listing = `status === 'for-sale'`; Sold Histo
 7. Later, once product decides: offers, messaging, alerts, AI appraisal, Endless Score, collections.
 
 ### 8.3 Live vs sample per area (until §8.2 exists)
+
+> Public mode moves to live data in the new plan's phases 2 and 3; this table is the state before that.
 
 | Area | Own mode | Public mode |
 |---|---|---|
@@ -459,14 +481,14 @@ dev-docs/portfolio/portfolio-progress.html        (log, created in phase 1)
 | # | Question | Proposal |
 |---|---|---|
 | Q1 | One page, two routes: own `/portfolio` (Seller Hub) and public `/u/[username]`? In own mode hide Message, Make Offer and heart? | **Decided 30 Oct**: both routes, public at `/u/[username]` (changeable later: one helper + page folder + a redirect, free until public mode is live). Own mode hiding: **no, decided 30 Oct**: own portfolio shows every button exactly as Figma (View Details / Make Offer, heart, bell, Message) |
-| Q2 | Public mode before the backend exists: sample data for any username, or a "not public yet" state? | **Decided 30 Oct**: sample data with the Sample data chip until §8.2 item 1 exists |
+| Q2 | Public mode before the backend exists: sample data for any username, or a "not public yet" state? | **Decided 30 Oct**: sample data with the Sample data chip until §8.2 item 1 exists. **Superseded 16 Dec:** the routes exist; public mode goes live (new plan), and the Sample data chip goes |
 | Q3 | Public link by username only, or also by wallet address? | Username only; wallet when the backend supports it |
 | Q4 | Designs for Listing, Sold History, Offer Receive, Collection, Activity, and for empty/loading states? | Listing = All filtered; Sold History = same row with sold price + date; Offer Receive and Collection = Coming soon; Activity = read only History rows. Ask the designer |
 | Q5 | Hero title: name, username or wallet? | **Decided 2 Nov 2026**: exactly like Figma 193:21955. Title = short wallet (fallback @username, then name, if no wallet); meta line = primary name · joined · last active, no username |
-| Q6 | What makes a "Verified seller"? | Email verified + wallet linked, until backend defines it |
+| Q6 | What makes a "Verified seller"? | Email verified + wallet linked, until backend defines it. **Superseded 16 Dec:** the backend's rule, a verified email plus at least one completed sale, on both pages (new plan Q7) |
 | Q7 | Price for not for sale names, meaning of the green −14%, the `.sol` tag, ETH vs USDT volume, AI appraisal source? | §2.10 items 3 to 6; USDT like the rest of v2; appraisal hidden until a model exists |
 | Q8 | Page size and mobile pagination? | 12 per page for both views; compact pager on mobile |
-| Q9 | Options for All Type and the sort pill? **Built 30 Oct as four pills** (TLDs, Type, Status, one "Sort by:" pill: Price low/high, Newest, Most viewed; Type: Premium/Standard) until answered. | Drop "Sort by: For sale"; sorts: Price low/high, Newest, Most viewed; Type = Premium, Standard? Ask the designer |
+| Q9 | Options for All Type and the sort pill? **Built 30 Oct as four pills** (TLDs, Type, Status, one "Sort by:" pill: Price low/high, Newest, Most viewed; Type: Premium/Standard) until answered. | Drop "Sort by: For sale"; sorts: Price low/high, Newest, Most viewed; Type = Premium, Standard? Ask the designer. **Public mode decided 16 Dec (follow the backend):** sorts Newest (default), Price low/high, Name A to Z; types Premium, Short, Numeric, Dictionary, Brandable. Own mode keeps its four sorts and Premium/Standard (new plan Q2, Q3) |
 | Q10 | Sidebar position of Portfolio, and header "Portfolio ↗" target? | **Decided 30 Oct**: after My domains in Seller Hub; header "Portfolio" → `/portfolio` |
 | Q11 | Message, Make Offer, Bell with no backend: hide or Coming soon? | Disabled with Coming soon tooltip |
 | Q12 | Branch? | **Decided 30 Oct**: a new `portfolio` branch off `dark-mode` |

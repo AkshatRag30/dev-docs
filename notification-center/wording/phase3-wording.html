@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification Centre: filter bar wording (for approval)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 960px; margin: 32px auto; padding: 0 20px; color: #171429; line-height: 1.5; background: #f3f3f5; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .meta { color: #7e7a93; font-size: 14px; margin-bottom: 24px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .frame { border-radius: 10px; padding: 18px; }
+  .light { background: #fff; }
+  .dark { background: #000; color: #fff; }
+  .f { font-size: 14px; font-weight: 500; margin: 0 0 9px; }
+  .row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 33px; padding: 0 10px; border-radius: 4px; color: #fff; font-size: 12px; font-weight: 500; background: linear-gradient(180deg,#404040,#1a1a1a); }
+  .dark .pill { background: #171717; }
+  .muted { color: rgba(255,249,249,.57); }
+  .sw { width: 32px; height: 18px; border-radius: 99px; background: rgba(255,255,255,.26); position: relative; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .sw.on { background: #2563eb; } .sw.on::after { left: 17px; }
+  .menu { margin-top: 8px; width: 230px; border-radius: 6px; padding: 8px 12px; font-size: 13px; }
+  .light .menu { background: #fff; border: 1px solid #eeedf3; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .dark .menu { background: #141415; border: 1px solid rgba(255,255,255,.1); }
+  .item { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; }
+  .box { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: #d9d9d9; margin-right: 8px; vertical-align: -2px; }
+  .box.on { background: #12a05c; }
+  .off { opacity: .45; }
+  .soon { font-size: 10px; color: #aba7bc; }
+  .new { background: #e7f6ee; color: #12a05c; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
+  .note { font-size: 13px; color: #7e7a93; }
+</style>
+</head>
+<body>
+<h1>Notification Centre: filter bar wording</h1>
+<p class="meta">Approved by the user 15 Dec 2026. Phase 3. "Filter", "Sort by:", "Newest", "Unread only" and "Category" are Figma's own words; the three marked <span class="new">NEW</span> aren't drawn in Figma.</p>
+
+<h2>A. The bar (Category shows on phones and tablets only)</h2>
+<div class="pair">
+  <div class="frame light"><p class="f">Filter</p><div class="row"><span class="pill"><span class="muted">Sort by:</span> Newest ▾</span><span class="pill"><span class="sw"></span>Unread only</span><span class="pill">Category ▾</span></div></div>
+  <div class="frame dark"><p class="f">Filter</p><div class="row"><span class="pill"><span class="muted">Sort by:</span> Newest ▾</span><span class="pill"><span class="sw on"></span>Unread only</span><span class="pill">Category (2) ▾</span></div></div>
+</div>
+
+<h2>B. Sort options <span class="new">NEW: Oldest</span></h2>
+<div class="pair">
+  <div class="frame light"><div class="menu"><div class="item">Newest</div><div class="item">Oldest</div></div></div>
+  <p class="note">Figma only shows "Newest". "Oldest" turns the list round: the oldest day first, and the oldest notification first inside each day.</p>
+</div>
+
+<h2>C. Category list <span class="new">NEW: "Category (2)" and "Coming soon"</span></h2>
+<div class="pair">
+  <div class="frame light"><div class="menu">
+    <div class="item off"><span><span class="box"></span>Auctions</span><span class="soon">Coming soon</span></div>
+    <div class="item off"><span><span class="box"></span>Offers</span><span class="soon">Coming soon</span></div>
+    <div class="item"><span><span class="box on"></span>Domain Activity</span></div>
+    <div class="item"><span><span class="box on"></span>Watchlist</span></div>
+    <div class="item"><span><span class="box"></span>Updates</span></div>
+    <div class="item off"><span><span class="box"></span>Rewards</span><span class="soon">Coming soon</span></div>
+    <div class="item off"><span><span class="box"></span>Mentions</span><span class="soon">Coming soon</span></div>
+  </div></div>
+  <p class="note">The button reads "Category" with nothing picked and "Category (2)" when two are picked. Ticking applies straight away (Figma's mobile bar has no Apply button). Auctions, Offers, Rewards and Mentions can't be ticked, as you decided on 14 Dec.</p>
+</div>
+</body>
+</html>

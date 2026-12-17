@@ -157,7 +157,239 @@
     <button class="toggle" id="toggle" type="button">Toggle theme</button>
   </header>
 
-  <nav class="toc"><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+  <nav class="toc"><a href="#review">Code review fixes</a><a href="#public6">Public API · phase 6</a><a href="#public5">Public API · phase 5</a><a href="#public4">Public API · phase 4</a><a href="#public3">Public API · phase 3</a><a href="#public2">Public API · phase 2</a><a href="#public1">Public API · phase 1</a><a href="#public0">Public API · phase 0</a><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+
+  <h2 id="review">Code review fixes · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Done:</b> an overall code review of the Portfolio code (composites, helpers, hooks, the public API file, the Profile Privacy switch, the toast action and the <code>/u</code> page) found 4 real bugs and 3 small ones. All 7 are fixed, unit tested where they can be, and checked in the browser. Uncommitted.</p>
+    <h4>Built</h4>
+    <ol>
+      <li><b>Heart saved the wrong NFT</b> (<code>usePortfolioWatch.ts</code>): it sent only the token id, so the watchlist used the default chain and contract (Polygon UD) for every name. Each name now carries <code>watchTarget</code> (chain and contract), used to save, to remove and to show the filled heart. Public rows get it from the marketplace config (<code>publicWatchTarget</code>: the one collection naming the extension on that chain, else the chain's only open collection); own rows from the backend's rowId, else the order, else Polygon UD, the same key My Domains uses.</li>
+      <li><b>Switching sellers showed the previous one</b> (<code>usePortfolioOwner</code>, <code>usePortfolioStats</code>, <code>usePortfolioDomains</code>): RTK keeps the last answer in <code>data</code> after the URL changes, so <code>/u/alice</code> to <code>/u/bob</code> showed Alice (and her share link) until Bob loaded, and kept her under the error banner if Bob failed. Hero and tiles now read <code>currentData</code> and show loading until it comes. The names list still keeps its counts and toolbar while a new tab or page of the <i>same</i> seller loads, but now remembers which seller each kept answer belongs to (RTK's <code>originalArgs</code> names the current request, not the one behind <code>data</code>; the first try used it and failed the browser check).</li>
+      <li><b>Public portfolio switch could report a failed save that worked</b> (<code>usePublicPortfolioSetting.ts</code>): the save and the profile reload after it were one step. The save now counts once the PUT succeeds; a failed reload is quiet, and the switch holds the saved value until the profile shows it.</li>
+      <li><b>Two names could share one list key</b> (<code>mapPublicPortfolio.ts</code>, <code>mapOwnPortfolio.ts</code>): the id was status plus token id, and SPACE ID gives foo.bnb and foo.arb the same token id. Public ids are now status, chain, name and order hash; own ids are status, the My Domains row key and order hash (a name sold twice has two SOLD rows).</li>
+      <li><b>Score tile told a seller whose page is on to turn it on</b> (<code>usePortfolioStats.ts</code>): any error set the note; now only a 404 does. The tiles also wait for the score, so "No score yet" doesn't flash first.</li>
+      <li><b>Privacy switch showed off when the profile failed to load</b> (<code>PreferencesTabPanel</code>, <code>pages/profile</code>): it now shows "Couldn't load your preferences / Please try again." with Retry, the wording this tab used before 29 Oct, so no new wording.</li>
+      <li><b>Out of date comment</b> in <code>pages/u/[username].tsx</code> (said sample data).</li>
+      <li>11 new tests: <code>publicWatchTarget</code> (bnb, arb, UD on Polygon, .eth and unknown give null), row ids across chains and repeat sales, own row targets and ids.</li>
+    </ol>
+    <h4>Decisions</h4>
+    <ul>
+      <li><b>.eth names can't be hearted from a portfolio yet.</b> Ethereum has three ENS contracts (V1, wrapped, V2) and the public row's provider is just "ENS" (read from stage), so the contract can't be known. Rather than guess, the heart shows the approved message "This name can't be added to your watchlist yet." It works once the backend sends the contract (or the ENS kind) on each row. Following the backend, so no change request.</li>
+    </ul>
+    <p><b>In plain words:</b> the heart now saves the exact name you tapped on any chain, moving from one seller to another never shows the old seller, the privacy switch never says it failed when it worked or shows a position it doesn't know, and rows can't get mixed up.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Heart on a .bnb name: what the save sends</td><td>Automated (headless Chrome; every watchlist POST and DELETE blocked in the browser, nothing written)</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass: chain 56 and the SPACE ID BNB contract</td></tr>
+      <tr><td>Heart on a .og name</td><td>Automated</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass: chain 137 and the UD Polygon contract</td></tr>
+      <tr><td>Heart on a .eth name</td><td>Automated</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass: "This name can't be added to your watchlist yet.", no request sent</td></tr>
+      <tr><td>Heart on a .arb name</td><td>Unit test only</td><td>Claude</td><td>Local</td><td>Gap in the browser: the test seller's only .arb name is sold, and sold names have no heart</td></tr>
+      <tr><td>Seller switch: <code>/u/akshatrag</code> to another seller whose calls fail, by in app navigation</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>Pass after the second fix: the first seller's name and "Showing 12 of 21" never show under the new URL; error banner and skeletons only</td></tr>
+      <tr><td>Same seller, tab change to Sold History with 1.5 s latency</td><td>Automated</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass: the count line never goes blank; ends at "Showing 10 of 10"</td></tr>
+      <tr><td>Preferences with the profile failing (500 returned in the browser): 390 and 1440, light and dark</td><td>Automated + looked at</td><td>Claude</td><td>localhost:3002</td><td>Pass on all 4: "Couldn't load your preferences" with Retry, no switch, no overflow</td></tr>
+      <tr><td>Switch save where only the reload fails</td><td>Not run</td><td>Not done</td><td>n/a</td><td>Gap: needs a real signed in save; the code path is small and reviewed</td></tr>
+      <tr><td>Full suite, tsc, eslint, layering greps</td><td>Automated</td><td>Claude</td><td>Local</td><td>40 files, 550 tests pass; tsc and eslint clean; only the known PF1 and PF2</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public6">Public API integration · phase 6 · QA · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Done:</b> the first browser checks of phases 2 to 5, on the user's dev server (localhost:3002) against stage, with the user's own public page (<code>/u/akshatrag</code>: 21 names, 10 sold, 11 unlisted, none for sale, Silver top 43%, $2.25 volume in four coins on four chains). Headless Chrome scripts in the session scratchpad (<code>pfqa/qa.mjs</code>, <code>pfqa/real.mjs</code>); the user did the steps that need their login.</p>
+    <p><b>Found and fixed during QA</b> (uncommitted):</p>
+    <ol>
+      <li><b>Small volume lost its cents:</b> $2.25 showed as "$2". <code>formatTileUsd</code> now keeps cents under $1,000 when there are any ("$2.25", "$0.10", "$40"), whole dollars to $100,000, then compact.</li>
+      <li><b>"USDT0" on prices and in the volume breakdown, with no logo:</b> new <code>coinName</code> in <code>mapPublicPortfolio.ts</code> shows every USDT variant as USDT and every USDC variant as USDC, the same rule as the rest of the marketplace (prod fix P2); any other coin keeps its symbol (the shared <code>displayCoinFromSymbol</code> would turn WETH into USDT, so it isn't reused).</li>
+      <li><b>A sold name without its order</b> (<code>popoyethesailorman.og</code> on stage) would have shown "Not listed" under "Sold for": <code>PortfolioPrice</code> now shows "–" for a sold name with no price. Its action already says "Sold" without a date.</li>
+      <li>7 new tests (<code>coinName</code>, a USDT0 price, cents under $1,000).</li>
+    </ol>
+    <p><b>In plain words:</b> the public portfolio works end to end with real data. Every tab, filter, sort, search and page asks the backend for exactly that view, no public call sends your login, a hidden or unknown seller gets one calm "isn't available" card, and the three small display problems the real data showed are fixed.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Profile, Preferences: Privacy card with one switch, on and off with toasts</td><td>Manual</td><td>User</td><td>localhost:3002, stage</td><td>Done, no problems reported</td></tr>
+      <tr><td>Own <code>/portfolio</code>: score tile, Share note while off with Turn it on, Verified seller badge</td><td>Manual</td><td>User</td><td>localhost:3002, stage</td><td>Done, no problems reported</td></tr>
+      <tr><td>Not found card for an unknown name: 390, 834, 1024, 1440, light and dark, signed in and out</td><td>Automated (headless Chrome)</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass on all 9; H1 "This portfolio isn't available"; no overflow</td></tr>
+      <tr><td>No Authorization header on public calls (signed in with a session cookie, and signed out)</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>Pass: 0 of every public request had one</td></tr>
+      <tr><td>Connection failure path (page opened as 127.0.0.1, which stage CORS blocks)</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>"We couldn't load this portfolio" banner with Retry, list error, header and tiles waiting</td></tr>
+      <tr><td>Real seller: header, tiles, "Showing 12 of 21", tab chips Listing 0 / Sold History 10, default Sort Newest</td><td>Automated</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass; matches the API answers read directly</td></tr>
+      <tr><td>Requests per visit and per change</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>4 per visit (profile, stats, names, extensions); the pager click sent exactly 1</td></tr>
+      <tr><td>Filters by URL: Sold, Listing, not for sale, Premium, Numeric, Name A to Z, Price high to low, search "og", .eth</td><td>Automated</td><td>Claude</td><td>localhost:3002, stage</td><td>Pass: right backend words (SOLD, LISTED, UNLISTED, premium, numeric, name_asc, price_desc, q, tld); totals 10, 0, 11, 2, 1, 21, 21, 14, 2 match the API</td></tr>
+      <tr><td>Old link to page 9; <code>sort=most-viewed</code> and <code>type=standard</code> in a public link</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>Page 9 went to page 2; both values fell back to the public defaults</td></tr>
+      <tr><td>Volume breakdown tooltip by mouse and by keyboard focus</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>Opens on hover and on focus, closes on leave; four lines, one per chain and coin</td></tr>
+      <tr><td>Screens after the fixes: 390, 834, 1024, 1440, light and dark</td><td>Automated + looked at</td><td>Claude</td><td>localhost:3002, stage</td><td>No overflow, no console errors; $2.25, USDT with its logo, Est. value on rows and cards</td></tr>
+      <tr><td>Full suite, tsc, eslint after the fixes</td><td>Automated</td><td>Claude</td><td>Local</td><td>40 files, 542 tests pass; tsc and eslint clean</td></tr>
+      <tr><td>View Details on a listed name</td><td>Manual</td><td>Not done</td><td>Stage</td><td>Gap: the test seller has no names for sale. List one to check it</td></tr>
+      <tr><td>Too many requests banner with a real 429</td><td>Manual</td><td>Not done</td><td>Stage</td><td>Gap: not triggered on purpose (it would block the office network for a minute). Covered by unit tests of the error reading</td></tr>
+      <tr><td>Keyboard through tabs, pills and pager</td><td>Manual</td><td>Not done</td><td>localhost:3002</td><td>Gap: those components are unchanged since the original phase 9 QA</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public5">Public API integration · phase 5 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Built</b> (on <code>portfolio</code>, uncommitted):</p>
+    <ol>
+      <li><b>Verified seller</b> on your own page follows the backend's rule (Q7): <code>mapOwnOwner</code> now needs a verified email and at least one completed sale (<code>summary.completedSales</code>), not a linked wallet, so the badge matches the public page. New <code>mapOwnPortfolio.test.ts</code> (4 cases).</li>
+      <li><b>Sample data deleted:</b> <code>src/data/portfolio/owner.ts</code> and <code>domains.ts</code> (<code>git rm</code>; nothing read them after phase 3).</li>
+      <li><b>isMock removed</b> from <code>PortfolioOwner</code>, <code>PortfolioStats</code> and <code>PortfolioDomain</code>, and from every mapper and test; the hero's Sample data chip, the name link's sample check, and View Details' "This is sample data" toast went with it.</li>
+      <li><b>The score's five point <code>value</code> removed:</b> only sample data had one; a score is now <code>{ tier, topPercent }</code> and the tile shows the tier.</li>
+      <li><code>usePortfolioWatch</code>: the sample "saved on this page only" path is gone. A name without a token id (rare; own rows can lack one) says "This name can't be added to your watchlist yet." instead of the old sample toast.</li>
+      <li>Comments in <code>types/portfolio</code>, <code>filterPortfolio</code>, <code>summarizePortfolio</code>, the tiles and the page view updated: everything is real data.</li>
+    </ol>
+    <p><b>Decisions:</b> the watchlist message for a name without a token id is new wording. <b>Needs the user's OK.</b></p>
+    <p><b>In plain words:</b> the Portfolio page no longer has any sample data in it. The Verified seller badge now means the same thing on your own page and on your public page.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td><code>mapOwnPortfolio.test.ts</code>: verified email plus sale, wallet alone, sale without verified email, no summary</td><td>Automated</td><td>Claude</td><td>Local</td><td>4 tests pass</td></tr>
+      <tr><td>Full suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>40 files, 538 tests pass</td></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code>, eslint on the portfolio folders</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td></tr>
+      <tr><td>CLAUDE.md §8 greps and <code>layer_audit.py</code></td><td>Automated</td><td>Claude</td><td>Local</td><td>Portfolio: only the known PF1 and PF2. Nothing new</td></tr>
+      <tr><td>Search for <code>isMock</code>, <code>data/portfolio</code>, <code>mockPortfolio</code> in Portfolio code</td><td>Automated</td><td>Claude</td><td>Local</td><td>Only one comment recording the removal</td></tr>
+      <tr><td>Verified seller badge on your own page with and without a sale</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public4">Public API integration · phase 4 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Built</b> (on <code>portfolio</code>, uncommitted):</p>
+    <ol>
+      <li><code>types/Profile.ts</code>: <code>isPublicProfileEnabled?: boolean</code> on <code>User</code>.</li>
+      <li>New <code>hooks/profile/usePublicPortfolioSetting.ts</code>: reads the flag (missing means off), saves with <code>PUT /users { isPublicProfileEnabled }</code> on its own (not through <code>toUpdateUserBody</code>), then refetches the profile.</li>
+      <li><code>pages/profile/index.tsx</code> wires it (the panel only draws, CLAUDE.md §8): the switch moves at once and goes back on failure. Toasts: "Your public portfolio is on · Anyone with your link can now see it." / "Your public portfolio is off · Your link now shows "not found" to everyone." / "Couldn't save that preference · Please try again."</li>
+      <li><code>PreferencesTabPanel</code>: new <code>publicPortfolio</code> prop; shows the Privacy card under the Theme card (a one row skeleton while the profile loads). <code>PrivacyPreferencesCard</code>: the approved description, "Show my sales history" hidden unless asked for (<code>showSalesHistoryRow</code>), switch disabled while saving.</li>
+      <li><code>data/profile/fixtures.ts</code>: sample default off, like the backend.</li>
+      <li>Toast primitive, additive: <code>ToastMessage(type, title, message, items?, action?)</code>; the blue (PRIMARY) toast draws an optional <code>next/link</code> under the message. Every existing call is unchanged.</li>
+      <li>Own page: <code>PortfolioOwner.isPublicPageOn</code> (own only). Share while it's off copies the link and shows "Link copied, but your page is off · People who open it will see "not found" until you turn on Public portfolio. · Turn it on" (to <code>/profile?tab=preferences</code>).</li>
+      <li>Own page score (Q15): <code>usePortfolioStats</code> reads your public stats while your page is on and takes only the score. Off (or no username, or still cached as not found): "—" and "Turn on Public portfolio to see your score", which wraps to two lines in the tile instead of being cut. On with no score: "No score yet". On with a score: the tier and "Top N% of sellers". The own page's Coming soon badge is gone.</li>
+    </ol>
+    <p><b>Decisions:</b></p>
+    <ol>
+      <li><b>No cache tag added</b> to <code>getUserProfile</code> (the plan said to): <code>setAnalytics</code> also clears the <code>profile</code> tag, so a tag would reload the profile after unrelated saves. The save refetches instead, the same as <code>useProfileDetails</code>.</li>
+      <li>On phones, Share opens the system share sheet; if the page is off, a toast titled <b>"Your page is off"</b> follows with the same text and link. That title is new wording (the copy case keeps the approved title). <b>Needs the user's OK.</b></li>
+    </ol>
+    <p><b>In plain words:</b> sellers can now turn their public page on and off from Profile, Preferences. Your own portfolio knows whether it's on: Share warns you while it's off, and the score tile shows your real tier once it's on.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Full suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>39 files, 534 tests pass</td></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code>, eslint on every changed file (incl. rules of hooks on the Profile page)</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean; 2 old <code>any</code> warnings in <code>toast-message/index.tsx</code> on lines not changed</td></tr>
+      <tr><td>CLAUDE.md §8 rule 6 grep on <code>composites/profile/preferences</code> and primitives</td><td>Automated</td><td>Claude</td><td>Local</td><td>Nothing: the panel draws only</td></tr>
+      <tr><td>Turn the switch on and off on stage; open <code>/u/&lt;me&gt;</code> signed out (allow 60 s); turn off and see "isn't available" again</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002, stage</td><td>Gap: the dev server was off. This is also the first real end to end test of phases 2 and 3</td></tr>
+      <tr><td>Share toast with the page off (desktop copy, phone sheet); score tile in all three states</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public3">Public API integration · phase 3 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Built</b> (on <code>portfolio</code>, uncommitted):</p>
+    <ol>
+      <li><code>usePortfolioDomains</code>: the public branch calls <code>getPublicDomains(toPublicDomainsQuery(username, filters, 12))</code> on every filter or page change; <code>filterPortfolio</code> now runs for own mode only. A second request (status ALL, limit 50, cached 60 s) gives the Extension pill its list (Q4); a filtered extension missing from it is still listed. While a new page loads, the last answer keeps the tab counts and toolbar steady and the list shows its skeleton. Rows with an unknown chain use <code>deriveChain</code>. Returns an <code>error</code> kind like the other two hooks.</li>
+      <li><code>usePortfolioFilters(mode)</code> and <code>portfolioFilterOptions(mode)</code> (types): public pages offer Newest (default), Price low/high, Name A to Z, and All Type, Premium, Short, Numeric, Dictionary, Brandable; a value from the other mode in a URL falls back to the default. Own mode unchanged.</li>
+      <li><code>PortfolioToolbar</code>: <code>sortOptions</code> and <code>typeOptions</code> props (own lists by default); <code>PortfolioPageView</code> passes the mode's lists.</li>
+      <li><code>PortfolioPageView</code>: a 404 or 429 from the names list counts like one from the seller or stats (not found card, or the wait banner). A page number past the end jumps to the last page. View Details on a real listed name whose order is missing says "This listing can't be opened right now. Please try again later." instead of the sample data message.</li>
+      <li>"AI Appraisal" / "AI appraisal" became "Est. value" in the list header and the grid card, on both pages (Q13).</li>
+      <li><code>PortfolioPrice</code>: the coin icon comes from the shared <code>COIN_ICON</code> map (USDT, USDC); other coins (WETH) show their symbol only, instead of a wrong Tether icon.</li>
+      <li>Hearts and View Details needed no change: real names carry real token ids and order hashes.</li>
+    </ol>
+    <p><b>Decisions:</b></p>
+    <ol>
+      <li>The View Details message for a listed name without an order is new wording, not on the wording page. <b>Needs the user's OK.</b></li>
+      <li>The coin icon fix also touches the own page, but only for coins other than USDT and USDC, which own rows never have.</li>
+    </ol>
+    <p><b>In plain words:</b> the names list on a seller's page now comes from the backend, one page at a time, and every search, filter, sort, tab and page button asks the backend for exactly that view. The estimate is called "Est. value" everywhere, and prices in other coins no longer show the Tether logo.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Full suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>39 files, 534 tests pass</td></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code>, eslint on the portfolio folders</td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td></tr>
+      <tr><td>CLAUDE.md §8 rule 6 grep on <code>composites/portfolio</code></td><td>Automated</td><td>Claude</td><td>Local</td><td>Only PortfolioPageView's six hook imports, the known PF1; nothing new</td></tr>
+      <tr><td>Stage accepts our requests: default, every filter set (LISTED, brandable, name_asc, page 3, q, tld), the extensions request; and rejects wrong case values</td><td>Manual (curl)</td><td>Claude</td><td>Stage API</td><td>Ours reach "Seller not found" (validation passed); <code>status=all&amp;sort=price-asc</code> gives the expected 400</td></tr>
+      <tr><td>Filters, search, tabs, paging, a shared filtered link, request count in the Network tab</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+      <tr><td>A real seller's names, hearts and View Details</td><td>Manual</td><td>Not done</td><td>Stage</td><td>Gap: no public seller on stage yet (possible after phase 4)</td></tr>
+      <tr><td>Own <code>/portfolio</code> list unchanged apart from "Est. value"</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public2">Public API integration · phase 2 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Built</b> (on <code>portfolio</code>, uncommitted):</p>
+    <ol>
+      <li><code>usePortfolioOwner</code> and <code>usePortfolioStats</code>: the public branch now calls <code>getPublicProfile</code> / <code>getPublicStats</code> (skipped until the router has the username, which counts as loading) and maps with <code>mapPublicOwner</code> / <code>mapPublicStats</code>. They return an <code>error</code> kind from <code>publicPortfolioError</code>. The own branch is untouched. The sample owner and sample stats are no longer read (files deleted in phase 5).</li>
+      <li><code>PortfolioQueryResult&lt;T&gt;</code> in <code>types/portfolio</code>: QueryResult's fields written out (types don't import from hooks) plus <code>error</code>.</li>
+      <li>New composite <code>portfolio/shared/PortfolioNotFound</code>: "This portfolio isn't available" / "The link may be wrong, or the seller hasn't made their page public." / Back to marketplace (PrimaryButton to <code>MARKETPLACE_HREF</code>). One surface card, tokens only.</li>
+      <li><code>PortfolioPageView</code>: a 404 from the seller or the stats shows only the not found card (no tiles, tabs or list). A 429 shows the error <code>NoticeBanner</code> above the hero: "Too many requests" / "Please wait N seconds, then try again." (or "a moment" without Retry-After) / Try again. Any other failure: "We couldn't load this portfolio" / "Check your connection and try again." / Retry. Both buttons refetch all three calls.</li>
+      <li><code>PortfolioStatTiles</code>: a USD total shows "$315.7K" (compact from $100,000, whole dollars below) with no coin icon, and "All chains, in USD" under it; with sales, that line has a dotted underline and opens the "Volume by coin" breakdown on hover or keyboard focus (Tooltip portal mode, light variant, because the tile clips overflow). The Tether icon now only shows for USDT. The score shows the tier ("Gold") and "Top 8% of sellers"; no score shows "—" and "No score yet". A new <code>scoreEmpty</code> prop keeps the own page's Coming soon until phase 4.</li>
+      <li><code>helpers/portfolio/format.ts</code>: <code>formatTileUsd</code>, <code>formatTokenAmount</code>, <code>formatTier</code>, with <code>format.test.ts</code>.</li>
+    </ol>
+    <p><b>Decisions:</b></p>
+    <ol>
+      <li>The general failure banner ("We couldn't load this portfolio") was not on the wording page; it follows the list's existing "We couldn't load these names / Check your connection and try again." <b>Needs the user's OK.</b></li>
+      <li>Until phase 3 a real seller's page shows the real header and tiles above the <b>sample</b> names list. Uncommitted, so nobody sees the mix.</li>
+      <li>The Sample data chip disappears on its own: real data carries <code>isMock: false</code>.</li>
+    </ol>
+    <p><b>In plain words:</b> the top of a seller's page (who they are and their five numbers) now comes from the backend. A name that doesn't exist or isn't public shows one calm "isn't available" message, too many requests says how long to wait, and hovering the volume shows which coins it came from.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td><code>format.test.ts</code> (USD under and over $100K, coin amounts, tier)</td><td>Automated</td><td>Claude</td><td>Local</td><td>4 tests pass</td></tr>
+      <tr><td>Full suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>39 files, 534 tests pass</td></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code>, eslint on <code>hooks/portfolio</code>, <code>composites/portfolio</code>, <code>helpers/portfolio</code>, <code>types/portfolio</code></td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean, no warnings</td></tr>
+      <tr><td>Not found screen for an unknown name, light and dark, 390 / 834 / 1024 / 1440</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+      <tr><td>Network tab: three public calls, no Authorization header, signed in and out</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off</td></tr>
+      <tr><td>A real opted in seller's header and tiles, the breakdown tooltip by mouse and keyboard</td><td>Manual</td><td>Not done</td><td>Stage</td><td>Gap: no seller on stage has turned the page on yet (possible after phase 4)</td></tr>
+      <tr><td>Own <code>/portfolio</code> unchanged (USDT tile with Tether icon, Coming soon score)</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server was off; by code the own branch and its tiles are unchanged</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public1">Public API integration · phase 1 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Built</b> (on <code>portfolio</code>, uncommitted):</p>
+    <ol>
+      <li><code>src/types/portfolio/public-api.ts</code> (new): the raw shapes of the three routes from the guide, checked against backend <code>origin/uat</code> 63fdecc7. Money as strings, the two YYYY-MM-DD days, the exact query values, and a <code>PublicPortfolioError</code> type (not found, rate limited with seconds, error).</li>
+      <li><code>PUBLIC_PROFILE_API = '/users/public'</code> in <code>api-endpoint.enum.ts</code>, <code>PublicProfileApi</code> in <code>constants/Api.ts</code>.</li>
+      <li><code>src/core/redux/publicPortfolio.ts</code> (new): <code>getPublicProfile</code>, <code>getPublicStats</code>, <code>getPublicDomains</code> on <code>myApi</code>; username trimmed and <code>encodeURIComponent</code>; results kept 60 s (the backend's cache); every failure keeps its HTTP status and the <code>Retry-After</code> header.</li>
+      <li><code>src/core/redux/api.ts</code>: <code>prepareHeaders</code> leaves the Authorization header off for those three endpoint names only (guide §0.1). Every other call unchanged.</li>
+      <li><code>src/types/portfolio/index.ts</code>: sort <code>name-asc</code>; types short, numeric, dictionary, brandable; <code>PUBLIC_PORTFOLIO_SORTS</code> (Newest first) and <code>PUBLIC_PORTFOLIO_TYPE_FILTERS</code> next to the own mode lists (unchanged, so no pill changes yet); the score gains <code>tier</code> with <code>value</code> now optional; <code>volumeBreakdown</code> for Q14. <code>EndlessTier</code> re exported.</li>
+      <li><code>helpers/portfolio/labels.ts</code>: "Name: A to Z", "Short", "Numeric", "Dictionary", "Brandable". <code>filterPortfolio.ts</code>: a <code>name-asc</code> comparator and an explicit type matcher (own rows only know premium, so the public categories match nothing there instead of guessing).</li>
+      <li><code>src/helpers/portfolio/mapPublicPortfolio.ts</code> (new, pure): <code>mapPublicOwner</code>, <code>mapPublicStats</code> (USD total, per coin breakdown via <code>chainBadgeFor</code>, tier and rank), <code>mapPublicDomain</code>, <code>mapPublicDomainsPage</code>, <code>publicTldOptions</code>, <code>toPublicDomainsQuery</code>, <code>publicPortfolioError</code>, <code>publicRenewal</code>, <code>fromTokenUnits</code> (ethers <code>formatUnits</code>, safe for 18 decimal amounts), <code>fromDecimal</code>.</li>
+      <li>Sample score keeps its 4.7 (<code>tier: null</code>), and the stat tile only guards the now optional value, so the page looks the same.</li>
+    </ol>
+    <p><b>Decisions made while building:</b></p>
+    <ol>
+      <li><b>Q6 is moot:</b> Portfolio never shows the renewal text, so there's nothing to hide. The facts still get an honest value from the marketplace config's collections by chain and extension (".eth" on Ethereum renews; ".ud" never does).</li>
+      <li><b>Chain for an unknown collection:</b> the mapper takes the hook's <code>deriveChain</code> as an argument, because a helper may not import a hook file (CLAUDE.md §8). No new layering item.</li>
+      <li><b>Guards against a 400:</b> search and extension cut to 63 characters, page kept within 1 to 10000, limit within 1 to 50, so a hand edited URL can't break the request. Most viewed and Standard (own only) map to the backend's defaults if they ever reach a public request.</li>
+      <li>The config writes extensions with a dot (".eth"), the backend without ("eth"); compared without the dot.</li>
+    </ol>
+    <p><b>In plain words:</b> the site can now talk to the three public routes and turn their answers into what the page draws, and every case the guide lists (empty seller, missing order, no score, 404, 429, huge token amounts) is covered by a test. Nothing on screen uses it yet; phase 2 switches the header and tiles over.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td><code>mapPublicPortfolio.test.ts</code>: guide examples for profile, stats and the three row kinds; empty list; missing order; USD fallback; unknown chain; renewal; every tab, status, sort and type mapping; text and page limits; 404, 429 with and without Retry-After, network error</td><td>Automated</td><td>Claude</td><td>Local</td><td>28 tests pass</td></tr>
+      <tr><td>Full suite</td><td>Automated</td><td>Claude</td><td>Local</td><td>38 files, 530 tests pass (502 before plus 28)</td></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code></td><td>Automated</td><td>Claude</td><td>Local</td><td>Clean</td></tr>
+      <tr><td>eslint on changed files</td><td>Automated</td><td>Claude</td><td>Local</td><td>0 errors; 2 old "unused eslint-disable" warnings in <code>constants/Api.ts</code> and <code>api-endpoint.enum.ts</code>, not from this change</td></tr>
+      <tr><td>CLAUDE.md §8 greps on <code>helpers/portfolio</code> and <code>data/portfolio</code></td><td>Automated</td><td>Claude</td><td>Local</td><td>Only the known PF2 (<code>mapOwnPortfolio</code> imports <code>deriveChain</code>); nothing new</td></tr>
+      <tr><td><code>/u/vision</code> looks unchanged</td><td>Manual (browser)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: the dev server wasn't running; low risk (the tile keeps 4.7 by code). Check in phase 2</td></tr>
+      <tr><td>Real requests without the Authorization header</td><td>Manual (Network tab)</td><td>Not done</td><td>Dev server 3002</td><td>Gap: nothing calls the routes until phase 2</td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="public0">Public API integration · phase 0 · 16 Dec 2026</h2>
+  <div class="card">
+    <p><b>Plan:</b> <code>public-portfolio-integration-plan.md</code> (phases 0 to 6). <b>Rule (user, 16 Dec):</b> wherever the page and the backend disagree, we follow the backend; no backend change requests. Phases 0 to 6 of this plan are separate from the original phases 0 to 9 below.</p>
+    <p><b>Built (no code):</b></p>
+    <ol>
+      <li>Switched to <code>portfolio</code> and merged <code>origin/uat</code> (582f3c6, take control PR #249) as <b>8b87c9c</b> "Merge uat into portfolio". Clean merge, 22 files from uat, nothing of Portfolio's touched. Not pushed.</li>
+      <li>Rechecked the backend clone (fetched, not edited): <code>origin/uat</code> 63fdecc7 has <code>@Controller('users/public')</code> with <code>:username</code>, <code>:username/stats</code>, <code>:username/domains</code>; <code>isPublicProfileEnabled</code> on the user entity, both GET DTOs and the PUT DTO (true or false only). Exact query values: status <code>ALL, LISTED, UNLISTED, SOLD</code> (upper case), type <code>all, short, numeric, dictionary, brandable, premium</code> (lower case), sort <code>newest, price_asc, price_desc, name_asc</code>; <code>q</code> trimmed, <code>tld</code> trimmed, lower cased and dot stripped, both at most 63; page 1 to 10000, limit 1 to 50.</li>
+      <li>Probed stage: <code>GET apistage…/api/v1/users/public/&lt;unknown&gt;</code> gives <code>404 {"message":"Seller not found"}</code> and exposes <code>Retry-After</code>. The routes are deployed.</li>
+      <li>Wording page drawn: <code>wording/public-portfolio-wording.html</code> (Privacy switch, save toasts, Share while off, not found, too many requests, stat tiles, Type and Sort options, Est. value, what disappears).</li>
+    </ol>
+    <p><b>Decisions:</b> Q1 to Q8, Q12 by the backend rule; Q9, Q10 look and Q11 by my recommendation (user: "go with your recommendations"). New Q13 found while drafting: the list and cards say "AI appraisal", the guide says never call it AI, so it becomes "Est. value" on both pages.</p>
+    <p><b>In plain words:</b> the backend part is ready and live on stage, our branch has the latest uat, every open question has an answer, and the new wording is drawn and waiting for approval. Nothing on the site changed yet.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td><code>npx tsc --noEmit -p .</code> after the merge</td><td>Automated</td><td>Claude</td><td>Local, portfolio 8b87c9c</td><td>Clean</td></tr>
+      <tr><td><code>npx vitest run</code> after the merge</td><td>Automated</td><td>Claude</td><td>Local, portfolio 8b87c9c</td><td>37 files, 502 tests pass</td></tr>
+      <tr><td>Public route deployed</td><td>Manual (curl)</td><td>Claude</td><td>Stage API</td><td>Unknown name gives 404 "Seller not found"</td></tr>
+      <tr><td>Backend routes and query values</td><td>Code read</td><td>Claude</td><td>Backend origin/uat 63fdecc7</td><td>Match the guide</td></tr>
+      <tr><td>A real opted in seller</td><td>Manual</td><td>Not done</td><td>Stage</td><td>Gap: no seller has turned the page on yet; possible after phase 4 (the switch)</td></tr>
+    </table></div>
+  </div>
 
   <h2 id="status">Status</h2>
   <div class="tablecard"><table>
@@ -172,6 +404,19 @@
     <tr><td>7</td><td>Live data for own mode, then public mode when the backend lands</td><td><span class="tag done">Own mode live 30 Oct; public waits on backend</span></td></tr>
     <tr><td>8</td><td>Links from Profile, Public Preview and the details page SellerCard</td><td><span class="tag done">Done 30 Oct (two links wait on the backend)</span></td></tr>
     <tr><td>9</td><td>Final QA</td><td><span class="tag done">Done 30 Oct</span></td></tr>
+  </table></div>
+
+  <p><b>Public API integration</b> (<code>public-portfolio-integration-plan.md</code>, started 16 Dec 2026; rule: follow the backend):</p>
+  <div class="tablecard"><table>
+    <tr><th>Phase</th><th>Scope</th><th>State</th></tr>
+    <tr><td>P0</td><td>Branch up to date, decisions, wording page</td><td><span class="tag done">Done 16 Dec (uat merged 8b87c9c, not pushed; wording approved)</span></td></tr>
+    <tr><td>P1</td><td>Types, the three endpoints, no login header, mappers and tests</td><td><span class="tag done">Built and checked 16 Dec, uncommitted</span></td></tr>
+    <tr><td>P2</td><td>Hero and stat tiles live, volume breakdown, not found and too many requests</td><td><span class="tag done">Built 16 Dec, checked in the browser 16 Dec (phase 6), uncommitted</span></td></tr>
+    <tr><td>P3</td><td>Names list live: server paging, filters, counts, pills, hearts, Est. value</td><td><span class="tag done">Built 16 Dec, checked in the browser 16 Dec (phase 6), uncommitted</span></td></tr>
+    <tr><td>P4</td><td>Public portfolio switch, Share note, own page score</td><td><span class="tag done">Built 16 Dec, checked in the browser 16 Dec (phase 6), uncommitted</span></td></tr>
+    <tr><td>P5</td><td>Verified seller rule, delete sample data</td><td><span class="tag done">Built 16 Dec, uncommitted</span></td></tr>
+    <tr><td>P6</td><td>QA on stage with real sellers</td><td><span class="tag done">Done 16 Dec; 3 display fixes; uncommitted</span></td></tr>
+    <tr><td>Review</td><td>Overall code review: 7 fixes (heart target, seller switch, switch save, row ids, score note, Preferences load error, comment)</td><td><span class="tag done">Fixed and checked 16 Dec, uncommitted</span></td></tr>
   </table></div>
 
   <h2 id="decisions">Decisions · 30 Oct 2026</h2>

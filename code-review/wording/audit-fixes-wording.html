@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit Fixes Wording</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --surface-soft: #f3f4fe; --page: #f2f2f4;
+    --text: #111111; --text-muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd;
+    --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4; --bad: #c4314b; --bad-soft: #fdecef;
+    --new: #9457f6; --new-soft: #f4eefe;
+    --serp-link: #1a0dab; --serp-url: #006621;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+      --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150;
+      --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+      --new: #b996fa; --new-soft: #2c2142;
+      --serp-link: #99a3ff; --serp-url: #7fd1a0;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --surface-soft: #1d1d1f; --page: #000000;
+    --text: #ffffff; --text-muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150;
+    --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+    --new: #b996fa; --new-soft: #2c2142;
+    --serp-link: #99a3ff; --serp-url: #7fd1a0;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.6; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 48px 16px 80px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 24px; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 5vw, 36px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 22px; margin: 48px 0 6px; }
+  .lede, .muted { color: var(--text-muted); margin: 0 0 12px; }
+  code { font-size: 13px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; margin: 0 0 24px; }
+  .legend span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .legend .n::before { background: var(--new-soft); border: 2px solid var(--new); }
+  .legend .o::before { background: var(--surface-soft); border: 1px solid var(--border); }
+  .legend .x::before { background: var(--bad-soft); border: 1px solid var(--bad); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .shot { background: var(--page); border: 1px solid var(--border); border-radius: 18px; padding: 16px; }
+  .shot.full { grid-column: 1 / -1; }
+  .shot h3 { font-size: 14px; margin: 0 0 4px; }
+  .shot .when { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; }
+  .new { outline: 2px dashed var(--new); outline-offset: 3px; border-radius: 6px; background: var(--new-soft); }
+  .old { text-decoration: line-through; color: var(--bad); background: var(--bad-soft); border-radius: 4px; padding: 0 3px; }
+  /* browser tab strip */
+  .tabs { display: flex; gap: 4px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px 12px 0 0; padding: 8px 8px 0; }
+  .tab { background: var(--surface); border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; padding: 7px 12px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tab .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: -1px; }
+  .tabbody { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 12px 12px; padding: 12px; font-size: 13px; color: var(--text-muted); }
+  /* search result */
+  .serp { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .serp .url { color: var(--serp-url); font-size: 13px; margin: 0; }
+  .serp .ttl { color: var(--serp-link); font-size: 19px; line-height: 1.3; margin: 2px 0 4px; }
+  .serp .desc { font-size: 14px; color: var(--text-muted); margin: 0; }
+  .count { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; }
+  /* hero + reader view */
+  .hero { height: 120px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #3b49ff 0, #1a1f6b 45%, #0b0d2a 100%); color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 15px; padding: 0 16px; }
+  .hero small { display: block; font-weight: 400; opacity: .75; font-size: 12px; }
+  .reader { margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+  .reader b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin-bottom: 4px; }
+  /* watchlist rail */
+  .rail { display: grid; gap: 10px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .panel h4 { margin: 0 0 6px; font-size: 14px; }
+  .panel .row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .panel .row:first-of-type { border-top: none; }
+  .panel .sub { color: var(--text-muted); font-size: 12px; }
+  .panel.gone { opacity: .45; outline: 2px dashed var(--bad); outline-offset: 2px; position: relative; }
+  .panel.gone::after { content: 'Hidden on a real list'; position: absolute; top: 8px; right: 10px; font-size: 11px; font-weight: 700; color: var(--bad); background: var(--bad-soft); border-radius: 99px; padding: 1px 8px; }
+  pre.file { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; font-size: 13px; overflow-x: auto; margin: 0; }
+  .pick { font-size: 13px; font-weight: 700; color: var(--ok); background: var(--ok-soft); border-radius: 99px; padding: 1px 8px; }
+  .notpick { font-size: 13px; font-weight: 700; color: var(--text-muted); background: var(--surface-soft); border-radius: 99px; padding: 1px 8px; }
+  .managerNote { background: var(--ok-soft); border: 1px solid var(--ok); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 40px 0 0; }
+  ol.ask { padding-left: 20px; }
+  ol.ask li { margin-bottom: 6px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } header.top { flex-direction: column; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Wording for approval · marketplace audit fixes</p>
+      <h1>New wording for the 14 Dec audit fixes</h1>
+      <p class="lede">Every line of new or changed text from the audit fix plan (<code>dev-docs/code-review/audit-fixes-plan.md</code>, phase 0), drawn where people will see it. Branch <code>fix/audit-14dec</code>; nothing is built until you approve this page. Written 17 Dec 2026.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+  <div class="legend"><span class="n">New wording to approve</span><span class="x">Current text being replaced or hidden</span><span class="o">Unchanged</span></div>
+
+  <h2>1 · R3: the browser tab on a listing page</h2>
+  <p class="muted">Today every listing tab says "Order details | Endless Domains". The new title is built once the order has loaded. Prices on this page are in USDT, so the title uses USDT too. The description stays as it is. Note: the order loads in the browser, so this fixes tabs and links shared from a browser, not what Google sees; that's R14.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>1a · Listed for sale</h3>
+      <p class="when">The order is active</p>
+      <div class="tabs"><div class="tab"><span class="dot"></span><span class="new">vault.eth for sale · 1,250 USDT | Endless Domains</span></div></div>
+      <div class="tabbody">Was: <span class="old">Order details | Endless Domains</span></div>
+    </div>
+    <div class="shot">
+      <h3>1b · While the order loads</h3>
+      <p class="when">The first second or so, before we know the name</p>
+      <div class="tabs"><div class="tab"><span class="dot"></span><span class="new">Domain details | Endless Domains</span></div></div>
+      <div class="tabbody">Was: <span class="old">Order details | Endless Domains</span></div>
+    </div>
+    <div class="shot">
+      <h3>1c · Sold, cancelled, expired or no longer available</h3>
+      <p class="when">The page already shows its own message ("This listing was cancelled" and so on)</p>
+      <div class="tabs"><div class="tab"><span class="dot"></span><span class="new">vault.eth | Endless Domains</span></div></div>
+      <div class="tabbody">No price in the title, because there's nothing to buy.</div>
+    </div>
+    <div class="shot">
+      <h3>1d · The order can't be found</h3>
+      <p class="when">A broken or old link</p>
+      <div class="tabs"><div class="tab"><span class="dot"></span><span class="new">Domain details | Endless Domains</span></div></div>
+      <div class="tabbody">Same as loading: we never learned the name.</div>
+    </div>
+  </div>
+
+  <div class="managerNote"><b>Updated 17 Dec:</b> items 2 to 4 now use the manager's homepage and register wording (second version, after the "listings from several marketplaces" line was dropped). Checked against our code and backend: every claim is true. Counts checked. Our earlier proposals for these items are replaced.</div>
+
+  <h2>2 · R4: homepage and register page titles</h2>
+  <p class="muted">The manager's titles replace today's, which also fixes the two typos (":all" with no space, and "Marketpalace").</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>2a · Homepage title <span class="pick">Manager</span></h3>
+      <p class="when">Browser tab and Google result headline</p>
+      <div class="serp">
+        <p class="url">marketplace.endlessdomains.io</p>
+        <p class="ttl"><span class="new">Buy and Resell Web3 Domains | Endless Domains Marketplace</span></p>
+      </div>
+      <p class="count">57 characters. Was: <span class="old">Endless Domains | Web3 domain management platform &amp; Marketplace:all in one place</span></p>
+    </div>
+    <div class="shot">
+      <h3>2b · Register page title and description</h3>
+      <p class="when">/register</p>
+      <div class="serp">
+        <p class="url">marketplace.endlessdomains.io › register</p>
+        <p class="ttl"><span class="new">Create Your Endless Domains Marketplace Account</span></p>
+        <p class="desc"><span class="new">Create your Endless Domains Marketplace account to buy Web3 domains from their owners or list your own names for resale.</span></p>
+      </div>
+      <p class="count">Title from the manager (47 characters). The manager's set has no description, so this one (120 characters) is ours, worded to match: today's says "claim your Web3 domains", which sounds like registering new names, something we don't do. Was: <span class="old">Register for a New Endless Domains Marketpalace Account</span> / <span class="old">Join Endless Domains Marketpalace and claim your Web3 domains. Register now to start your journey.</span></p>
+    </div>
+  </div>
+
+  <h2>3 · R5: the homepage headline and intro</h2>
+  <p class="muted">The big headline on the homepage is part of the hero picture (<code>hero-network-bg.jpg</code>), so Google and screen readers can't read it, and the page has no H1. We add a text H1 that's hidden on screen, so nothing changes visually. The manager also wants a short intro under it. Unlike the H1, the intro must be <b>visible</b>: Google treats hidden paragraphs as a trick and can rank the page lower. Where it goes is a design question, so it's drawn below in a suggested spot and isn't built until a place is agreed.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>3a · What people see</h3>
+      <p class="when">Hero unchanged; the intro is new and visible</p>
+      <div class="hero"><div>Endless Domains<small>(headline and logo are inside the image)</small></div></div>
+      <div class="reader"><b>Intro, suggested spot: under the hero, above the listings</b><span class="new">The Endless Domains Marketplace is where Web3 domain owners resell their names. Sellers list domains they already hold, such as .eth, .x and .crypto, and set their own price. Buyers browse the listings, compare prices and pay with their wallet, and the name moves to the buyer's wallet when the sale completes.</span></div>
+      <p class="count">52 words. Needs a place on the page (design) before it's built.</p>
+    </div>
+    <div class="shot">
+      <h3>3b · What Google and a screen reader read <span class="pick">Manager</span></h3>
+      <p class="when">The new hidden H1, first thing on the page</p>
+      <div class="reader"><b>Heading level 1</b><span class="new">Buy and resell Web3 domains</span></div>
+      <div class="reader"><b>Was</b><span class="old">no heading at all</span></div>
+      <p class="count">27 characters. Optional thought: "buy and resell" can read as "buy, then resell"; "Buy and sell Web3 domains" avoids that. Fine as it is.</p>
+    </div>
+  </div>
+
+  <h2>4 · R7: the homepage description in Google</h2>
+  <p class="muted">Today it promises names are "permanent" and "hosted entirely on the blockchain", which isn't true for .eth names (they renew yearly). Google shows about 155 to 160 characters and cuts the rest.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>4a · Today (234 characters, cut off by Google)</h3>
+      <div class="serp">
+        <p class="url">marketplace.endlessdomains.io</p>
+        <p class="desc"><span class="old">Buy and sell Web3 domains like .crypto, .x, .nft, .wallet, .polygon, and more, hosted entirely on the blockchain. Secure your decentralized digital identity with permanent, future-proof Web3 TLDs built for the evolving Web3 ecosystem.</span></p>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>4b · New <span class="pick">Manager</span></h3>
+      <p class="when">147 characters, shows in full</p>
+      <div class="serp">
+        <p class="url">marketplace.endlessdomains.io</p>
+        <p class="ttl">Buy and Resell Web3 Domains | Endless Domains Marketplace</p>
+        <p class="desc"><span class="new">The secondary marketplace for Web3 domains. Buy .eth, .x, .crypto and more from their owners, or list your own names for resale and set your price.</span></p>
+      </div>
+    </div>
+  </div>
+
+  <h2>5 · C5: the watchlist when you're signed in</h2>
+  <p class="muted">You chose (Q3) to stop showing made up numbers on a real list. Two right rail panels are built only from sample data: <b>Needs a look</b> ("Down 11% since you saved it") and <b>Alerts</b> (alerts nobody set). On a real list they're hidden until the backend stores the saved price and alerts. The signed out sample keeps them, since it's clearly a demo. No new text is added. The premium crown and "saved at" are already switched off, and the Price drops tab is already hidden.</p>
+  <div class="grid">
+    <div class="shot">
+      <h3>5a · Signed in, real list</h3>
+      <p class="when">After the fix</p>
+      <div class="rail">
+        <div class="panel"><h4>Overview</h4><div class="row"><span>For sale</span><span>6</span></div><div class="row"><span>Sold</span><span>1</span></div></div>
+        <div class="panel gone"><h4>Needs a look</h4><div class="row"><span>vault.eth<br><span class="sub"><span class="old">Down 11% since you saved it</span></span></span><span>Buy</span></div></div>
+        <div class="panel gone"><h4>Alerts</h4><div class="row"><span>vault.eth<br><span class="sub"><span class="old">Target $1,000</span></span></span></div></div>
+      </div>
+    </div>
+    <div class="shot">
+      <h3>5b · Signed out sample</h3>
+      <p class="when">Unchanged</p>
+      <div class="rail">
+        <div class="panel"><h4>Overview</h4><div class="row"><span>For sale</span><span>6</span></div></div>
+        <div class="panel"><h4>Needs a look</h4><div class="row"><span>sample.eth<br><span class="sub">Down 11% since you saved it</span></span><span>Buy</span></div></div>
+        <div class="panel"><h4>Alerts</h4><div class="row"><span>sample.eth<br><span class="sub">Target $1,000</span></span></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="muted">Not chosen: keeping both panels on a real list with their existing empty messages ("No price drops right now", "No alerts set yet"). The Alerts panel also says "we will email you the moment it is reached", which we can't do yet, so hiding is more honest. Both panels are in Figma, so this hides Figma content on your Q3 decision, until the backend catches up.</p>
+
+  <h2>6 · R19: security.txt</h2>
+  <p class="muted">A small public file at <code>/.well-known/security.txt</code> telling security researchers how to reach us. The address follows Q4 and is confirmed in the notes for others before phase 4 writes the file.</p>
+  <pre class="file"><span class="new">Contact: mailto:security@endlessdomains.io
+Expires: 2027-12-17T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://marketplace.endlessdomains.io/.well-known/security.txt</span></pre>
+
+  <h2>What to tell me</h2>
+  <ol class="ask">
+    <li>Approve all, or name the item (1a to 1d, 2a, 2b, 3a, 3b, 4b, 5a, 6) and the change. 2a, 3b and 4b are the manager's; 2b's description is ours.</li>
+    <li>3a: where the intro goes on the homepage (suggested: under the hero, above the listings). It's built only once a place is agreed.</li>
+    <li>1c: sold listings show just the name. Say if you'd rather they say "sold", for example "vault.eth · sold | Endless Domains".</li>
+  </ol>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

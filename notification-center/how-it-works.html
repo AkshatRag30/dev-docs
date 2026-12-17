@@ -46,7 +46,7 @@
 <body>
 
 <h1>Notification Centre: how it works</h1>
-<p class="meta">Written 14 Dec 2026 for Akshat, covering phases 1 and 2 on <code>feature/notification-centre</code>. It follows one click on the sidebar's "Notification" button all the way to the coloured rows on screen, naming every file on the way. Updated as later phases land.</p>
+<p class="meta">Written 14 Dec 2026 for Akshat, covering phases 1 to 4 on <code>feature/notification-centre</code>. It follows one click on the sidebar's "Notification" button all the way to the coloured rows on screen, naming every file on the way. Updated as later phases land.</p>
 
 <div class="toc">
   <strong>Contents</strong>
@@ -61,6 +61,8 @@
     <li><a href="#draw">Step 7: drawing it, piece by piece</a></li>
     <li><a href="#themes">Step 8: light, dark, mobile and tablet</a></li>
     <li><a href="#layers">Who is allowed to do what</a></li>
+    <li><a href="#filters">The filter bar and opening a notification (phase 3)</a></li>
+    <li><a href="#rail">The right side panel (phase 4)</a></li>
     <li><a href="#notyet">What isn't connected yet</a></li>
     <li><a href="#files">Every file, in one table</a></li>
   </ol>
@@ -100,7 +102,7 @@
       </div>
       <div class="row-mock"><b>Yesterday (3)</b> …</div>
     </div>
-    <div class="rail">Right column: empty for now (Filters, Settings, Help come in phase 4). Hidden on phones.</div>
+    <div class="rail"><b>Right rail</b><br>Filters card (desktop)<br>Notification Settings<br>Need help<br><small>Hidden on phones</small></div>
   </div>
 </div>
 
@@ -201,7 +203,7 @@ const groups = groupNotificationsByDay(
   <tr><td><code>NOTIFICATION_*_LABELS</code>, <code>NOTIFICATION_STATE_COPY</code></td><td><code>helpers/notifications/labels.ts</code></td><td></td><td>every word on the page in one place (tab names, category names, the empty and error messages)</td></tr>
 </table>
 <p><strong>About "now":</strong> the page takes the current time once per load and hands the same value to every row, so a row can't say "Just now" while its panel says "Yesterday" because a second ticked by in between.</p>
-<p><strong>Filters today:</strong> <code>useNotificationFilters</code> starts at Newest, Unread only off, no category picked, so you see everything. The buttons that change these arrive in phase 3; the logic is already in place and tested.</p>
+<p><strong>Filters:</strong> <code>useNotificationFilters</code> starts at Newest, Unread only off, no category picked, so you see everything. The filter bar (section 11) changes these.</p>
 
 <h2 id="draw">8. Step 7: drawing it, piece by piece</h2>
 <p>These are the components (all under <code>src/design-system/</code>). They only <strong>draw</strong>: data comes in as props, nothing is fetched inside them.</p>
@@ -209,7 +211,10 @@ const groups = groupNotificationsByDay(
 ├─ hero
 │  ├─ ProfileSettingsHeader      composites/profile/shared          "Notification Centre" + subtitle (shared with History/Profile)
 │  └─ ProfileTabs                composites/profile/shared          All 11 · Unread 4 · Mentions 0 · System
-├─ rail                          (empty div, filled in phase 4)
+├─ rail
+│  ├─ NotificationFiltersCard    composites/notifications/right-rail  tick categories, Apply Filters (desktop only)
+│  ├─ NotificationSettingsCard   composites/notifications/right-rail  bell + Manage Preferences → Profile, Notifications tab
+│  └─ NotificationHelpCard       composites/notifications/right-rail  Need help → Help Center
 └─ main
    ├─ SampleDataChip             primitives/badges/sample-data-chip
    └─ NotificationList           composites/notifications/listings  loading / error / empty / the day panels
@@ -259,18 +264,60 @@ const groups = groupNotificationsByDay(
 </div>
 <p>A check run every phase confirms no component imports a hook or the backend.</p>
 
-<h2 id="notyet">11. What isn't connected yet</h2>
+<h2 id="filters">11. The filter bar and opening a notification (phase 3)</h2>
+<h3>The bar</h3>
+<p><code>NotificationFilterBar</code> sits above the day panels. It holds no state of its own: it shows what the page gives it and calls back when you change something.</p>
+<pre><span class="c">// pages/notifications/index.tsx</span>
+&lt;NotificationFilterBar
+  sort={filters.sort}                     onSortChange={notificationFilters.setSort}
+  unreadOnly={filters.unreadOnly}         onUnreadOnlyChange={notificationFilters.setUnreadOnly}
+  categories={filters.categories}         onCategoriesChange={notificationFilters.setAppliedCategories}
+/&gt;</pre>
+<div class="flow">
+  <div class="step"><div class="num">1</div><div class="box"><b>You pick "Oldest" or flip "Unread only"</b><small>The bar calls <code>onSortChange</code> / <code>onUnreadOnlyChange</code>.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">2</div><div class="box"><b><code>useNotificationFilters</code> stores the new value</b><small>Its <code>filters</code> object changes.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">3</div><div class="box"><b>The page reruns the helpers</b><small><code>filterNotifications</code> then <code>groupNotificationsByDay</code> with the new filters, so the panels redraw at once. Nothing is fetched again.</small></div></div>
+</div>
+<table>
+  <tr><th>Control</th><th>Built from</th><th>Where it shows</th></tr>
+  <tr><td>Sort by: Newest / Oldest</td><td>The shared dark <code>FilterDropdown</code> pill (also on History, Watchlist, My Domains)</td><td>Everywhere</td></tr>
+  <tr><td>Unread only</td><td>The same pill look holding the shared <code>Switch</code> in its new small size</td><td>Everywhere</td></tr>
+  <tr><td>Category</td><td><code>FilterDropdown</code> with a checkbox list inside; Coming soon categories are greyed and can't be ticked</td><td>Phones and tablets (on desktop the rail's Filters card does this, phase 4)</td></tr>
+</table>
+<h3>Opening a notification</h3>
+<p>Each card's title is a real button (or a link, once notifications have a destination), stretched invisibly over the whole card, so clicking anywhere on the card opens it and keyboard users can Tab to it.</p>
+<div class="flow">
+  <div class="step"><div class="num">1</div><div class="box"><b>You click a card</b><small><code>NotificationRow</code> calls <code>onOpen(item)</code>, passed down from the page through <code>NotificationList</code> and <code>NotificationGroup</code>.</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">2</div><div class="box"><b>The page calls <code>notifications.markRead(item.id)</code></b><small>The hook remembers "this one was read at 14:05".</small></div></div>
+  <div class="arrow"></div>
+  <div class="step"><div class="num">3</div><div class="box"><b><code>applyReadOverrides</code> gives it a <code>readAt</code></b><small>The dot disappears, the Unread tab count drops by one, and with Unread only on, the card leaves the list.</small></div></div>
+</div>
+<div class="warn">While on sample data, "read" lives only in memory, so a reload brings the dots back. With the real backend, <code>markRead</code> will save it on the server and nothing else on the page changes.</div>
+
+<h2 id="rail">12. The right side panel (phase 4)</h2>
+<p>The page builds a <code>rail</code> and hands it to <code>MarketplacePageShell</code>, which places it on the right on desktop and under the list on tablet. The page hides it on phones, as Figma's mobile frame has none.</p>
+<table>
+  <tr><th>Card</th><th>Built from</th><th>What it does</th></tr>
+  <tr><td><code>NotificationFiltersCard</code></td><td>History's rail card frame (<code>HistoryRailCard</code>) + its own rows</td><td>Tick categories, then <strong>Apply Filters</strong>. Until you press Apply, ticks are only a draft (<code>draftCategories</code> in <code>useNotificationFilters</code>); Apply copies them to the applied filters, and the list redraws. Clear All empties both. The four Coming soon categories show the sidebar's Coming Soon badge and can't be ticked.</td></tr>
+  <tr><td><code>NotificationSettingsCard</code></td><td>History's help card with a bell</td><td>Manage Preferences opens <code>/profile?tab=notifications</code>, the switches that already exist on Profile.</td></tr>
+  <tr><td><code>NotificationHelpCard</code></td><td>History's help card with its own line</td><td>Go to Help Center opens the support site in a new tab.</td></tr>
+</table>
+<p><strong>How the Filters card and the Category button stay in step:</strong> both read the same applied list in <code>useNotificationFilters</code>. On desktop you use the card (draft, then Apply); below desktop the card is hidden and the filter bar's Category applies at once and updates the draft too, so switching widths never shows two different answers.</p>
+<p><strong>Reuse:</strong> History's <code>HistoryHelpCard</code> got optional props (title, body, link, icon). Left empty they give History's card exactly as before.</p>
+
+<h2 id="notyet">13. What isn't connected yet</h2>
 <table>
   <tr><th>Piece</th><th>Status</th><th>When</th></tr>
-  <tr><td>Sort, Unread only, mobile Category buttons</td><td>The logic exists (<code>useNotificationFilters</code>); the buttons aren't drawn</td><td>Phase 3</td></tr>
-  <tr><td>Clicking a notification (mark read, open its page)</td><td>Not yet</td><td>Phase 3</td></tr>
-  <tr><td>Right rail: Filters, Notification Settings, Need help</td><td>Empty column reserved</td><td>Phase 4</td></tr>
-  <tr><td>Tabs switching</td><td>Visual only, by your decision</td><td>When you say so</td></tr>
+  <tr><td>Opening a notification's own page</td><td>Marking read works; sample rows have no destination yet</td><td>With the real feed</td></tr>
+    <tr><td>Tabs switching</td><td>Visual only, by your decision</td><td>When you say so</td></tr>
   <tr><td>Header bell</td><td>On hold</td><td>After you've asked</td></tr>
   <tr><td>Real notifications from the backend</td><td>No backend feed exists</td><td>Phase 6, once the API exists</td></tr>
 </table>
 
-<h2 id="files">12. Every file, in one table</h2>
+<h2 id="files">14. Every file, in one table</h2>
 <table>
   <tr><th>File</th><th>Layer</th><th>Phase</th><th>Job</th></tr>
   <tr><td><code>src/data/marketplace/navigation.ts</code></td><td>data</td><td>1</td><td>The sidebar row (shared file, one line added)</td></tr>
@@ -282,7 +329,7 @@ const groups = groupNotificationsByDay(
   <tr><td><code>src/helpers/notifications/time.ts</code></td><td>helper</td><td>1</td><td>Time wording and day headings</td></tr>
   <tr><td><code>src/helpers/notifications/labels.ts</code></td><td>helper</td><td>1, 2</td><td>All the words</td></tr>
   <tr><td><code>src/helpers/notifications/notifications.test.ts</code></td><td>test</td><td>1</td><td>17 tests</td></tr>
-  <tr><td><code>src/hooks/notifications/useNotifications.ts</code></td><td>hook</td><td>1</td><td>The list (sample now, backend later)</td></tr>
+  <tr><td><code>src/hooks/notifications/useNotifications.ts</code></td><td>hook</td><td>1</td><td>The list (sample now, backend later) and <code>markRead</code></td></tr>
   <tr><td><code>src/hooks/notifications/useNotificationFilters.ts</code></td><td>hook</td><td>1</td><td>Sort, Unread only, categories</td></tr>
   <tr><td><code>composites/profile/shared/ProfileTabs</code></td><td>component</td><td>1</td><td>Shared tabs; got the optional count bubble</td></tr>
   <tr><td><code>composites/notifications/listings/NotificationList</code></td><td>component</td><td>2</td><td>Loading / error / empty / panels</td></tr>
@@ -290,6 +337,12 @@ const groups = groupNotificationsByDay(
   <tr><td><code>composites/notifications/listings/NotificationRow</code></td><td>component</td><td>2</td><td>One notification card</td></tr>
   <tr><td><code>composites/notifications/shared/NotificationCategoryIcon</code></td><td>component</td><td>2</td><td>Blue tile + glyph</td></tr>
   <tr><td><code>composites/notifications/shared/NotificationCategoryChip</code></td><td>component</td><td>2</td><td>Coloured category label</td></tr>
+  <tr><td><code>composites/notifications/listings/NotificationFilterBar</code></td><td>component</td><td>3</td><td>Sort, Unread only, Category</td></tr>
+  <tr><td><code>primitives/toggles/switch</code></td><td>component</td><td>3</td><td>Shared switch; got a small size</td></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationFiltersCard</code></td><td>component</td><td>4</td><td>Tick categories, Apply Filters</td></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationSettingsCard</code></td><td>component</td><td>4</td><td>Link to Profile's notification settings</td></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationHelpCard</code></td><td>component</td><td>4</td><td>Link to the Help Center</td></tr>
+  <tr><td><code>composites/history/right-rail/HistoryHelpCard</code></td><td>component</td><td>4</td><td>Shared card; got optional props</td></tr>
   <tr><td><code>composites/notifications/index.ts</code></td><td>component</td><td>2</td><td>One import point for the page</td></tr>
   <tr><td><code>public/assets/img/notifications/*.svg</code></td><td>assets</td><td>2</td><td>The seven glyphs from Figma</td></tr>
 </table>

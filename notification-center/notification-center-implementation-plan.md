@@ -1,6 +1,6 @@
 # Notification Centre: implementation plan
 
-**Status (14 Dec 2026): phase 1 committed (0577404); phase 2 (list) built, uncommitted, state wording approved, waiting for a browser check. How it all connects: `how-it-works.html`. Next: phase 3 (filter bar). Build log: `notification-centre-progress.html`; status table in §12.**
+**Status (15 Dec 2026): phases 1 and 2 committed, uat merged in (cdef77a); phases 3 (filter bar, opening a row; wording approved) and 4 (right rail) built, not committed by the user's choice. Next: browser check, commit, then phase 7 QA (5 and 6 parked). How it all connects: `how-it-works.html`.**
 
 Planned 11 Dec 2026 from Figma section `208:16478` (file `hq6HmB04UFUlFiJp9f9eGv`). Frontend first: the backend has no notifications feed yet (§6), so the page is built on sample data behind a hook, the same way History and Portfolio started. Follows CLAUDE.md §4 (no `<img>`, no `<a>`, no `!important`, no fragments in `.map()`), §7 (dark mode from the first line) and §8 (layering).
 
@@ -12,7 +12,7 @@ Planned 11 Dec 2026 from Figma section `208:16478` (file `hq6HmB04UFUlFiJp9f9eGv
 4. **Header bell is on hold**: the user needs to ask first. Phase 5 is parked (Q5 open, do not build).
 5. **Tabs are design only for now**: All, Unread, Mentions and System are drawn with their counts, All is always the active one, and clicking a tab does nothing yet. Q8 (what System means) is parked with them.
 6. **Frontend only**: the backend isn't ready and its shape isn't decided, so the page runs fully on sample data behind the hooks, with the sample data chip. No backend message for now; phase 6 (real API) is parked. Behaviour such as sort, Unread only, filters and mark as read works locally on the sample data.
-7. **Branch**: a new branch `feature/notification-centre`, cut from `uat` **only after `feature/take-control` is merged into uat**. Don't start phase 1 before that merge.
+7. **Branch**: `feature/notification-centre`. Planned to wait for take control to reach uat; on 14 Dec the user chose to start earlier and pull uat in afterwards. Take control reached uat on 14 Dec (PR #248) and uat was merged into the branch on 15 Dec (cdef77a). Not pushed yet.
 
 Still open: Q3 (the "Domain Transferred" group), Q6 (mobile Category: dropdown or sheet), Q7, Q9, Q10, Q11. Build with the defaults in §9 until answered.
 
@@ -156,7 +156,7 @@ No frame. Rail stacks above the list like History. Filters card stays full width
 
 ## 10. Build order and per phase prompts
 
-Branch: new `feature/notification-centre` off `uat`, created only after `feature/take-control` is merged into uat (§0 item 7). Phases 0 (backend part), 5 and 6 are parked (§0). Log every phase in `dev-docs/notification-center/notification-centre-progress.html` with the detailed format and Testing log.
+Branch: `feature/notification-centre`, cut from uat 89094e3 on 14 Dec, uat merged in on 15 Dec (§0 item 7, §12.2). Phases 0 (backend part), 5 and 6 are parked (§0). Log every phase in `dev-docs/notification-center/notification-centre-progress.html` with the detailed format and Testing log.
 
 ### Phase 0: Messages (no code)
 Draft the backend message (§6.1) and the designer message (Q2, Q3, Q6, Q9, Q10, Q11, empty states, mark all as read). The user sends them.
@@ -202,10 +202,10 @@ Static checks, a11y (tabs, checkboxes, switch by keyboard), every state, both th
 | Phase | Status | Notes |
 |---|---|---|
 | 0 Messages | Designer part not started; backend part parked (§0 item 6) | Designer questions ready in `designer-questions.md` |
-| 1 Foundations | **Built 14 Dec**, uncommitted | 17 vitest, tsc/eslint/layering clean; user checked dark desktop. Unseen: light `/notifications`, tablet, mobile |
-| 2 List | **Built 14 Dec**, uncommitted | Composites in `composites/notifications/`; state wording approved 14 Dec (`wording/list-states-wording.html`); browser check pending |
-| 3 Filter bar and behaviour | Not started | `useNotificationFilters` already written in phase 1, not wired |
-| 4 Right rail | Not started | Empty rail slot already reserved on the page |
+| 1 Foundations | **Committed 14 Dec** (0577404) | 17 vitest, tsc/eslint/layering clean; user checked dark desktop. Unseen: light `/notifications`, tablet, mobile |
+| 2 List | **Committed 15 Dec** (b765e2f) | 5 composites in `composites/notifications/` (list, group, row, icon tile, chip), 10 glyph SVGs in `public/assets/img/notifications/`; state wording approved 14 Dec (`wording/list-states-wording.html`); browser check pending |
+| 3 Filter bar and behaviour | **Built 15 Dec**, uncommitted (user's choice) | Sort, Unread only, Category below desktop, rows open and mark read locally; wording approved 15 Dec; browser check pending |
+| 4 Right rail | **Built 15 Dec**, uncommitted (user's choice) | Filters card (desktop), Notification Settings, Need help; reuses History's rail frame and an extended `HistoryHelpCard`; tablet: Filters hidden, two link cards side by side; browser check pending |
 | 5 Header bell | Parked (§0 item 4) | |
 | 6 Real API | Parked (§0 item 6) | |
 | 7 Final QA | Not started | |
@@ -229,5 +229,20 @@ Static checks, a11y (tabs, checkboxes, switch by keyboard), every state, both th
 
 ### 12.2 Branch notes
 
-Cut from `origin/uat` 89094e3 before `feature/take-control` merged (user agreed 14 Dec). After take control lands on uat, run `git pull origin uat` here; only `pages/_app.tsx` overlaps and this branch doesn't touch it. The untracked `pages/design-preview/take-control.*` fails `tsc` on this branch (its components live on take control); never commit it.
+Cut from `origin/uat` 89094e3 before `feature/take-control` merged (user agreed 14 Dec). Take control landed on uat as PR #248 (12fe41f); uat was merged in on 15 Dec as cdef77a with no conflicts (tsc clean, 513 tests pass). The untracked `pages/design-preview/take-control.*` fails `tsc` on this branch (its components live on take control); never commit it.
 
+### 12.3 Phase 2 file map (committed b765e2f)
+
+| File | Role |
+|---|---|
+| `composites/notifications/listings/NotificationList` | Loading (3 pulsing rows), error (Retry), empty (Clear filters when filtered), or the day panels |
+| `composites/notifications/listings/NotificationGroup` | One day panel: heading, count bubble, rows |
+| `composites/notifications/listings/NotificationRow` | One card: unread dot, tile, title, detail, time, chip; mobile puts the chip top right |
+| `composites/notifications/shared/NotificationCategoryIcon` | 33px blue gradient tile (27.3px on mobile via `--tile-scale`), white glyph; grain reuses `my-domains/stat-card-noise.png` |
+| `composites/notifications/shared/NotificationCategoryChip` | Seven tinted category pills, light and dark; Updates text lightened in dark for contrast |
+| `composites/notifications/index.ts` | Curated barrel |
+| `public/assets/img/notifications/*.svg` | Glyphs from Figma (gavel in 4 layered parts) |
+| `helpers/notifications/labels.ts` | `NOTIFICATION_STATE_COPY` (approved) |
+| `pages/notifications` | Wires filters + helpers into the list; one "now" per load |
+
+Each component folder has the usual three files (`.tsx`, `.module.scss`, `index.ts`), which is why the phase touched 31 paths (2 of them the untracked local take control preview, never committed).

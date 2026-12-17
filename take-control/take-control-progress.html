@@ -568,6 +568,19 @@
 <p>If the network we read from is slow after a buyer takes control or points their name, they no longer see a scary "it failed" message with a button that would make them pay again. They see a calm "it was sent, the network is catching up" message with a Check again button that costs nothing. The small text sizes now use the design system's sizes, the "Needs control" badge can be reached with the keyboard, and a leftover unused function is gone.</p>
 <p>Wording for approval: <code>wording/syncing-wording.html</code>.</p>
 
+<h2 id="test-15dec">ENS v1 test and three fixes (15 Dec 2026)</h2>
+<p>Tested on stage with cryptoprivateisland.eth on a colleague's laptop. Reclaim landed on mainnet (holder = manager = 0x8187…6B93); setAddr was dropped by MetaMask and never mined (simulated afterwards: it succeeds). Plain words explainer: <code>take-control-15dec-bugs-explained.html</code>. Fixed on <code>feature/take-control</code> (fast forwarded to uat 12fe41f first), wording approved 15 Dec (<code>wording/wallet-wording.html</code>), <strong>committed as b79942c and pushed</strong>.</p>
+<h3>Built</h3>
+<ol>
+  <li><strong>Several wallet extensions:</strong> signer from the AppKit wallet first (providerManager as fallback); <code>walletUnreachable</code> and <code>wrongAccount</code> states with notes; network switch capped at 60s; <code>[take-control]</code> console warnings.</li>
+  <li><strong>Dropped transaction:</strong> <code>waitForMined</code> asks the read RPC from 90s on, every 15s; three "never seen" answers in a row = dropped; after a short chain re-read it shows <code>failed</code> with the button. Slow but visible transactions wait up to 10 minutes.</li>
+  <li><strong>Half done ENS v1:</strong> already managed but not pointing → step 2 directly (Bought screen, receipt, My Domains popup); My Domains batch reads resolver + addr for managed names (<code>readPointTargetsBatch</code>, <code>needsPointKeys</code>) and shows "Not pointing to you" + Point to my wallet.</li>
+</ol>
+<h3>Checks</h3>
+<ul><li>tsc clean, eslint clean, 502 vitest (5 new). Manual: pending, on the same laptop with every wallet extension on.</li></ul>
+<h3>Follow up</h3>
+<ul><li>Listing, delisting, bulk listing and the buy flow still use <code>providerManager.getWeb3Provider()</code> and can fail silently the same way.</li></ul>
+
 <h2 id="open">Open questions</h2>
 <div class="card">
   <div class="tablecard"><table>

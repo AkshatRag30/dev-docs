@@ -23,9 +23,9 @@
 <p class="meta">Branch <code>feature/notification-centre</code>, cut from <code>origin/uat</code> 89094e3 on 14 Dec 2026. Plan: <code>notification-center-implementation-plan.md</code> (decisions in §0). Figma section 208:16478.</p>
 
 <div class="box">
-  <strong>Where it stands:</strong> phase 1 committed (0577404, not pushed); phase 2 built, not committed, state wording approved, browser check pending. Next: phase 3, the filter bar.
+  <strong>Where it stands:</strong> phases 1 (0577404) and 2 (b765e2f) committed, uat merged in (cdef77a), not pushed. Phases 3 (filter bar, opening a row; wording approved 15 Dec) and 4 (right rail) built 15 Dec, <strong>not committed by the user's choice</strong>. Next: browser check of 3 and 4, then commit; phase 7 QA after.
   <br><strong>Docs in this folder:</strong> <code>notification-center-implementation-plan.md</code> (plan, decisions §0, build status §12), <code>designer-questions.md</code> (10 open questions, ready to send, not sent), <code>how-it-works.html</code> (button to page to rows, every file explained), <code>wording/list-states-wording.html</code> (approved empty and error messages), this log.
-  <br><strong>Waiting on:</strong> take control merged into uat, then <code>git pull origin uat</code> here (only <code>pages/_app.tsx</code> overlaps, and this branch doesn't touch it).
+  <br><strong>Branch:</strong> uat (with take control, PR #248) merged in 15 Dec as cdef77a, no conflicts; tsc clean, 513 tests pass.
 </div>
 
 <h2>Phase 1: Foundations (14 Dec 2026)</h2>
@@ -80,7 +80,7 @@
 </table>
 
 <h2>Phase 2: The list (14 Dec 2026)</h2>
-<p>Built on <code>feature/notification-centre</code> after phase 1 was committed (0577404). Not committed yet.</p>
+<p>Built 14 Dec on <code>feature/notification-centre</code> after phase 1 was committed (0577404). <strong>Committed 15 Dec as b765e2f</strong>, after uat was merged in (cdef77a). Not pushed.</p>
 <h3>Built</h3>
 <table>
   <tr><th>File</th><th>What it is</th></tr>
@@ -108,6 +108,77 @@
 </ul>
 <h3>In plain words</h3>
 <p>The page now shows the notifications themselves: grouped into Today, Yesterday and older days, each with its blue icon, title, detail, time and coloured category label, with a dot on unread ones. On phones the label moves to the top corner. If there's nothing to show, the page says so in a short message.</p>
+
+<h2>Phase 3: Filter bar and opening a notification (15 Dec 2026)</h2>
+<p>Built on <code>feature/notification-centre</code> after phase 2 was committed (b765e2f) and uat merged in (cdef77a). Wording approved 15 Dec (<code>wording/phase3-wording.html</code>). Not committed yet (user's choice).</p>
+<h3>Built</h3>
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>composites/notifications/listings/NotificationFilterBar</code></td><td>"Filter", then <strong>Sort by</strong> (Newest / Oldest) and <strong>Unread only</strong> everywhere, plus <strong>Category</strong> below desktop (Figma 208:16966, 208:17719, 208:18325). Sort and Category reuse the dark <code>FilterDropdown</code> pill; Unread only is the same pill holding the small switch, and the whole pill toggles. Category lists all seven; the four Coming soon ones can't be ticked. Ticking applies at once.</td></tr>
+  <tr><td><code>primitives/toggles/switch</code> (shared)</td><td>Additive <code>size="sm"</code>: the 32x18 switch with a 12px knob from Figma 208:16981. The default 50x28 switch on Profile is unchanged.</td></tr>
+  <tr><td><code>NotificationRow</code>, <code>NotificationGroup</code>, <code>NotificationList</code></td><td>Optional <code>onOpen</code>. The title is a button (or a Link when a notification has an href) stretched over the whole card, so clicking anywhere opens it; a faint hover shade and a focus ring (not drawn in Figma).</td></tr>
+  <tr><td><code>hooks/notifications/useNotifications.ts</code></td><td><code>markRead(id)</code>: local read state, applied with the pure <code>applyReadOverrides</code>. Opening a row removes its dot and lowers the Unread count. Resets on reload while on sample data.</td></tr>
+  <tr><td><code>hooks/notifications/useNotificationFilters.ts</code></td><td><code>clearAll</code> now also turns Unread only off (the empty state's Clear filters); new <code>clearCategories</code> for the rail's Clear All in phase 4.</td></tr>
+  <tr><td><code>helpers/notifications/labels.ts</code></td><td><code>NOTIFICATION_FILTER_COPY</code>, <code>NOTIFICATION_SORT_LABELS</code>, <code>notificationCategoryTriggerLabel</code>.</td></tr>
+  <tr><td><code>helpers/notifications/list.ts</code> + tests</td><td><code>applyReadOverrides</code>, 3 new tests (20 in all).</td></tr>
+  <tr><td><code>pages/notifications</code></td><td>Filter bar 17px above the day panels; rows open with <code>markRead</code>.</td></tr>
+</table>
+<h3>Decisions</h3>
+<ul>
+  <li>Category shows below desktop (tablet and mobile), not only on mobile: at tablet the rail sits under the list, so its Filters card isn't next to it (same reasoning as History's filter sheet). Phase 4 hides the rail's Filters card at tablet to match.</li>
+  <li>Category is a dropdown with checkboxes that applies straight away (designer question 2 default).</li>
+  <li>Sort offers Newest and Oldest (designer question 3 default).</li>
+  <li>Opening a row only marks it read for now: the sample rows have no destination. A row with an <code>href</code> will also navigate, ready for the real feed.</li>
+  <li>The tabs stay visual only (14 Dec decision); Unread only is the working way to see unread rows.</li>
+</ul>
+<h3>Checks</h3>
+<ul>
+  <li><span class="pass">Pass</span> tsc, eslint, layering greps, 516 vitest (20 for the Notification Centre).</li>
+  <li><span class="pending">Pending</span> browser check, light and dark, 1440 / 834 / 390; Profile's switches unchanged.</li>
+</ul>
+<h3>In plain words</h3>
+<p>Above the notifications there's now a Filter bar. You can sort newest or oldest first and flip "Unread only" to hide what you've already seen. On phones and tablets there's also a Category button to show only certain kinds. Clicking a notification marks it as read: its dot goes and the Unread number drops.</p>
+<h3>Testing log</h3>
+<table>
+  <tr><th>Test</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+  <tr><td>Read overrides, Unread count after opening</td><td>Automated (vitest)</td><td>Claude</td><td>Local, Node</td><td class="pass">20 passed</td><td>Hooks and clicks not unit tested</td></tr>
+  <tr><td>Types, lint, layering</td><td>Automated</td><td>Claude</td><td>Local</td><td class="pass">Clean</td><td>None</td></tr>
+  <tr><td>Sort, Unread only, Category, opening rows, keyboard, both themes, three widths</td><td>Manual</td><td>Not yet</td><td>Dev server 3002</td><td class="pending">Pending</td><td>Needs the user's check</td></tr>
+</table>
+
+<h2>Phase 4: The right rail (15 Dec 2026)</h2>
+<p>Built on top of phase 3, both uncommitted at the user's request.</p>
+<h3>Built</h3>
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationFiltersCard</code></td><td>Figma 208:16550 / 208:17298: "Filters" + Clear All, one row per category (blue 17px checkbox with a ring when ticked, the category tile faded when unticked, name, count), Apply Filters. History's rail card frame and Apply rule (draft until Apply, disabled while nothing changed). Coming soon categories show the sidebar's Coming Soon badge instead of a count and can't be ticked. The tick is the Figma glyph (<code>filter-check.svg</code>).</td></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationSettingsCard</code></td><td>Figma 208:16677: the Figma bell (as a CSS mask, so it follows the theme), "Notification Settings", "Manage how and when you receive notifications.", Manage Preferences → <code>/profile?tab=notifications</code>.</td></tr>
+  <tr><td><code>composites/notifications/right-rail/NotificationHelpCard</code></td><td>Figma 208:16688: Need help with "Visit our Help Center to learn more about notifications." and Go to Help Center (the support site, new tab).</td></tr>
+  <tr><td><code>composites/history/right-rail/HistoryHelpCard</code> (shared)</td><td>Additive optional props: <code>title</code>, <code>body</code>, <code>href</code>, <code>linkLabel</code>, <code>external</code>, <code>mark</code>, <code>id</code>. Every default is History's own, so History is unchanged.</td></tr>
+  <tr><td><code>pages/notifications</code></td><td>Rail: Filters card (desktop only), then Settings and Help, 15px apart. Tablet: rail under the list, Filters hidden, Settings and Help side by side. Mobile: no rail.</td></tr>
+  <tr><td><code>public/assets/img/notifications/bell.svg</code>, <code>filter-check.svg</code></td><td>From Figma.</td></tr>
+</table>
+<h3>Decisions</h3>
+<ul>
+  <li>Reused History's rail card frame and help card instead of new ones: the Figma cards are the same component.</li>
+  <li>The Filters card's Clear All clears the categories only (<code>clearCategories</code>); Unread only and Sort stay, as they live in the filter bar.</li>
+  <li>Filters card hidden below desktop, where the filter bar's Category does the same job next to the list.</li>
+  <li>Dark mode keeps the site's one surface for the cards (CLAUDE.md §7.2); Figma's dark Settings and Help cards are see through with a white hairline, which History's dark cards also don't follow.</li>
+  <li>No new wording: every word is Figma's, plus the existing "Coming Soon" badge.</li>
+</ul>
+<h3>Checks</h3>
+<ul>
+  <li><span class="pass">Pass</span> tsc, eslint (incl. History), layering, 516 vitest.</li>
+  <li><span class="pending">Pending</span> browser check: rail on desktop light/dark, tablet 834 layout, mobile 390 has no rail; History's Need help card unchanged.</li>
+</ul>
+<h3>In plain words</h3>
+<p>The right side of the page is now filled in. On a computer you get a Filters box where you tick the kinds of notifications you want and press Apply Filters (the four not available yet say Coming Soon), plus a card that takes you to your notification settings and one that opens the Help Center. On a tablet those two link cards sit side by side under the list; on a phone there's no side panel, as in the design.</p>
+<h3>Testing log</h3>
+<table>
+  <tr><th>Test</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+  <tr><td>Types, lint (incl. History), layering, all unit tests</td><td>Automated</td><td>Claude</td><td>Local</td><td class="pass">Clean, 516 passed</td><td>Rail cards have no unit tests (drawing only)</td></tr>
+  <tr><td>Tick, Apply, Clear All, Coming Soon rows, Manage Preferences link, Help link, tablet and mobile layouts, both themes</td><td>Manual</td><td>Not yet</td><td>Dev server 3002</td><td class="pending">Pending</td><td>Needs the user's check</td></tr>
+</table>
 
 </body>
 </html>

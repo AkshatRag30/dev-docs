@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Public portfolio: new wording for approval</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; --red:#b4232c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .new { background:#e7ecff; color:var(--blue); }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .frame.dark .card, .frame.dark .tile { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .muted { color:#a3a1b5; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card h3 { margin:0 0 12px; font-size:16px; }
+  .row { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+  .row b { display:block; font-size:15px; }
+  .muted { color:var(--muted); font-size:13.5px; }
+  .switch { width:40px; height:22px; border-radius:99px; background:var(--blue); position:relative; flex:none; }
+  .switch::after { content:''; position:absolute; top:3px; right:3px; width:16px; height:16px; border-radius:50%; background:#fff; }
+  .switch.off { background:#c9c7d6; } .switch.off::after { right:auto; left:3px; }
+  .strike { text-decoration:line-through; color:#a09db3; }
+  .toast { display:flex; gap:12px; border:1px solid var(--line); border-left:4px solid var(--blue); border-radius:10px; padding:12px 14px; box-shadow:0 6px 20px rgba(23,20,41,.08); max-width:430px; background:#fff; }
+  .toast.ok { border-left-color:var(--green); } .toast.err { border-left-color:var(--red); }
+  .toast b { display:block; }
+  .toast a { color:var(--blue); font-weight:600; text-decoration:underline; }
+  .center { text-align:center; padding:34px 18px; }
+  .center h3 { font-size:22px; margin:0 0 6px; }
+  .btn { display:inline-block; margin-top:14px; padding:9px 18px; border-radius:8px; background:var(--blue); color:#fff; font-weight:600; font-size:14px; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .banner { display:flex; gap:12px; align-items:center; justify-content:space-between; border:1px solid #f3c6cb; background:#fdecef; border-radius:10px; padding:12px 14px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .tile small { color:var(--muted); font-size:12.5px; display:block; }
+  .tile .v { font-size:24px; font-weight:700; margin:4px 0; }
+  .tile .pos { color:var(--green); font-size:12.5px; }
+  .menu { border:1px solid var(--line); border-radius:10px; padding:6px; width:230px; display:inline-block; vertical-align:top; margin-right:14px; background:#fff; }
+  .menu div { padding:6px 10px; border-radius:6px; font-size:14px; }
+  .menu .sel { background:var(--soft); font-weight:600; }
+  .menu .gone { text-decoration:line-through; color:#a09db3; }
+  .menu .add { color:var(--blue); font-weight:600; }
+  .menu .head { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+  ol li { margin:4px 0; }
+</style>
+</head>
+<body>
+<h1>Public portfolio: new wording for approval</h1>
+<p class="meta">16 Dec 2026, phase 0 of <code>public-portfolio-integration-plan.md</code>. Every new or changed line the public portfolio work adds, drawn where it will appear. Nothing here is built yet. Reply with "wording is fine" or the number to change.</p>
+
+<div class="note"><strong>Why these change:</strong> we follow the backend (decided 16 Dec). The backend's names list calls its number an <em>estimate</em> (never AI), sends a score tier instead of a five point number, has its own Type and Sort options, and answers "not found" for any seller whose page is off. These lines are the result.</div>
+
+<h2>1. Profile, Preferences: the Public portfolio switch</h2>
+<p class="why">Comes back to Profile (hidden since 29 Oct because it did nothing). Now it really turns your page on and off. "Show my sales history" stays hidden: there's no backend for it, and sold names are always public.</p>
+<div class="pair">
+  <div><span class="tag old">Before (29 Oct, hidden)</span>
+    <div class="frame"><div class="card"><h3>Privacy</h3>
+      <div class="row"><div><b>Public portfolio</b><span class="muted">Anyone with your link can see your listed and unlisted names.</span></div><span class="switch"></span></div>
+      <div class="row" style="margin-top:14px"><div><b class="strike">Show my sales history</b><span class="muted strike">Completed sales appear on your public profile.</span></div><span class="switch off"></span></div>
+    </div></div>
+  </div>
+  <div><span class="tag new">New</span>
+    <div class="frame"><div class="card"><h3>Privacy</h3>
+      <div class="row"><div><b>Public portfolio</b><span class="muted">Anyone with your link can see your listed, unlisted and sold names. While it's off, your link shows "not found" to everyone. A change can take up to a minute to show.</span></div><span class="switch off"></span></div>
+    </div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:12px">After a save (small toasts, same style as other Profile saves):</p>
+<div class="pair">
+  <div class="toast ok"><div><b>Your public portfolio is on</b><span class="muted">Anyone with your link can now see it.</span></div></div>
+  <div class="toast ok"><div><b>Your public portfolio is off</b><span class="muted">Your link now shows "not found" to everyone.</span></div></div>
+</div>
+<div class="pair" style="margin-top:10px">
+  <div class="toast err"><div><b>Couldn't save that preference</b><span class="muted">Please try again.</span></div></div>
+  <div class="muted" style="align-self:center">The failure toast is the existing one, unchanged; the switch goes back to where it was.</div>
+</div>
+
+<h2>2. Your own portfolio: Share while your page is off</h2>
+<p class="why">Today Share copies a link that shows "not found" to everyone. It still copies, but tells you why and where to fix it.</p>
+<div class="pair">
+  <div><span class="tag old">Now (always)</span><div class="toast ok"><div><b></b><span>Portfolio link copied.</span></div></div></div>
+  <div><span class="tag new">New, only while your page is off</span><div class="toast"><div><b>Link copied, but your page is off</b><span class="muted">People who open it will see "not found" until you turn on Public portfolio. <a>Turn it on</a></span></div></div></div>
+</div>
+<p class="why" style="margin-top:8px">"Turn it on" opens Profile, Preferences. While the page is on, the toast stays "Portfolio link copied."</p>
+
+<h2>3. Someone else's portfolio: not found</h2>
+<p class="why">Shown for any 404: an unknown name, a seller who hasn't turned their page on, or a blocked account. The backend says these must all look the same, so the message never says which. Only this block shows; no tiles, tabs or list.</p>
+<div class="pair">
+  <div><span class="tag new">Light</span><div class="frame"><div class="center"><h3>This portfolio isn't available</h3><p class="muted">The link may be wrong, or the seller hasn't made their page public.</p><span class="btn">Back to marketplace</span></div></div></div>
+  <div><span class="tag new">Dark</span><div class="frame dark"><div class="center card"><h3>This portfolio isn't available</h3><p class="muted">The link may be wrong, or the seller hasn't made their page public.</p><span class="btn">Back to marketplace</span></div></div></div>
+</div>
+
+<h2>4. Too many requests</h2>
+<p class="why">The backend allows 60 requests a minute per network. If someone goes over (fast filter clicking on a shared office network), the list shows the existing error banner with the wait time from the backend.</p>
+<div class="frame"><div class="banner"><div><b>Too many requests</b><span class="muted">Please wait 42 seconds, then try again.</span></div><span class="btn ghost" style="margin:0">Try again</span></div></div>
+
+<h2>5. Stat tiles on a public page</h2>
+<p class="why">Total volume now comes as one US dollar total across every chain and coin, so the Tether icon goes and the dollar sign leads. Endless Score shows the backend's tier and rank, not a made up number out of five. The tile's title stays as Figma draws it.</p>
+<div class="pair">
+  <div><span class="tag old">Now (sample data)</span>
+    <div class="tiles">
+      <div class="tile"><small>Total volume</small><div class="v">₮ 315.7K USDT</div><small>≈ $315,680</small></div>
+      <div class="tile"><small>Avg Endless Score</small><div class="v">4.6</div><span class="pos">Top 8% of sellers</span></div>
+      <div class="tile"><small>Avg Endless Score</small><div class="v" style="font-size:13px">Coming soon</div><small>No score yet</small></div>
+    </div>
+  </div>
+  <div><span class="tag new">New</span>
+    <div class="tiles">
+      <div class="tile"><small>Total volume</small><div class="v">$315.7K</div><small>All chains, in USD</small></div>
+      <div class="tile"><small>Avg Endless Score</small><div class="v">Gold</div><span class="pos">Top 8% of sellers</span></div>
+      <div class="tile"><small>Avg Endless Score</small><div class="v">—</div><small>No score yet</small></div>
+    </div>
+  </div>
+</div>
+<p class="why" style="margin-top:8px">Tiers come as Bronze, Silver, Gold or Platinum. Your own page keeps its USDT volume and its Coming soon score tile (the backend only gives a score through the public page).</p>
+
+<h2>6. Type and Sort options on a public page</h2>
+<p class="why">The backend's own options. Your own page keeps its current ones (it filters on your device and has no categories).</p>
+<span class="menu"><div class="head">Type</div><div class="sel">All Type</div><div>Premium</div><div class="gone">Standard</div><div class="add">Short</div><div class="add">Numeric</div><div class="add">Dictionary</div><div class="add">Brandable</div></span>
+<span class="menu"><div class="head">Sort</div><div class="sel">Newest <span class="muted">(new default)</span></div><div>Price: low to high</div><div>Price: high to low</div><div class="add">Name: A to Z</div><div class="gone">Most viewed</div></span>
+<p class="why" style="margin-top:10px">Blue = new, struck through = removed. A name can be in more than one type (for example Short and Numeric).</p>
+
+<h2>7. "AI appraisal" becomes "Estimated value"</h2>
+<p class="why">The backend's guide says the number is a rule based estimate and must never be called an AI appraisal. Applies on both pages, list and cards.</p>
+<table>
+  <tr><th>Where</th><th>Now</th><th>New</th></tr>
+  <tr><td>List column header</td><td>AI Appraisal</td><td>Est. value</td></tr>
+  <tr><td>Grid card line</td><td>AI appraisal $520</td><td>Est. value $520</td></tr>
+  <tr><td>No estimate</td><td>(line hidden)</td><td>(line hidden, unchanged)</td></tr>
+</table>
+<p class="why" style="margin-top:8px">"Est. value" matches the column My Domains already uses.</p>
+
+<h2>8. Total volume: the breakdown on hover</h2>
+<p class="why">Added 16 Dec (user). Hovering or tabbing to the Total volume tile on a public page shows where the volume came from, one line per chain and coin. Coins are never added together; the dollar total stays the headline.</p>
+<div class="pair">
+  <div><span class="tag new">Several coins</span>
+    <div class="frame"><div class="tile" style="max-width:260px"><small>Total volume</small><div class="v">$315.7K</div><small style="text-decoration:underline dotted">All chains, in USD</small></div>
+    <div class="toast" style="margin-top:8px;max-width:300px;border-left-color:#c9c7d6"><div><b>Volume by coin</b><span class="muted">12.5 WETH on Ethereum<br>250,000 USDT on Polygon</span></div></div></div>
+  </div>
+  <div><span class="tag new">One coin</span>
+    <div class="frame"><div class="tile" style="max-width:260px"><small>Total volume</small><div class="v">$4,200</div><small style="text-decoration:underline dotted">All chains, in USD</small></div>
+    <div class="toast" style="margin-top:8px;max-width:300px;border-left-color:#c9c7d6"><div><b>Volume by coin</b><span class="muted">4,200 USDT on Polygon</span></div></div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:8px">No sales yet: the tile shows $0 and has no hover.</p>
+
+<h2>9. Your own portfolio: the score tile</h2>
+<p class="why">Added 16 Dec (user). Your own page can only get your score through your public page, so what it shows depends on the switch.</p>
+<div class="tiles">
+  <div class="tile"><small>Avg Endless Score</small><div class="v">—</div><small>Turn on Public portfolio to see your score</small></div>
+  <div class="tile"><small>Avg Endless Score</small><div class="v">—</div><small>No score yet</small></div>
+  <div class="tile"><small>Avg Endless Score</small><div class="v">Gold</div><span class="pos">Top 8% of sellers</span></div>
+</div>
+<p class="why" style="margin-top:8px">Left to right: your page is off; your page is on but you have no score (the score needs you to opt in to the reputation score); your page is on and you have a score. Today this tile says Coming soon.</p>
+
+<h2>10. What disappears (no new words)</h2>
+<ol>
+  <li>The <b>Sample data</b> chip on public pages (everything there is real now).</li>
+  <li>The renewal text ("renews yearly", "one time") on public names: the backend doesn't send it.</li>
+  <li>The "This is sample data, so there is no listing to open yet." toast on View Details (real names open their listing).</li>
+</ol>
+</body>
+</html>

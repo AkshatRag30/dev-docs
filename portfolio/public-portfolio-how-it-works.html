@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public portfolio: how it works</title>
+<style>
+  :root { --blue:#2639ed; --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --green:#12a05c; --amber:#976301; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1000px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.6; }
+  h1 { font-size:27px; margin:0 0 4px; }
+  h2 { font-size:20px; margin:42px 0 8px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta { color:var(--muted); font-size:14px; }
+  code { background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12.5px; }
+  .tldr { border:2px solid var(--blue); border-radius:10px; padding:14px 18px; background:#f6f7ff; margin:16px 0; }
+  .legend span { margin-right:14px; font-size:13px; }
+  .flow { display:flex; flex-direction:column; align-items:stretch; gap:0; margin:14px 0; }
+  .step { border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:#fff; position:relative; }
+  .step b { display:block; }
+  .step .where { font-size:12.5px; color:var(--muted); }
+  .arrow { text-align:center; color:var(--muted); font-size:18px; line-height:1.4; }
+  .built { border-left:5px solid var(--green); }
+  .planned { border-left:5px solid var(--amber); }
+  .same { border-left:5px solid #c9c7d6; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:1px 8px; margin-left:6px; vertical-align:middle; }
+  .t-built { background:#e7f6ee; color:var(--green); } .t-planned { background:#fdf3e0; color:var(--amber); } .t-same { background:#eef0f4; color:#4b5563; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  ol li { margin:4px 0; }
+</style>
+</head>
+<body>
+<h1>Public portfolio: how it works</h1>
+<p class="meta"><b>Updated 16 Dec 2026 after phase 6: every step below is built and was checked in a browser with real data.</b> Written 16 Dec 2026, after phase 1 of <code>public-portfolio-integration-plan.md</code>. Follows one visit to a seller's page through our code, from the URL to the screen, and shows which pieces are built and which are still planned. Branch <code>portfolio</code>.</p>
+
+<div class="tldr"><strong>In short:</strong> a visitor opens <code>/u/vision</code>. The page asks three hooks for the seller, the numbers and the names. Each hook calls one backend route through RTK Query (no login sent), a pure mapper turns the answer into the shapes the page already draws, and the same components as today show it. Filters live in the URL and become the names request. A 404 anywhere means "not found", never why. The seller controls all of it with one switch on Profile.</div>
+
+<p class="legend"><span class="tag t-built">Built</span> done in phases 1 to 5, checked in phase 6 <span class="tag t-same">Unchanged</span> already there</p>
+
+<h2>1. A visit, step by step</h2>
+<div class="flow">
+  <div class="step same"><b>The visitor opens <code>/u/vision</code> <span class="tag t-same">Unchanged</span></b>Anyone, signed in or not. <code>ProtectedRoute</code> already treats <code>/u/</code> as public.<div class="where">pages/u/[username].tsx reads the username and renders the page view</div></div>
+  <div class="arrow">↓</div>
+  <div class="step same"><b>The page view asks for three things <span class="tag t-same">Unchanged</span></b>The seller (header), the stats (tiles) and one page of names (list), with the filters from the URL.<div class="where">design-system/composites/portfolio/shared/PortfolioPageView</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>Three hooks pick the source <span class="tag t-built">Built</span></b>Each hook has an own branch (your <code>/portfolio</code>, already real) and a public branch. Today the public branch returns sample data; phases 2 and 3 switch it to the calls below. The names hook turns the filters into a request with <code>toPublicDomainsQuery</code> and loads the extension list once (Q4).<div class="where">hooks/portfolio/usePortfolioOwner.ts, usePortfolioStats.ts, usePortfolioDomains.ts</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>Three RTK Query calls <span class="tag t-built">Built</span></b><code>getPublicProfile</code>, <code>getPublicStats</code>, <code>getPublicDomains</code>. Username trimmed and made URL safe. Answers kept 60 seconds, the same as the backend's cache. A failure keeps its status code and the <code>Retry-After</code> wait.<div class="where">core/redux/publicPortfolio.ts (paths from PUBLIC_PROFILE_API in core/enum/api-endpoint.enum.ts)</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>The shared API client, without the login header <span class="tag t-built">Built</span></b>Every other call still sends <code>Bearer &lt;token&gt;</code>; these three names skip it, so every visitor sends the same request.<div class="where">core/redux/api.ts, PUBLIC_ENDPOINTS</div></div>
+  <div class="arrow">↓</div>
+  <div class="step same"><b>The backend answers <span class="tag t-same">Live on stage</span></b><code>GET /api/v1/users/public/vision</code>, <code>/stats</code>, <code>/domains?status=…&amp;sort=…&amp;page=…&amp;limit=12</code>. Wrapped as <code>{ message, result }</code>; the call keeps only <code>result</code>.</div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>A pure mapper turns it into the page's shapes <span class="tag t-built">Built, 28 tests</span></b>Profile to the header's seller; stats to the five tiles (USD total, per coin breakdown, tier and rank); each row to a name (coin price, sale or listing date, estimate, real token id for the heart); the page to counts and page numbers.<div class="where">helpers/portfolio/mapPublicPortfolio.ts, shapes in types/portfolio/public-api.ts and types/portfolio/index.ts</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>The same components draw it <span class="tag t-built">Built</span></b>Header, tiles, tabs, toolbar, rows and cards are today's. The changes: the volume breakdown and tier in the tiles, the public Type and Sort options in the toolbar, "Est. value" instead of AI appraisal, no Sample data chip.<div class="where">design-system/composites/portfolio/*</div></div>
+</div>
+
+<h2>2. When a filter changes</h2>
+<div class="flow">
+  <div class="step same"><b>The URL changes <span class="tag t-same">Unchanged</span></b>Tab, search (on Enter), extension, type, status, sort and page live in the query string, so a shared link opens on the same view.<div class="where">hooks/portfolio/usePortfolioFilters.ts</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>The filters become one request <span class="tag t-built">Built</span></b>Tab and status pill to <code>status</code>; sort and type to the backend's words; search and extension only when set, cut to 63 characters; page kept in range. One request per change, nothing per keystroke, which suits the 60 a minute limit.<div class="where">toPublicDomainsQuery in helpers/portfolio/mapPublicPortfolio.ts</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>The list shows that page <span class="tag t-built">Built</span></b>The backend pages and filters; the page no longer filters the whole list itself in public mode (your own page still does).</div>
+</div>
+
+<h2>3. When something goes wrong</h2>
+<table>
+  <tr><th>The backend says</th><th>Our code reads it as</th><th>The visitor sees</th></tr>
+  <tr><td>404, on any of the three</td><td><code>{ kind: 'not-found' }</code></td><td>"This portfolio isn't available" with Back to marketplace. Never says whether the name is unknown, private or blocked.</td></tr>
+  <tr><td>429</td><td><code>{ kind: 'rate-limited', retryAfterSeconds }</code></td><td>The error banner: "Please wait N seconds, then try again."</td></tr>
+  <tr><td>Anything else, or no network</td><td><code>{ kind: 'error' }</code></td><td>Today's error banner with Retry.</td></tr>
+</table>
+<p class="meta">The reading is <code>publicPortfolioError</code> in the same mapper file (built, tested).</p>
+
+<h2>4. The seller's switch <span class="tag t-built">Built</span></h2>
+<div class="flow">
+  <div class="step built"><b>Profile, Preferences: Public portfolio</b>Reads <code>isPublicProfileEnabled</code> from the profile query (off when missing). Flipping it sends <code>PUT /users { isPublicProfileEnabled: true }</code> on its own; on failure the switch goes back and a toast says so.<div class="where">PreferencesTabPanel, PrivacyPreferencesCard, hooks/profile, core/redux/userProfile.ts</div></div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>The profile reloads</b><code>getUserProfile</code> gains the <code>profile</code> tag the save already clears, so the switch shows the saved value.</div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>Within about a minute, the public page answers</b>The backend's 60 second cache means a just switched page can still show "not found" (or still show) for up to a minute.</div>
+  <div class="arrow">↓</div>
+  <div class="step built"><b>Your own page follows the switch</b>Share warns while the page is off. The score tile reads your tier from your public stats while it's on.</div>
+</div>
+
+<h2>5. Files at a glance</h2>
+<table>
+  <tr><th>File</th><th>Job</th><th>State</th></tr>
+  <tr><td><code>src/types/portfolio/public-api.ts</code></td><td>What the backend sends</td><td>Built</td></tr>
+  <tr><td><code>src/core/enum/api-endpoint.enum.ts</code>, <code>src/constants/Api.ts</code></td><td>The <code>/users/public</code> path</td><td>Built</td></tr>
+  <tr><td><code>src/core/redux/publicPortfolio.ts</code></td><td>The three calls</td><td>Built</td></tr>
+  <tr><td><code>src/core/redux/api.ts</code></td><td>No login header for them</td><td>Built</td></tr>
+  <tr><td><code>src/helpers/portfolio/mapPublicPortfolio.ts</code> (+ test)</td><td>Answers to page shapes, filters to requests, errors to kinds</td><td>Built</td></tr>
+  <tr><td><code>src/types/portfolio/index.ts</code>, <code>helpers/portfolio/labels.ts</code>, <code>filterPortfolio.ts</code></td><td>New sort and type values, tier, volume breakdown</td><td>Built</td></tr>
+  <tr><td><code>src/hooks/portfolio/usePortfolio{Owner,Stats,Domains}.ts</code></td><td>Switch the public branch to the calls</td><td>Built</td></tr>
+  <tr><td><code>composites/portfolio/*</code></td><td>Not found, tiles, toolbar options, Est. value</td><td>Built</td></tr>
+  <tr><td>Profile Preferences, <code>userProfile.ts</code>, <code>types/Profile.ts</code></td><td>The switch</td><td>Built</td></tr>
+  <tr><td><code>src/data/portfolio/*</code></td><td>Sample data</td><td>Deleted in phase 5 (16 Dec)</td></tr>
+</table>
+</body>
+</html>

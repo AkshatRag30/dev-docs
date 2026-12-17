@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take control: wallet problems and half done names (wording for approval)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 20px; color: #171429; line-height: 1.5; background: #f7f7f9; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .meta { color: #7e7a93; font-size: 14px; margin-bottom: 24px; }
+  h2 { font-size: 17px; margin: 30px 0 10px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .drawer { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  .drawer.dark { background: #141415; color: #fff; }
+  .panel { border-radius: 8px; padding: 12px 16px; font-size: 14px; border: 1px solid #976301; background: #fdf3e0; }
+  .dark .panel { background: rgba(255,171,11,.13); border-color: #ffab0b; }
+  .panel.info { border-color: rgba(38,57,237,.3); background: rgba(38,57,237,.07); }
+  .dark .panel.info { background: rgba(38,57,237,.18); }
+  .title { font-weight: 600; margin: 0 0 5px; }
+  .body { margin: 0; font-size: 13px; }
+  .note { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
+  .actions { display: flex; gap: 16px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .btn { background: #2639ed; color: #fff; border-radius: 6px; padding: 6px 14px; font-weight: 600; }
+  .later { color: #7e7a93; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid #eeedf3; border-radius: 6px; font-size: 13px; }
+  .chip { background: #fdf3e0; color: #976301; border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 500; }
+  .tip { background: #222; color: #fff; font-size: 12px; border-radius: 6px; padding: 6px 10px; display: inline-block; margin-top: 6px; }
+  .new { background: #e7f6ee; color: #12a05c; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
+  .note2 { font-size: 13px; color: #7e7a93; }
+</style>
+</head>
+<body>
+<h1>Take control: new wording for the 15 Dec fixes</h1>
+<p class="meta">Approved by the user 15 Dec 2026. From the ENS v1 test on a colleague's laptop (15 Dec 2026). Built on <code>feature/take-control</code>, not committed. Everything not marked NEW is existing approved wording.</p>
+
+<h2>A. The wallet didn't respond <span class="new">NEW note</span></h2>
+<p class="note2">Used to happen silently: with several wallet extensions, or a wallet with no account connected, or a network switch the wallet never answered. Now the box says so and the button stays.</p>
+<div class="pair">
+  <div class="drawer"><div class="panel">
+    <p class="title">One more step: take control.</p>
+    <p class="body">This makes you the manager of cryptoprivateisland.eth, so only you can change where it points. Costs a small gas fee in ETH.</p>
+    <p class="note">Your wallet didn't respond. Open it, check it's on Ethereum and on the account that bought this name, then try again.</p>
+    <div class="actions"><span class="btn">Take control</span><span class="later">Later</span></div>
+  </div></div>
+  <div class="drawer dark"><div class="panel">
+    <p class="title">You're now the manager of guruprasad.bnb.</p>
+    <p class="body">Last step: point guruprasad.bnb to your wallet, so anything sent to the name reaches you. Costs a small gas fee in BNB.</p>
+    <p class="note">Your wallet didn't respond. Open it, check it's on BNB and on the account that bought this name, then try again.</p>
+    <div class="actions"><span class="btn">Point to my wallet</span><span class="later">Later</span></div>
+  </div></div>
+</div>
+
+<h2>B. The wallet is on another account <span class="new">NEW note</span></h2>
+<div class="pair">
+  <div class="drawer"><div class="panel">
+    <p class="title">You're now the manager of cryptoprivateisland.eth.</p>
+    <p class="body">Last step: point cryptoprivateisland.eth to your wallet, so anything sent to the name reaches you. Costs a small gas fee in ETH.</p>
+    <p class="note">Your wallet is on a different account. Switch it to 0x8187…6B93, then try again.</p>
+    <div class="actions"><span class="btn">Point to my wallet</span><span class="later">Later</span></div>
+  </div></div>
+  <p class="note2">The address is the one the site is connected with (shown in the header). Before, the box quietly re-checked and nothing happened.</p>
+</div>
+
+<h2>C. A transaction the wallet dropped <span class="new">no new words</span></h2>
+<p class="note2">Before: "Pointing…" spun forever. Now: if the chain still hasn't seen the transaction after about two minutes, and the name didn't change, the box goes back to the existing message "That didn't go through, so nothing changed. Please try again." with the button. A transaction that's only slow keeps waiting (up to ten minutes).</p>
+
+<h2>D. Half done ENS v1 names in My Domains <span class="new">NEW badge, tooltip and button</span></h2>
+<p class="note2">For a name you already manage but that doesn't point to your wallet yet (step 2 failed or was skipped). Before, it had no badge and no way to finish on our site.</p>
+<div class="pair">
+  <div>
+    <div class="row"><b>cryptoprivateisland.eth</b> <span class="chip">Not pointing to you</span> <span style="margin-left:auto" class="btn">Point to my wallet</span></div>
+    <div class="tip">You manage this name, but it doesn't point to your wallet yet. Point it to your wallet to finish.</div>
+  </div>
+  <div class="drawer"><div class="panel info">
+    <p class="title">You're now the manager of cryptoprivateisland.eth.</p>
+    <p class="body">Last step: point cryptoprivateisland.eth to your wallet, so anything sent to the name reaches you. Costs a small gas fee in ETH.</p>
+    <div class="actions"><span class="btn">Point to my wallet</span><span class="later">Later</span></div>
+  </div><p class="note2" style="margin-top:8px">The popup opens straight on step 2 (existing approved wording). The Bought screen and the receipt do the same for a name in this state.</p></div>
+</div>
+<p class="note2">Existing "Needs control" badge, tooltip and Take control button are unchanged.</p>
+</body>
+</html>

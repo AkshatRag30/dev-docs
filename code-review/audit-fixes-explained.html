@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit fixes, explained from the basics</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --soft: #f3f4fe; --text: #111111; --muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd; --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef; --code-bg: #0f1020; --code-text: #e8e9ff; --code-dim: #8d90b8; --add: #7ee2a8; --del: #ff9aa9;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+      --code-bg: #0b0b12; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+    --code-bg: #0b0b12; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 18px 96px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 19px; margin: 32px 0 8px; }
+  h4 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lede, .muted { color: var(--muted); }
+  code { font-size: 13.5px; background: var(--soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .plain { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .story { background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; margin: 12px 0 8px; }
+  pre.code .n { color: var(--code-dim); user-select: none; display: inline-block; width: 2.2em; }
+  pre.code .c { color: var(--code-dim); }
+  pre.code .a { color: var(--add); }
+  pre.code .d { color: var(--del); text-decoration: line-through; }
+  ol.lines { margin: 4px 0 20px; padding-left: 0; list-style: none; }
+  ol.lines li { padding: 6px 0 6px 64px; position: relative; border-bottom: 1px dashed var(--border); }
+  ol.lines li b.ln { position: absolute; left: 0; top: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 0 6px; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; text-align: center; }
+  .box small { display: block; color: var(--muted); font-size: 12px; }
+  .arrow { color: var(--muted); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; }
+  .tag.done { color: var(--ok); background: var(--ok-soft); }
+  .tag.wait { color: var(--warn); background: var(--warn-soft); }
+  .tag.todo { color: var(--muted); background: var(--soft); }
+  .tag.other { color: var(--bad); background: var(--bad-soft); }
+  dl.terms dt { font-weight: 700; margin-top: 12px; }
+  dl.terms dd { margin: 2px 0 0 0; color: var(--text); }
+  @media (max-width: 640px) { header.top { flex-direction: column; } ol.lines li { padding-left: 0; padding-top: 28px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Marketplace audit, 14 Dec 2026 · written 17 Dec 2026</p>
+      <h1>The audit fixes, explained from the basics</h1>
+      <p class="lede">Everything done so far to fix the 14 Dec audit, in plain words: how the site works, what each word means, what was wrong, what changed, and what every changed line of code does. Read it top to bottom once; after that, jump to any part from the list below.</p>
+    </div>
+    <button class="toggle" id="toggle" type="button">Toggle theme</button>
+  </header>
+
+  <nav class="toc">
+    <b>Contents</b>
+    <ol>
+      <li><a href="#basics">The basics: how the marketplace works</a></li>
+      <li><a href="#words">Words you'll meet</a></li>
+      <li><a href="#audit">The audit and where every point stands</a></li>
+      <li><a href="#how">How each fix is made and checked</a></li>
+      <li><a href="#p0">Phase 0: getting ready</a></li>
+      <li><a href="#p1">Phase 1: upgrading Next.js and sharp (C1, R15)</a></li>
+      <li><a href="#p2">Phase 2: links no longer bounce to the homepage (C6)</a></li>
+      <li><a href="#p5">Phase 5: the two History console errors (R10)</a></li>
+      <li><a href="#p6">Phase 6: security headers and safer cookies (C2, R13, C3)</a></li>
+      <li><a href="#branches">Where the code is right now</a></li>
+      <li><a href="#next">What's left and who does it</a></li>
+    </ol>
+  </nav>
+
+  <!-- ===================================================== 1 -->
+  <h2 id="basics">1. The basics: how the marketplace works</h2>
+  <p>When someone uses the marketplace, five separate things work together. Almost every audit point is about one of them, or about how two of them talk.</p>
+  <div class="flow">
+    <div class="box">Browser<small>Chrome on your laptop</small></div><span class="arrow">→</span>
+    <div class="box">Frontend<small>our Next.js app (this repo)</small></div><span class="arrow">→</span>
+    <div class="box">Backend API<small>apistage / api.endlessdomains.io</small></div><span class="arrow">→</span>
+    <div class="box">Database<small>users, orders, names</small></div>
+  </div>
+  <div class="flow">
+    <div class="box">Wallet<small>MetaMask, Phantom</small></div><span class="arrow">→</span>
+    <div class="box">Blockchain<small>Ethereum, Polygon, Base, Arbitrum, BNB</small></div>
+  </div>
+  <ol>
+    <li><b>The browser</b> shows the pages. It runs our JavaScript, keeps small notes called cookies, and enforces safety rules the site sends it.</li>
+    <li><b>The frontend</b> is this repository (<code>endlessdomains-marketplace-frontend</code>). It's built with <b>Next.js</b>, a tool on top of <b>React</b>. Next.js runs in two places: on a server (it prepares the first version of each page) and in the browser (it makes the page interactive). On your laptop it runs as the "dev server" on <code>localhost:3002</code>; on stage and live it runs on an AWS server.</li>
+    <li><b>The backend API</b> is a separate project (the one in <code>D:\Akshat Endless\backend</code>, which we only read, never change). The frontend asks it questions over the internet: "who is this user?", "which names are for sale?". Stage uses <code>apistage.endlessdomains.io</code>, live uses <code>api.endlessdomains.io</code>.</li>
+    <li><b>The database</b> sits behind the backend. The frontend never talks to it directly.</li>
+    <li><b>The wallet and the blockchain</b>: names are NFTs on the blockchain. Buying, listing and approving are signed in the wallet and recorded on chain. The frontend reads the chain through <b>RPCs</b> (public "doorways" into each blockchain).</li>
+  </ol>
+  <h3>Stage and live (prod)</h3>
+  <p>There are two copies of everything. <b>Stage</b> (<code>stagemarketplace.endlessdomains.io</code>, test money, test names) is where changes are tried first. <b>Live</b>, also called prod or production (<code>marketplace.endlessdomains.io</code>), is what real customers use. Code goes: your laptop, then stage, then live.</p>
+  <h3>Where the frontend code lives</h3>
+  <table>
+    <tr><th>Folder</th><th>What's in it</th></tr>
+    <tr><td><code>pages/</code></td><td>One file per web address: <code>pages/watchlist</code> is <code>/watchlist</code>. <code>pages/_app.tsx</code> wraps every page.</td></tr>
+    <tr><td><code>src/context/</code></td><td>Shared state the whole app can read, like "is this person signed in?" (<code>AuthContext.tsx</code>).</td></tr>
+    <tr><td><code>src/component/</code></td><td>Older building blocks, still used. <code>AppContent.tsx</code> and <code>ProtectedRoute.tsx</code> decide what every page does before it shows.</td></tr>
+    <tr><td><code>src/helpers/</code></td><td>Small pure functions: same input, same output, no internet. Easy to test.</td></tr>
+    <tr><td><code>src/hooks/</code></td><td>Functions that fetch data or keep state for a page.</td></tr>
+    <tr><td><code>src/core/</code></td><td>The only place that talks to the backend.</td></tr>
+    <tr><td><code>next.config.ts</code></td><td>Settings for Next.js itself, including the security headers.</td></tr>
+    <tr><td><code>package.json</code> and <code>package-lock.json</code></td><td>The list of outside libraries the app uses, and their exact versions.</td></tr>
+  </table>
+
+  <!-- ===================================================== 2 -->
+  <h2 id="words">2. Words you'll meet</h2>
+  <dl class="terms">
+    <dt>Branch, commit, push</dt>
+    <dd>Git keeps the code's history. A <b>branch</b> is a separate line of work (<code>fix/audit-14dec</code>). A <b>commit</b> is one saved step on it, with an ID like <code>d759087</code>. <b>Committed locally</b> means saved on your laptop only; <b>push</b> sends it to Bitbucket so others can see it.</dd>
+    <dt>Dependency, npm, lockfile, version number</dt>
+    <dd>A <b>dependency</b> is someone else's library we use (Next.js, React, wallet libraries). <b>npm</b> downloads them. <code>package.json</code> says which ones and roughly which versions; <code>package-lock.json</code> pins the exact version of every one of the ~2,250 packages. A version like <code>15.5.31</code> is three separate counters: major (15, big changes), minor (5, new features), patch (31, fixes). 15.5.31 is newer than 15.5.7 because 31 is more than 7.</dd>
+    <dt>Vulnerability (CVE, advisory)</dt>
+    <dd>A known security hole in a library, published so people can upgrade. <code>npm audit</code> lists the ones in our packages.</dd>
+    <dt>Cookie</dt>
+    <dd>A small note a site asks the browser to keep and send back. Our sign in uses two: <code>access_token</code> and <code>refresh_token</code>. A cookie belongs to one address (localhost, or the API's address) and can carry rules: <b>Secure</b> (only over https), <b>SameSite</b> (whether other sites' requests may carry it), <b>HttpOnly</b> (scripts can't read it).</dd>
+    <dt>Token, session</dt>
+    <dd>A <b>token</b> is a signed pass that proves who you are; the access token is short lived, the refresh token gets a new one. A <b>session</b> is "being signed in". This site has two kinds: the marketplace's own (our cookies on our address) and the <b>main site session</b> (a hidden cookie the backend keeps on its own address, set when you click through from endlessdomains.io).</dd>
+    <dt>Redirect</dt>
+    <dd>Sending the browser to a different address, like from <code>/watchlist</code> to <code>/login</code>.</dd>
+    <dt>Query string, <code>?next=</code></dt>
+    <dd>The part of an address after <code>?</code>. <code>/login?next=%2Fwatchlist</code> means "the login page, and afterwards go to /watchlist". <code>%2F</code> is how <code>/</code> is written inside an address.</dd>
+    <dt>HTTP request and response, status code</dt>
+    <dd>The browser sends a <b>request</b> ("give me /watchlist"); the server sends a <b>response</b> with a <b>status</b>: 200 OK, 401 not signed in, 404 not found, 500 server error.</dd>
+    <dt>HTTP header</dt>
+    <dd>Extra lines on a request or response, like labels on a parcel. Security headers are rules the site gives the browser ("only use https", "only load things from this list").</dd>
+    <dt>CORS</dt>
+    <dd>The browser's rule that a page from one address may only read answers from another address if that other address allows it. Our API allows our marketplace addresses.</dd>
+    <dt>Polling</dt>
+    <dd>Asking the same question on a timer, like "any running purchases?" every 15 seconds.</dd>
+    <dt>Console</dt>
+    <dd>The browser's log (DevTools, Console tab). Red lines are errors, yellow are warnings.</dd>
+    <dt>tsc, vitest, eslint</dt>
+    <dd>Three automatic checks. <b>tsc</b> (TypeScript) checks every value is used with the right type. <b>vitest</b> runs our tests: small programs that call a function and compare its answer with the expected one. <b>eslint</b> flags risky or messy code.</dd>
+    <dt>Worktree</dt>
+    <dd>A second folder holding another branch of the same repository, so one branch can be worked on while your project folder stays on another.</dd>
+  </dl>
+
+  <!-- ===================================================== 3 -->
+  <h2 id="audit">3. The audit and where every point stands</h2>
+  <p>On 14 Dec 2026 an outside team sent three PDF reports about the live marketplace. Each finding was checked against our real code (<code>marketplace-audit-14dec.html</code>): <b>5 critical</b>, <b>18 real</b>, <b>2 set aside</b> as product decisions (C4, R1: every name is an NFT its owner may list), <b>4 unnecessary</b> and <b>4 false or passing</b>. The fix plan is <code>audit-fixes-plan.md</code>; the work log is <code>audit-fixes-progress.html</code>.</p>
+  <table>
+    <tr><th>Point</th><th>The problem, simply</th><th>Who fixes it</th><th>Status</th></tr>
+    <tr><td>C1</td><td>Next.js and sharp versions with known security holes</td><td>Frontend, phase 1</td><td><span class="tag wait">Done, your build test pending</span></td></tr>
+    <tr><td>R15</td><td>No dependency check</td><td>Frontend, phase 1</td><td><span class="tag done">Done (npm audit recorded)</span></td></tr>
+    <tr><td>C6</td><td>Opening a signed in page from a link landed on the homepage</td><td>Frontend, phase 2</td><td><span class="tag done">Done, committed</span></td></tr>
+    <tr><td>R10</td><td>Two red errors on History</td><td>Frontend, phase 5</td><td><span class="tag done">Done, committed</span></td></tr>
+    <tr><td>C2 (part), R13</td><td>Missing security headers; site says it's Next.js</td><td>Frontend, phase 6</td><td><span class="tag wait">Committed 39dad59, browser check pending</span></td></tr>
+    <tr><td>C3 (stopgap)</td><td>Sign in cookies have no safety rules</td><td>Frontend, phase 6</td><td><span class="tag wait">Committed 39dad59, browser check pending</span></td></tr>
+    <tr><td>C5</td><td>Watchlist shows made up price drops and alerts</td><td>Frontend, phase 3</td><td><span class="tag todo">Waits for wording</span></td></tr>
+    <tr><td>R2, R3, R4, R5, R7, R19, R6</td><td>Titles, homepage heading and description, sitemap, security.txt, social image</td><td>Frontend, phase 4</td><td><span class="tag todo">Waits for wording</span></td></tr>
+    <tr><td>C2 (rest)</td><td>Turn the content security policy on for real</td><td>Frontend, phase 7</td><td><span class="tag todo">After phase 6 on stage</span></td></tr>
+    <tr><td>C3 (real fix), R9, R11, R18</td><td>Cookies the browser's scripts can't read, session answer, wallet message format, CORS</td><td>Backend</td><td><span class="tag other">Note written, not sent</span></td></tr>
+    <tr><td>R12, R16, R17, C2 (Cloudflare)</td><td>Reown project lock, RPC keys, server TLS, Cloudflare</td><td>Reown owner, DevOps</td><td><span class="tag other">Note written, not sent</span></td></tr>
+    <tr><td>R8</td><td>Terms and privacy text</td><td>Legal</td><td><span class="tag other">Note written, not sent</span></td></tr>
+    <tr><td>R14</td><td>Listings not readable by search engines</td><td>Its own project</td><td><span class="tag todo">Not in this plan</span></td></tr>
+  </table>
+
+  <!-- ===================================================== 4 -->
+  <h2 id="how">4. How each fix is made and checked</h2>
+  <ol>
+    <li><b>Read the real code</b> on the uat branch (what's on stage), and the backend's code when the backend is involved, before believing the audit.</li>
+    <li><b>Make the change on a branch</b>, never on uat directly. Audit fixes live on <code>fix/audit-14dec</code>; the Next.js upgrade has its own branch, <code>nextjs-upgrade</code>, because it touches the whole app.</li>
+    <li><b>Put tricky logic in a small pure helper</b> in <code>src/helpers/</code> and write tests for it, so the rule is proven, not hoped.</li>
+    <li><b>Run the three checks</b>: tsc, vitest (all tests, not just new ones) and eslint.</li>
+    <li><b>You test in the browser</b> on <code>localhost:3002</code>. Claude never starts or builds the app (a project rule).</li>
+    <li><b>Log it</b> in <code>audit-fixes-progress.html</code>: what was built, decisions, checks, a plain words summary and a testing table.</li>
+    <li><b>Commit only when you say</b>, never with a Claude co-author line, and never including <code>dev-docs</code>, <code>CLAUDE.md</code> or <code>pages/design-preview</code>.</li>
+  </ol>
+
+  <!-- ===================================================== P0 -->
+  <h2 id="p0">5. Phase 0: getting ready</h2>
+  <p>No app code changed in this phase. Three things were made:</p>
+  <ol>
+    <li><b>The branch</b> <code>fix/audit-14dec</code>, copied from the latest uat (582f3c6). It was made with <code>--no-track</code> so a careless push can never land on uat.</li>
+    <li><b>The wording page</b> <code>wording/audit-fixes-wording.html</code>. Any text a visitor will see (tab titles, the homepage heading and description, the register page) is drawn there for approval before it's built. Your manager's homepage set (17 Dec) is now in it.</li>
+    <li><b>Notes for other people</b> <code>audit-notes-for-others.md</code>: six ready to send messages (backend, DevOps, Reown owner, design, legal, email). The frontend can't fix those points, and pretending to would be worse than saying so.</li>
+  </ol>
+
+  <!-- ===================================================== P1 -->
+  <h2 id="p1">6. Phase 1: upgrading Next.js and sharp (C1, R15)</h2>
+  <div class="story"><b>What was wrong.</b> The site ran Next.js 15.5.7. Newer patches (up to 15.5.31) fix 37 published security holes, three of them critical: a specially made image (SVG or AVIF) sent to the image optimiser could let an attacker run code on our server. <b>sharp</b> is the picture tool Next.js uses to resize images; version 0.34.5 had three serious holes in the image libraries inside it.</div>
+  <h3>What was done</h3>
+  <ol>
+    <li><code>npm audit</code> on uat: 176 findings (14 critical, 80 high, 62 moderate, 20 low) across 2,253 packages. That's R15: "we never checked". Now it's recorded.</li>
+    <li>Next.js went to <b>15.5.31</b> (the newest patch of the same line, so no big changes), and sharp to <b>0.35.6</b>.</li>
+    <li>A second, wider step (<code>npm audit fix</code>) was tried and <b>undone</b>: it upgraded 401 packages, including the wallet libraries, and broke the type check because two copies of the wallet core library ended up side by side. That needs a careful wallet upgrade of its own.</li>
+    <li>After: 175 findings remain, but Next.js and sharp are clean. Most of the rest sit in wallet libraries and need bigger upgrades, one by one.</li>
+  </ol>
+  <h3>The code change, line by line</h3>
+  <p>Only two lines of <code>package.json</code> changed (plus the matching 414 lines of <code>package-lock.json</code>, which npm writes itself).</p>
+<pre class="code"><span class="n">39</span><span class="d">    "next": "^15.1.9",</span>
+<span class="n">39</span><span class="a">    "next": "^15.5.31",</span>
+<span class="n">69</span><span class="d">    "eslint-config-next": "^15.1.9",</span>
+<span class="n">69</span><span class="a">    "eslint-config-next": "^15.5.31",</span></pre>
+  <ol class="lines">
+    <li><b class="ln">39</b><code>next</code> is Next.js itself. The <code>^</code> means "this version or any newer one with the same first number". Raising the floor to 15.5.31 means a fresh install can never pick a version with those holes.</li>
+    <li><b class="ln">69</b><code>eslint-config-next</code> is Next.js's set of lint rules. It's kept at the same version as Next.js so the rules match the framework.</li>
+    <li><b class="ln">lock</b>sharp isn't listed in <code>package.json</code>: Next.js pulls it in. Next 15.5.31 accepts sharp 0.34 or 0.35, so <code>npm update sharp</code> moved it to 0.35.6 in the lockfile only.</li>
+  </ol>
+  <h3>The Node.js question</h3>
+  <p><b>Node.js</b> is the engine that runs JavaScript on a server. sharp 0.35 needs Node <b>20.9 or newer</b>. Our deploy script <code>scripts/start_frontend.sh</code> says <code>nvm use 20.18.0</code> (nvm picks which Node to use), and 20.18 is newer than 20.9 (18 is more than 9). But the install and build scripts don't name a version, so they use the server's default. That's the one question for DevOps: is the default also 20.9 or newer on stage and live?</p>
+  <div class="plain"><b>Where it stands:</b> committed on <code>nextjs-upgrade</code> as 3e8fb8c, not pushed. Waiting for you to build and click through it (<code>npm ci</code>, <code>npm run build</code>, images, wallets, a buy, a listing), and for the DevOps answer.</div>
+
+  <!-- ===================================================== P2 -->
+  <h2 id="p2">7. Phase 2: links no longer bounce to the homepage (C6)</h2>
+  <div class="story"><b>What people saw.</b> Someone signed in on the main website clicks a link to <code>/watchlist</code> (or any signed in page, or even a listing) and ends up on the homepage. Signed out people sent to the login page also ended up on the homepage after signing in, not on the page they wanted.</div>
+  <h3>Why it happened: three causes</h3>
+  <p>Every page load runs two pieces of code before showing the page:</p>
+  <ul>
+    <li><b>AppContent</b> asks the backend "is this person signed in on the main site?" (the <code>session</code> request). That takes a moment.</li>
+    <li><b>ProtectedRoute</b> decides: protected page and not signed in, so go to login; signed in and on the login page, so go home.</li>
+  </ul>
+  <ol>
+    <li><b>ProtectedRoute didn't wait.</b> It sent people to <code>/login</code> straight away, before the main site check had answered.</li>
+    <li><b>The check's "yes" went home.</b> When the main site check said yes, it called <code>login()</code>, and <code>login()</code> always did <code>router.push("/")</code>, so even a listing page jumped to the homepage.</li>
+    <li><b>The login page sent everyone home.</b> A signed in person on <code>/login</code> was always sent to <code>/</code>, never back to where they came from.</li>
+  </ol>
+  <h3>The fix, in one paragraph</h3>
+  <p>The app now remembers whether the main site check has finished (<code>sessionChecked</code>). ProtectedRoute waits for it. If the check signs you in, you're signed in <b>quietly</b>, without moving. If you really are signed out, you go to <code>/login?next=/the-page</code>, and after signing in you go back to that page. Because anyone can type anything after <code>next=</code>, a small tested helper makes sure it's a page on our own site, never another website.</p>
+
+  <h3>File 1: <code>src/helpers/auth/nextPath.ts</code> (new)</h3>
+  <p>This is the safety check for the <code>next</code> address. Without it, an attacker could send people a link like <code>marketplace.endlessdomains.io/login?next=//evil.com</code>: the real login page, but after signing in the victim lands on a fake site. That's called an <b>open redirect</b>.</p>
+<pre class="code"><span class="n">1</span><span class="c">/** Pages a signed in user should never be sent to after signing in. */</span>
+<span class="n">2</span>const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password']
+<span class="n">3</span>
+<span class="n">4</span>const MAX_NEXT_LENGTH = 512
+<span class="n">5</span>
+<span class="n">6</span>export function safeNextPath(raw: unknown): string | null {
+<span class="n">7</span>  const value = Array.isArray(raw) ? raw[0] : raw
+<span class="n">8</span>  if (typeof value !== 'string') return null
+<span class="n">9</span>  if (value.length === 0 || value.length &gt; MAX_NEXT_LENGTH) return null
+<span class="n">10</span>  if (!value.startsWith('/') || value.startsWith('//')) return null
+<span class="n">11</span>  if (/[\\\u0000-\u001f\u007f]/.test(value)) return null
+<span class="n">12</span>  const pathOnly = value.split(/[?#]/)[0].toLowerCase()
+<span class="n">13</span>  if (AUTH_PATHS.some(p =&gt; pathOnly === p || pathOnly.startsWith(`${p}/`))) return null
+<span class="n">14</span>  return value
+<span class="n">15</span>}
+<span class="n">16</span>
+<span class="n">17</span>export function loginPathFor(currentPath: string): string {
+<span class="n">18</span>  const next = safeNextPath(currentPath)
+<span class="n">19</span>  if (!next || next === '/') return '/login'
+<span class="n">20</span>  return `/login?next=${encodeURIComponent(next)}`
+<span class="n">21</span>}</pre>
+  <ol class="lines">
+    <li><b class="ln">2</b>The pages we never send people back to after signing in. Sending a signed in person back to <code>/login</code> would loop them in a circle.</li>
+    <li><b class="ln">4</b>The longest <code>next</code> we accept. Real pages are short; anything over 512 characters is junk or an attack.</li>
+    <li><b class="ln">6</b>The function takes anything (<code>unknown</code>) because it reads straight from the address bar, and returns either a safe path or <code>null</code> (meaning "no, don't use it").</li>
+    <li><b class="ln">7</b>Next.js gives <code>?next=a&amp;next=b</code> as a list. We take only the first.</li>
+    <li><b class="ln">8</b>If it isn't text at all, refuse.</li>
+    <li><b class="ln">9</b>Empty or too long, refuse.</li>
+    <li><b class="ln">10</b>The key rule. A path on our site starts with exactly one <code>/</code>. <code>https://evil.com</code> doesn't start with <code>/</code>, so it's refused. <code>//evil.com</code> starts with two, which browsers read as "another website", so it's refused too.</li>
+    <li><b class="ln">11</b>Refuses backslashes (<code>/\evil.com</code> is also read as another website by some browsers) and invisible control characters like tabs and new lines, which browsers quietly delete, turning <code>/&lt;tab&gt;/evil.com</code> into <code>//evil.com</code>.</li>
+    <li><b class="ln">12</b>Cuts off anything after <code>?</code> or <code>#</code> and lowercases it, to compare just the page name.</li>
+    <li><b class="ln">13</b>If that page is one of the sign in pages (in any upper or lower case, with or without more after a <code>/</code>), refuse. <code>/login-help</code> is still allowed, because it's a different page.</li>
+    <li><b class="ln">14</b>Passed every check: it's a safe page on our site.</li>
+    <li><b class="ln">17</b>The second function builds the login address for the page you're on.</li>
+    <li><b class="ln">18–19</b>If the current page isn't safe to come back to, or it's the homepage, use plain <code>/login</code> with no <code>next</code>.</li>
+    <li><b class="ln">20</b>Otherwise add <code>?next=</code>. <code>encodeURIComponent</code> turns <code>/profile?tab=preferences</code> into <code>%2Fprofile%3Ftab%3Dpreferences</code>, so its own <code>?</code> doesn't confuse the login page's address.</li>
+  </ol>
+  <p><b>The tests</b> (<code>nextPath.test.ts</code>, 10 of them) feed in good paths (<code>/watchlist</code>, <code>/profile?tab=preferences</code>), attacks (<code>https://evil.com</code>, <code>//evil.com</code>, <code>/\evil.com</code>, <code>javascript:alert(1)</code>, a tab hidden inside), sign in pages in capitals, empty and very long values, and check each answer.</p>
+
+  <h3>File 2: <code>src/context/AuthContext.tsx</code></h3>
+  <p>This file holds "is the person signed in?" for the whole app, and the <code>login()</code> and <code>logout()</code> actions. Lines marked green are new; red were removed.</p>
+<pre class="code"><span class="n">1</span><span class="a">import { safeNextPath } from "@/helpers/auth/nextPath";</span>
+<span class="n">2</span>
+<span class="n">3</span>interface AuthContextType {
+<span class="n">4</span>  authenticated: boolean | null;
+<span class="n">5</span><span class="a">  sessionChecked: boolean;</span>
+<span class="n">6</span><span class="d">  login: () =&gt; void;</span>
+<span class="n">7</span><span class="a">  login: () =&gt; boolean;</span>
+<span class="n">8</span><span class="a">  restoreSession: () =&gt; void;</span>
+<span class="n">9</span><span class="a">  markSessionChecked: () =&gt; void;</span>
+<span class="n">10</span>  logout: () =&gt; void;
+<span class="n">11</span>}
+<span class="n">12</span>  ...
+<span class="n">13</span><span class="a">  const [sessionChecked, setSessionChecked] = useState(false);</span>
+<span class="n">14</span>
+<span class="n">15</span>  const login = () =&gt; {
+<span class="n">16</span>    setAuthenticated(true);
+<span class="n">17</span><span class="a">    const next = safeNextPath(router.query.next);</span>
+<span class="n">18</span><span class="a">    if (next) {</span>
+<span class="n">19</span><span class="a">      router.replace(next);</span>
+<span class="n">20</span><span class="a">      return true;</span>
+<span class="n">21</span><span class="a">    }</span>
+<span class="n">22</span>    router.push("/");
+<span class="n">23</span><span class="a">    return false;</span>
+<span class="n">24</span>  };
+<span class="n">25</span>
+<span class="n">26</span><span class="a">  const restoreSession = () =&gt; {</span>
+<span class="n">27</span><span class="a">    setAuthenticated(true);</span>
+<span class="n">28</span><span class="a">  };</span>
+<span class="n">29</span>
+<span class="n">30</span><span class="a">  const markSessionChecked = () =&gt; {</span>
+<span class="n">31</span><span class="a">    setSessionChecked(true);</span>
+<span class="n">32</span><span class="a">  };</span>
+<span class="n">33</span>
+<span class="n">34</span>    &lt;AuthContext.Provider value={{ authenticated, <span class="a">sessionChecked</span>, login, <span class="a">restoreSession, markSessionChecked</span>, logout }}&gt;</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Brings in the safety check from file 1.</li>
+    <li><b class="ln">3–11</b>The "shape" of what the context offers every page. TypeScript uses it to catch mistakes.</li>
+    <li><b class="ln">5</b>New: <code>sessionChecked</code>, true once the main site check has answered (yes, no or error). This is what fixes cause 1.</li>
+    <li><b class="ln">6–7</b><code>login()</code> now answers true or false: "did I already take you to your <code>next</code> page?". Email and Google sign in use that answer (file 5).</li>
+    <li><b class="ln">8</b>New: <code>restoreSession()</code>, the quiet sign in used by the main site check. Fixes cause 2.</li>
+    <li><b class="ln">9</b>New: <code>markSessionChecked()</code>, which AppContent calls when its check is done.</li>
+    <li><b class="ln">13</b>The memory for <code>sessionChecked</code>, starting at false on every fresh page load. <code>useState</code> is React's way to keep a value and redraw the page when it changes.</li>
+    <li><b class="ln">16</b>As before: mark the person signed in.</li>
+    <li><b class="ln">17</b>Read <code>next</code> from the address bar and run it through the safety check.</li>
+    <li><b class="ln">18–21</b>If it's safe, go there. <code>replace</code> (not <code>push</code>) means the login page doesn't stay in the Back button history, so Back doesn't return to a login page you no longer need. Answer true.</li>
+    <li><b class="ln">22–23</b>No safe <code>next</code>: go home exactly as before, and answer false.</li>
+    <li><b class="ln">26–28</b>The quiet sign in: marks the person signed in and does <b>nothing else</b>, so they stay on the page they opened.</li>
+    <li><b class="ln">30–32</b>Flips <code>sessionChecked</code> to true.</li>
+    <li><b class="ln">34</b>Hands all of these to every page in the app.</li>
+  </ol>
+
+  <h3>File 3: <code>src/component/AppContent.tsx</code></h3>
+  <p>The code that asks the backend about the main site session on every fresh page load.</p>
+<pre class="code"><span class="n">1</span><span class="a">const SESSION_CHECK_TIMEOUT_MS = 10000;</span>
+<span class="n">2</span>
+<span class="n">3</span><span class="d">  const { login } = useAuth();</span>
+<span class="n">4</span><span class="a">  const { restoreSession, markSessionChecked } = useAuth();</span>
+<span class="n">5</span>
+<span class="n">6</span>  const handleCheckSession = async () =&gt; {
+<span class="n">7</span><span class="a">    const controller = new AbortController();</span>
+<span class="n">8</span><span class="a">    const timer = setTimeout(() =&gt; controller.abort(), SESSION_CHECK_TIMEOUT_MS);</span>
+<span class="n">9</span>    try {
+<span class="n">10</span>      const response = await fetch(`${GetCheckSession}`, {
+<span class="n">11</span>          method: 'GET',
+<span class="n">12</span>          credentials: 'include',
+<span class="n">13</span><span class="a">          signal: controller.signal,</span>
+<span class="n">14</span>      });
+<span class="n">15</span>      if (!response.ok) return false;
+<span class="n">16</span>      const result = await response.json();
+<span class="n">17</span>      const { access_token, refresh_token } = result.result;
+<span class="n">18</span>      setCookieValue(Cookie_Key.ACCESS_TOKEN, access_token)
+<span class="n">19</span>      setCookieValue(Cookie_Key.REFRESH_TOKEN, refresh_token)
+<span class="n">20</span><span class="d">      login()</span>
+<span class="n">21</span><span class="a">      restoreSession()</span>
+<span class="n">22</span>    } catch (error) {
+<span class="n">23</span>      console.error("Failed to fetch session:", error);
+<span class="n">24</span><span class="a">    } finally {</span>
+<span class="n">25</span><span class="a">      clearTimeout(timer);</span>
+<span class="n">26</span><span class="a">      markSessionChecked();</span>
+<span class="n">27</span>    }
+<span class="n">28</span>  };</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>10 seconds, written in milliseconds. The longest we wait for the backend.</li>
+    <li><b class="ln">3–4</b>Takes the two new actions from file 2 instead of <code>login</code>.</li>
+    <li><b class="ln">7</b>An <code>AbortController</code> is a "cancel button" for a request.</li>
+    <li><b class="ln">8</b>Presses that cancel button after 10 seconds. Why: ProtectedRoute now waits for this check, so if the request hung forever, a protected page would stay blank forever.</li>
+    <li><b class="ln">10–14</b>Asks the backend <code>/marketplace/redirectauth/session</code>. <code>credentials: 'include'</code> lets the browser send the backend's hidden main site cookie. Line 13 connects the cancel button.</li>
+    <li><b class="ln">15</b>Not signed in on the main site (the backend says 401): stop here.</li>
+    <li><b class="ln">16–19</b>Signed in: read the two tokens from the answer and save them as our own cookies.</li>
+    <li><b class="ln">20–21</b><b>The heart of cause 2.</b> Was <code>login()</code>, which went to the homepage. Now <code>restoreSession()</code>, which stays put.</li>
+    <li><b class="ln">22–23</b>If the request failed (no internet, cancelled at 10 s), write it in the console.</li>
+    <li><b class="ln">24–27</b><code>finally</code> runs no matter what happened above, even after the <code>return</code> on line 15. It switches off the 10 second timer and announces "check finished". That's what lets ProtectedRoute decide.</li>
+  </ol>
+
+  <h3>File 4: <code>src/component/ProtectedRoute.tsx</code></h3>
+  <p>The gatekeeper that runs on every page.</p>
+<pre class="code"><span class="n">1</span><span class="a">import { loginPathFor, safeNextPath } from "@/helpers/auth/nextPath";</span>
+<span class="n">2</span>
+<span class="n">3</span><span class="d">  const { authenticated } = useAuth();</span>
+<span class="n">4</span><span class="a">  const { authenticated, sessionChecked } = useAuth();</span>
+<span class="n">5</span>
+<span class="n">6</span>  useEffect(() =&gt; {
+<span class="n">7</span>    if (authenticated === null) return;
+<span class="n">8</span>    if (!authenticated &amp;&amp; !routeIsPublic) {
+<span class="n">9</span><span class="a">      if (!sessionChecked) return;</span>
+<span class="n">10</span><span class="d">      router.replace("/login");</span>
+<span class="n">11</span><span class="a">      router.replace(loginPathFor(router.asPath));</span>
+<span class="n">12</span>    }
+<span class="n">13</span>    else if (authenticated &amp;&amp; routeIsPublic &amp;&amp; ...not the homepage or a listing...) {
+<span class="n">14</span><span class="d">      router.replace("/");</span>
+<span class="n">15</span><span class="a">      router.replace(safeNextPath(router.query.next) ?? "/");</span>
+<span class="n">16</span>    }
+<span class="n">17</span><span class="d">  }, [authenticated, routeIsPublic, router]);</span>
+<span class="n">18</span><span class="a">  }, [authenticated, sessionChecked, routeIsPublic, router]);</span>
+<span class="n">19</span>
+<span class="n">20</span>  if (!routeIsPublic &amp;&amp; authenticated !== true) {
+<span class="n">21</span>    return null;
+<span class="n">22</span>  }</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Brings in both helpers from file 1.</li>
+    <li><b class="ln">3–4</b>Now also reads <code>sessionChecked</code>.</li>
+    <li><b class="ln">6</b><code>useEffect</code> runs this block after the page draws, and again whenever a value in the list on line 18 changes.</li>
+    <li><b class="ln">7</b>Sign in state not known yet: do nothing (unchanged).</li>
+    <li><b class="ln">8</b>Not signed in, and this page needs sign in (unchanged).</li>
+    <li><b class="ln">9</b><b>Cause 1 fixed.</b> If the main site check hasn't answered yet, wait. When it answers, line 18 makes this block run again.</li>
+    <li><b class="ln">10–11</b>Instead of plain <code>/login</code>, go to <code>/login?next=</code> this page. <code>router.asPath</code> is the current address, like <code>/profile?tab=preferences</code>.</li>
+    <li><b class="ln">13</b>Signed in, on a public page such as <code>/login</code>, which isn't the homepage or a listing (unchanged).</li>
+    <li><b class="ln">14–15</b><b>Cause 3 fixed.</b> Go to the safe <code>next</code> page if there is one; <code>??</code> means "otherwise", so otherwise the homepage.</li>
+    <li><b class="ln">17–18</b>The list of values that rerun the block, now including <code>sessionChecked</code>.</li>
+    <li><b class="ln">20–22</b>Unchanged: a protected page shows nothing (blank) until the person is confirmed signed in, so its contents never flash to a signed out visitor.</li>
+  </ol>
+
+  <h3>File 5: email and Google sign in</h3>
+  <p>Both had an older "go back to the previous page" step after signing in (<code>loginRedirectFallback</code>). If it ran after <code>login()</code> had already gone to <code>next</code>, it would undo that trip. So now it only runs when <code>login()</code> answered false.</p>
+<pre class="code"><span class="n">1</span><span class="c">// src/component/auth-component/index.tsx (email)</span>
+<span class="n">2</span><span class="a">            const wentToNext = login()</span>
+<span class="n">3</span>            ToastMessage(TOAST_TYPE.SUCCESS, '', ... 'Logged in successfully.')
+<span class="n">4</span><span class="a">            if (!wentToNext) loginRedirectFallback()</span>
+<span class="n">5</span>
+<span class="n">6</span><span class="c">// src/component/google-signup/index.tsx (Google)</span>
+<span class="n">7</span><span class="a">        if (!login()) {</span>
+<span class="n">8</span>          ROUTER.push('/')
+<span class="n">9</span>          loginRedirectFallback()
+<span class="n">10</span><span class="a">        }</span></pre>
+  <ol class="lines">
+    <li><b class="ln">2</b>Sign in, and remember whether it already went to <code>next</code>.</li>
+    <li><b class="ln">3</b>The green "Logged in successfully" message (unchanged).</li>
+    <li><b class="ln">4</b>The old "go back" step, now only when there was no <code>next</code>.</li>
+    <li><b class="ln">7–10</b>The same for Google: its old steps (go home, then go back) only run without a <code>next</code>.</li>
+    <li><b class="ln">wallet</b>Wallet sign in only ever called <code>login()</code>, so it needed no change.</li>
+  </ol>
+  <div class="good"><b>Tested:</b> you opened <code>/watchlist</code> signed out, landed on <code>/login?next=%2Fwatchlist</code>, signed in and came back to Watchlist. The main site click through can't be set up on localhost (only the main site's "go to marketplace" click sets the backend's hidden cookie, and the stage main site links to the live marketplace), so it's checked on stage after deploy. Committed as d759087.</div>
+
+  <!-- ===================================================== P5 -->
+  <h2 id="p5">8. Phase 5: the two History console errors (R10)</h2>
+  <div class="story"><b>What the auditors saw</b> on the History page console: "[trails] could not read running purchases: Failed to fetch" and "Failed to update pending domains". They guessed the two addresses were missing on live or blocked by CORS.</div>
+  <h3>What we found</h3>
+  <ol>
+    <li><b>Both addresses exist and allow our site, on stage and on live.</b> Checked by "knocking": a request with no sign in to each. Both answered 401 ("please sign in"), which proves the address exists, and both carried the CORS permission for our marketplace address. So the guess was wrong, and nothing goes to the backend or DevOps.</li>
+    <li><b>"Failed to fetch"</b> is what the browser says when a request gets no answer at all: the Wi-Fi blinked, the laptop woke from sleep, a privacy extension stopped it. Both requests repeat on a timer, so every blink printed a red error.</li>
+    <li><b>The pending domains check was useless.</b> AppContent asked the backend for "pending domains" every 60 seconds, on every page, for every signed in visitor. The answer only updated an old part of the app's memory that no page shows any more (an old domains list no page uses).</li>
+    <li><b>The Trails check is needed.</b> History shows a "purchase in progress" banner for Trails (pay with any token) purchases, and this check keeps it current.</li>
+  </ol>
+
+  <h3>File 1: <code>src/component/AppContent.tsx</code>, the useless poll removed</h3>
+<pre class="code"><span class="n">1</span><span class="d">import { useGetPendingDomainQuery } from "@/core/redux/domainListing";</span>
+<span class="n">2</span><span class="d">  const token = getCookieValue(Cookie_Key.ACCESS_TOKEN);</span>
+<span class="n">3</span><span class="d">  const { data, isLoading: isPendingLoading } = useGetPendingDomainQuery(undefined, {</span>
+<span class="n">4</span><span class="d">    skip: !token,</span>
+<span class="n">5</span><span class="d">    pollingInterval: 60000,</span>
+<span class="n">6</span><span class="d">  });</span></pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Removed: the import of the "pending domains" request.</li>
+    <li><b class="ln">2</b>Removed: reading the sign in cookie, which was only needed for line 4.</li>
+    <li><b class="ln">3–6</b>Removed: "ask for pending domains when signed in (line 4), again every 60,000 ms (line 5)". <code>data</code> and <code>isPendingLoading</code> were never used anywhere, which proves nothing depended on it. A comment in their place explains why, and the request's definition stays in <code>core/redux/domainListing.ts</code> because old code still names it.</li>
+  </ol>
+
+  <h3>File 2: <code>src/helpers/trails/pollBackoff.ts</code> (new)</h3>
+  <p>How long to wait before the next Trails check. Waiting longer after each failure is called <b>backoff</b>; it stops a broken connection from causing a flood of failed requests and errors.</p>
+<pre class="code"><span class="n">1</span>export const POLL_BASE_MS = 15_000
+<span class="n">2</span>export const POLL_MAX_MS = 120_000
+<span class="n">3</span>
+<span class="n">4</span>export function nextPollDelay(failuresInRow: number, base = POLL_BASE_MS, max = POLL_MAX_MS): number {
+<span class="n">5</span>  if (!Number.isFinite(failuresInRow) || failuresInRow &lt;= 0) return base
+<span class="n">6</span>  return Math.min(base * 2 ** Math.min(failuresInRow, 10), max)
+<span class="n">7</span>}</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Normal wait: 15 seconds (<code>15_000</code> is just 15000 written readably).</li>
+    <li><b class="ln">2</b>Longest wait: 2 minutes.</li>
+    <li><b class="ln">4</b>Takes how many checks failed in a row.</li>
+    <li><b class="ln">5</b>No failures (or a nonsense number): wait the normal 15 seconds.</li>
+    <li><b class="ln">6</b><code>2 ** n</code> is 2 to the power n, so the wait doubles each failure: 1 failure 30 s, 2 failures 60 s, 3 or more 2 minutes (the <code>Math.min</code> with <code>max</code> caps it). The inner <code>Math.min(failuresInRow, 10)</code> stops the number growing silly large.</li>
+  </ol>
+  <p><b>The tests</b> (4) check 15 s with no failures, 30 s and 60 s after one and two, the 2 minute cap even after 50 failures, and that odd input means 15 s.</p>
+
+  <h3>File 3: <code>src/hooks/trails/useTrailsPendingCheckouts.ts</code></h3>
+<pre class="code"><span class="n">1</span>      let cancelled = false
+<span class="n">2</span><span class="a">      let failuresInRow = 0</span>
+<span class="n">3</span><span class="a">      let timer: ReturnType&lt;typeof setTimeout&gt; | undefined</span>
+<span class="n">4</span><span class="a">      const schedule = () =&gt; {</span>
+<span class="n">5</span><span class="a">        if (!cancelled) timer = setTimeout(read, nextPollDelay(failuresInRow))</span>
+<span class="n">6</span><span class="a">      }</span>
+<span class="n">7</span>      const read = () =&gt; {
+<span class="n">8</span><span class="a">        if (!getCookieValue(Cookie_Key.ACCESS_TOKEN) || document.hidden) return schedule()</span>
+<span class="n">9</span>        listCheckouts(['executing', 'failed'], 20)
+<span class="n">10</span>          .then((items) =&gt; {
+<span class="n">11</span><span class="a">            failuresInRow = 0</span>
+<span class="n">12</span>            if (!cancelled) setPending(pendingFromList(items))
+<span class="n">13</span>          })
+<span class="n">14</span><span class="d">          .catch((err) =&gt; console.error('[trails] could not read running purchases', err))</span>
+<span class="n">15</span><span class="a">          .catch((err) =&gt; {</span>
+<span class="n">16</span><span class="a">            if (failuresInRow === 0) console.warn('[trails] could not read running purchases; ...', err)</span>
+<span class="n">17</span><span class="a">            failuresInRow += 1</span>
+<span class="n">18</span><span class="a">          })</span>
+<span class="n">19</span><span class="a">          .finally(schedule)</span>
+<span class="n">20</span>      }
+<span class="n">21</span>      read()
+<span class="n">22</span><span class="d">      const timer = setInterval(read, REFRESH_MS)</span>
+<span class="n">23</span>      return () =&gt; {
+<span class="n">24</span>        cancelled = true
+<span class="n">25</span><span class="d">        clearInterval(timer)</span>
+<span class="n">26</span><span class="a">        if (timer) clearTimeout(timer)</span>
+<span class="n">27</span>      }</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Becomes true when you leave the page, so late answers are ignored (unchanged).</li>
+    <li><b class="ln">2</b>New: counts failures in a row.</li>
+    <li><b class="ln">3</b>New: remembers the next planned check, so it can be cancelled.</li>
+    <li><b class="ln">4–6</b>New: plans the next check after <code>nextPollDelay</code>, unless you've left the page. Before, a fixed <code>setInterval</code> fired every 15 seconds whatever happened (line 22).</li>
+    <li><b class="ln">8</b>New: if you're not signed in, or the tab is in the background (<code>document.hidden</code>), skip this check and just plan the next one.</li>
+    <li><b class="ln">9</b>Ask the backend for your purchases that are running or failed, up to 20 (unchanged).</li>
+    <li><b class="ln">11</b>New: an answer arrived, so the failure count goes back to 0, and the wait back to 15 s.</li>
+    <li><b class="ln">12</b>Show the answer in the banner (unchanged).</li>
+    <li><b class="ln">14</b>Removed: a red error on every failure, every 15 seconds.</li>
+    <li><b class="ln">16</b>New: a single yellow warning, only on the first failure of a run. The banner keeps showing the last answer, so a purchase in progress never disappears.</li>
+    <li><b class="ln">17</b>Count the failure, so the next wait is longer.</li>
+    <li><b class="ln">19</b>Success or failure, plan the next check.</li>
+    <li><b class="ln">21</b>First check straight away (unchanged).</li>
+    <li><b class="ln">22–26</b>The fixed timer is replaced by the planned one; leaving the page cancels it.</li>
+  </ol>
+  <div class="good"><b>Tested:</b> you went offline on History and saw Chrome's own red network line plus our one yellow warning, with no repeated red errors. Committed as c5103ee.</div>
+
+  <!-- ===================================================== P6 -->
+  <h2 id="p6">9. Phase 6: security headers and safer cookies (C2, R13, C3)</h2>
+  <div class="story"><b>What the audit said.</b> The site sends few security rules to browsers (C2), announces it's built on Next.js (C2), doesn't stop other sites reaching into its window (R13), and writes its sign in cookies with no safety rules (C3).</div>
+  <h3>What a security header is</h3>
+  <p>Every page the server sends comes with headers, labels the browser reads before the page. Some are rules: "only ever use https here", "only load scripts from these places". The browser enforces them, so they protect visitors even if an attacker manages to sneak something onto a page. The site already sent four (no guessing file types, no framing by other sites, a careful referrer, no camera or microphone). Phase 6 adds four more.</p>
+
+  <h3>File 1: <code>next.config.ts</code></h3>
+<pre class="code"><span class="n">1</span><span class="a">import { buildContentSecurityPolicy } from "./src/helpers/security/contentSecurityPolicy";</span>
+<span class="n">2</span><span class="a">const contentSecurityPolicy = buildContentSecurityPolicy({</span>
+<span class="n">3</span><span class="a">  apiUrl: process.env.NEXT_PUBLIC_API_URL,</span>
+<span class="n">4</span><span class="a">  rpcUrls: [ ...the five NEXT_PUBLIC_*_RPC_URL values... ],</span>
+<span class="n">5</span><span class="a">  isDev: process.env.NODE_ENV === 'development',</span>
+<span class="n">6</span><span class="a">});</span>
+<span class="n">7</span>
+<span class="n">8</span>const nextConfig: NextConfig = {
+<span class="n">9</span><span class="a">  poweredByHeader: false,</span>
+<span class="n">10</span>  ...
+<span class="n">11</span>          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+<span class="n">12</span><span class="a">          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },</span>
+<span class="n">13</span><span class="a">          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },</span>
+<span class="n">14</span><span class="a">          { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy },</span></pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Brings in the policy builder (file 2).</li>
+    <li><b class="ln">2–6</b>Builds the policy once, when the app starts, from the settings in <code>.env</code>: our API address, the five chain RPC addresses, and whether this is the dev server.</li>
+    <li><b class="ln">9</b><b>No more "X-Powered-By: Next.js".</b> Next.js used to add this label to every response. It helps nobody but an attacker looking for sites on a version with a known hole.</li>
+    <li><b class="ln">11</b>One of the four headers that were already there (unchanged).</li>
+    <li><b class="ln">12</b><b>HSTS.</b> Tells the browser: for the next year (31,536,000 seconds), only ever reach this site over https, also for any address under it. It stops someone on a café Wi-Fi from quietly downgrading you to unencrypted http. The extra word <code>preload</code> (a list built into browsers) is left out: getting off that list takes months, so DevOps should agree first. Browsers ignore this header on plain http, so localhost isn't affected.</li>
+    <li><b class="ln">13</b><b>Cross-Origin-Opener-Policy (R13).</b> If another site opens ours in a new window, it can't reach into our window and fiddle with it. "allow popups" keeps the popups we open ourselves (wallets, Google sign in) working.</li>
+    <li><b class="ln">14</b><b>The content security policy, in report only mode.</b> Explained next.</li>
+  </ol>
+
+  <h3>The content security policy (CSP), simply</h3>
+  <p>A CSP is a guest list. It tells the browser exactly which outside addresses our pages may load scripts, styles, fonts, pictures and frames from, and talk to. If an attacker ever sneaks a line onto a page that tries to load a script from <code>evil.com</code>, the browser refuses, because <code>evil.com</code> isn't on the list. It's one of the strongest protections a website can have.</p>
+  <p>The danger is a list that's too short: then the browser also refuses things the site really needs (a wallet popup, a font), and the site breaks. That's why it starts as <b>Report Only</b>: the browser blocks <b>nothing</b>, it only writes a "[Report Only]" line in the console for anything not on the list. We collect those lines on stage, fix the list, and only then (phase 7) switch it on for real.</p>
+
+  <h3>File 2: <code>src/helpers/security/contentSecurityPolicy.ts</code> (new)</h3>
+  <p>Builds the guest list. Each line of the list is a <b>directive</b>: which kind of thing, and the allowed places.</p>
+  <table>
+    <tr><th>Directive</th><th>Controls</th><th>Allowed</th><th>Why</th></tr>
+    <tr><td><code>default-src</code></td><td>Anything not listed below</td><td>Our own site only</td><td>Safe starting point</td></tr>
+    <tr><td><code>script-src</code></td><td>JavaScript</td><td>Our site, inline scripts, Google sign in, Facebook pixel</td><td>Next.js and our theme script are inline; Google sign in and the pixel on the reset password page load scripts. <code>wasm-unsafe-eval</code> lets wallet libraries run their compiled code. The dev server also gets <code>unsafe-eval</code> for hot reload; the real build doesn't.</td></tr>
+    <tr><td><code>style-src</code></td><td>Stylesheets</td><td>Our site, inline styles, Fontshare, Google Fonts, Google sign in</td><td>Fonts are loaded in <code>_document.tsx</code>; React and wallet popups use inline styles</td></tr>
+    <tr><td><code>font-src</code></td><td>Font files</td><td>Fontshare, Google Fonts, Reown fonts</td><td>Satoshi, Space Grotesk, the wallet popup's font</td></tr>
+    <tr><td><code>img-src</code></td><td>Pictures</td><td>Any https address</td><td>Name and token pictures come from many places. A picture can't run code, so this is a safe exception.</td></tr>
+    <tr><td><code>connect-src</code></td><td>Requests our code makes</td><td>Our API, the chain RPCs (env ones plus drpc, publicnode, 1rpc), WalletConnect and Reown, Trails (Sequence, thirdweb RPCs), Google sign in, the appraisal API, Facebook</td><td>Everything the app was found to talk to</td></tr>
+    <tr><td><code>frame-src</code></td><td>Pages inside our page</td><td>WalletConnect verify and secure pages, Trails, Google sign in</td><td>Wallet and Trails windows open inside the page</td></tr>
+    <tr><td><code>worker-src</code></td><td>Background workers</td><td>Our site, blob</td><td>Wallet libraries use workers</td></tr>
+    <tr><td><code>object-src</code></td><td>Old plugins (Flash)</td><td>None</td><td>Never needed, a classic attack route</td></tr>
+    <tr><td><code>base-uri</code>, <code>form-action</code></td><td>The page's base address, where forms send data</td><td>Our site only</td><td>Stops an injected line redirecting all links or forms elsewhere</td></tr>
+    <tr><td><code>frame-ancestors</code></td><td>Who may show our site inside theirs</td><td>Our site only</td><td>Same rule as the old X-Frame-Options header (stops "clickjacking")</td></tr>
+  </table>
+  <p>The important lines of the builder:</p>
+<pre class="code"><span class="n">1</span>export function originOf(url: string | undefined): string | null {
+<span class="n">2</span>  if (!url) return null
+<span class="n">3</span>  const trimmed = url.trim()
+<span class="n">4</span>  try {
+<span class="n">5</span>    const parsed = new URL(trimmed.startsWith('//') ? `https:${trimmed}` : trimmed)
+<span class="n">6</span>    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.origin : null
+<span class="n">7</span>  } catch {
+<span class="n">8</span>    return null
+<span class="n">9</span>  }
+<span class="n">10</span>}
+<span class="n">11</span>
+<span class="n">12</span>const unique = (values) =&gt; Array.from(new Set(values.filter(Boolean)))
+<span class="n">13</span>
+<span class="n">14</span>export function buildContentSecurityPolicy(inputs: CspInputs): string {
+<span class="n">15</span>  return Object.entries(cspDirectives(inputs))
+<span class="n">16</span>    .map(([name, values]) =&gt; `${name} ${values.join(' ')}`)
+<span class="n">17</span>    .join('; ')
+<span class="n">18</span>}</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b><code>originOf</code> turns a full address into just its "origin" (<code>https://host</code>).</li>
+    <li><b class="ln">2</b>No address given (an empty env setting): nothing to add.</li>
+    <li><b class="ln">5</b>Our env writes the API as <code>//apistage.endlessdomains.io/api/v1</code> (no <code>https:</code>), so it's added before reading. <code>new URL</code> is the browser's standard address reader.</li>
+    <li><b class="ln">6</b>Keep only web addresses, and only the origin. This matters: paid RPC addresses often carry a secret key in the path (<code>.../v2/SECRETKEY</code>); the header would be visible to anyone, so the key must never end up in it.</li>
+    <li><b class="ln">7–8</b>A broken address: skip it instead of crashing the app.</li>
+    <li><b class="ln">12</b>Removes empty entries and duplicates (the same RPC host twice).</li>
+    <li><b class="ln">14–17</b>Joins everything into the one line browsers expect: <code>default-src 'self'; script-src 'self' ...; ...</code> (about 1,400 characters).</li>
+  </ol>
+  <p><b>The tests</b> (11) check the API address is read correctly, a secret key in a path never appears, broken addresses are skipped, WalletConnect, Trails, Google and the fonts are allowed, a real build gets no <code>unsafe-eval</code>, the dev server does, the strict rules (<code>object-src 'none'</code> and the rest) are there, and nothing appears twice.</p>
+
+  <h3>File 3: <code>src/core/services/cookies.service.ts</code> (C3 stopgap)</h3>
+  <p>The two sign in cookies were written with no rules at all. The real fix is <b>HttpOnly</b> cookies set by the backend, which page scripts can't read at all, so even a sneaked in script couldn't steal them; only the backend can do that, so it's in the backend note. Meanwhile, the frontend adds the rules it can.</p>
+<pre class="code"><span class="n">1</span><span class="a">const baseOptions = () =&gt; ({</span>
+<span class="n">2</span><span class="a">  path: '/',</span>
+<span class="n">3</span><span class="a">  sameSite: 'lax' as const,</span>
+<span class="n">4</span><span class="a">  secure: typeof window !== 'undefined' &amp;&amp; window.location.protocol === 'https:',</span>
+<span class="n">5</span><span class="a">})</span>
+<span class="n">6</span>
+<span class="n">7</span>export const setCookieValue = (key: string, value: string) =&gt; {
+<span class="n">8</span><span class="d">  setCookie(key, value)</span>
+<span class="n">9</span><span class="a">  setCookie(key, value, baseOptions())</span>
+<span class="n">10</span>}
+<span class="n">11</span>
+<span class="n">12</span>export const deleteCookieAttribute = (key: string) =&gt; {
+<span class="n">13</span><span class="d">  deleteCookie(key)</span>
+<span class="n">14</span><span class="a">  deleteCookie(key, { path: '/' })</span>
+<span class="n">15</span>}</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>The rules every cookie written here gets. Only <code>access_token</code> and <code>refresh_token</code> are written through this file.</li>
+    <li><b class="ln">2</b>The cookie belongs to the whole site. The library already used <code>/</code> by default, so old cookies are replaced, not doubled.</li>
+    <li><b class="ln">3</b><b>SameSite=Lax:</b> when another website makes a hidden request to us (an image, a form post), the browser leaves our cookies off, so it can't act as you. They're still sent when someone follows a normal link here, so arriving from the main site, an email or Google still shows you signed in. ("Strict" would drop them on those links too, and the first page would look signed out.)</li>
+    <li><b class="ln">4</b><b>Secure</b> on https: never sent over plain, unencrypted http. Left off on <code>localhost</code>, which runs on http, otherwise sign in wouldn't work locally. <code>typeof window</code> checks we're in a browser.</li>
+    <li><b class="ln">8–9</b>Writing a cookie now passes those rules.</li>
+    <li><b class="ln">13–14</b>Deleting uses the same path, so sign out removes exactly the cookie that was written.</li>
+  </ol>
+  <div class="plain"><b>Where it stands:</b> built and checked (tsc clean, 527 tests pass, 11 new, lint clean), committed locally as 39dad59. Needs you to restart the dev server and check the headers, the cookies and that the site still works; then a full wallet flow pass on stage with the console open, collecting every "[Report Only]" line, before phase 7.</div>
+
+  <!-- ===================================================== branches -->
+  <h2 id="branches">10. Where the code is right now</h2>
+  <table>
+    <tr><th>Branch</th><th>Commits</th><th>Pushed?</th></tr>
+    <tr><td><code>nextjs-upgrade</code></td><td>3e8fb8c Next.js 15.5.31 and sharp 0.35.6 (phase 1)</td><td>No</td></tr>
+    <tr><td><code>fix/audit-14dec</code> (your project is on it)</td><td>d759087 C6 (phase 2) · c5103ee R10 (phase 5) · 39dad59 headers and cookies (phase 6)</td><td>No</td></tr>
+  </table>
+  <p>Not code, never committed: this page, the plan, the progress log, the wording page and the notes for others, all in <code>dev-docs/code-review/</code>.</p>
+
+  <!-- ===================================================== next -->
+  <h2 id="next">11. What's left and who does it</h2>
+  <table>
+    <tr><th>What</th><th>Waiting on</th></tr>
+    <tr><td>Check phase 6 on localhost (committed already as 39dad59)</td><td>You</td></tr>
+    <tr><td>Build and click through <code>nextjs-upgrade</code></td><td>You</td></tr>
+    <tr><td>Is the server's default Node 20.9 or newer?</td><td>DevOps (message in the notes file)</td></tr>
+    <tr><td>Approve the wording page, and pick a spot for the homepage intro</td><td>You, design</td></tr>
+    <tr><td>Phase 3: hide the made up Watchlist numbers (C5)</td><td>Wording item 5</td></tr>
+    <tr><td>Phase 4: titles, heading, description, sitemap, security.txt, social image</td><td>Wording, the security email, design for the image</td></tr>
+    <tr><td>Phase 7: switch the content security policy on</td><td>Phase 6 running clean on stage</td></tr>
+    <tr><td>Phase 8: final check of everything</td><td>All of the above</td></tr>
+    <tr><td>Send the six notes (backend, DevOps, Reown, design, legal, email)</td><td>You</td></tr>
+  </table>
+</div>
+<script>
+  document.getElementById('toggle').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

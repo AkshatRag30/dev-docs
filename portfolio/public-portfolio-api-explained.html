@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Public seller portfolio API, explained simply</title>
+<style>
+  :root { --blue: #2639ed; --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; --green: #12a05c; --amber: #976301; --red: #b4232c; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1000px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.6; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 21px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 6px; color: var(--blue); }
+  p, li { font-size: 15px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+  pre { background: #12121a; color: #e8e6f5; border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  pre .c { color: #8f8aa8; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .toc { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 14px 20px; margin-top: 20px; }
+  .toc a { color: var(--blue); text-decoration: none; }
+  .tldr { border: 2px solid var(--blue); border-radius: 10px; padding: 14px 20px; margin: 20px 0; background: #f6f7ff; }
+  .tip { border-left: 4px solid var(--blue); background: #f1f2fe; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px; }
+  .warn { border-left: 4px solid #c99400; background: #fdf8e8; padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 14px 0; font-size: 14px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card b { display: block; font-size: 15px; }
+  .card code { font-size: 12px; }
+  .card small { color: var(--muted); }
+  .flow { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+  .flow .box { flex: 1; min-width: 150px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 13px; background: #fff; }
+  .flow .arr { align-self: center; color: var(--muted); font-size: 20px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; }
+  .t-dec { background: #fdecef; color: var(--red); }
+  .t-easy { background: #e7f6ee; color: var(--green); }
+  .t-be { background: #fdf3e0; color: var(--amber); }
+  .page { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 14px 0; font-size: 13px; }
+  .page .hero { padding: 12px; background: #f1f2fe; border-bottom: 1px solid var(--line); }
+  .page .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
+  .page .stat { border: 1px solid var(--line); border-radius: 6px; padding: 6px; text-align: center; background: #fff; }
+  .page .list { padding: 10px; }
+  .page .row { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 4px 0; display: flex; justify-content: space-between; }
+  .api { font-size: 11px; background: var(--blue); color: #fff; border-radius: 4px; padding: 0 6px; margin-left: 6px; }
+</style>
+</head>
+<body>
+
+<h1>Public seller portfolio: the backend guide, explained simply</h1>
+<p class="meta">Written 15 Dec 2026 for Akshat, from <code>FRONTEND_INTEGRATION_GUIDE 3.docx</code> (the backend's "Public Seller Portfolio: Frontend Integration Guide"). Every file path the guide names was checked against <code>origin/portfolio</code> today and exists. Nothing in the code has been changed yet.</p>
+
+<div class="tldr" style="border-color: var(--green); background: #eefaf3;">
+  <strong>Update 16 Dec 2026:</strong> the routes are <b>live on stage</b> (an unknown name answers "Seller not found"). You decided we <b>follow the backend</b> wherever our page and the backend differ, so the open questions in section 9 below are answered: All includes sold names; Type is the backend's five (Premium, Short, Numeric, Dictionary, Brandable); Sort is Newest (default), Price low/high, Name A to Z; the score shows its tier and "Top N%"; Verified seller uses the backend's rule; only the Public portfolio switch comes back (no "show sales history"); the estimate is labelled "Est. value", never AI. Two extras were added: a per coin volume breakdown on hover, and your own score on your own page when your public page is on. The build plan is <code>public-portfolio-integration-plan.md</code>; all phases 0 to 6 are done (16 Dec, uncommitted), checked with real data on stage, progress in <code>portfolio-progress.html</code>, the step by step flow in <code>public-portfolio-how-it-works.html</code>.
+</div>
+
+<div class="tldr">
+  <strong>In one paragraph:</strong> the backend has built the three APIs our public seller page (<code>/u/&lt;username&gt;</code>) was waiting for. Anyone can call them without logging in. A seller's page only exists once the seller switches it on in their settings (off by default); until then everyone gets "Seller not found". On our side, the public page swaps its sample data for these three calls, the Profile "Public portfolio" switch becomes real, and a handful of filters need small adjustments because the backend's options don't exactly match our buttons. A few things need a decision from you or the designer first, mainly how to draw the Endless Score.
+</div>
+
+<div class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#what">What this is about</a></li>
+    <li><a href="#switch">The on/off switch (opt in)</a></li>
+    <li><a href="#apis">The three new APIs at a glance</a></li>
+    <li><a href="#rules">Rules every call follows</a></li>
+    <li><a href="#errors">Errors, and why every miss looks the same</a></li>
+    <li><a href="#profile">API 1: the profile</a></li>
+    <li><a href="#stats">API 2: the numbers</a></li>
+    <li><a href="#names">API 3: the names list</a></li>
+    <li><a href="#code">What changes in our code</a></li>
+    <li><a href="#gaps">Where our page and the backend don't match yet (12 gaps)</a></li>
+    <li><a href="#out">What is still not included</a></li>
+    <li><a href="#check">Checklist before shipping</a></li>
+    <li><a href="#next">Suggested next steps</a></li>
+  </ol>
+</div>
+
+<h2 id="what">1. What this is about</h2>
+<p>We have <strong>two portfolio pages</strong> on the <code>portfolio</code> branch. Both are drawn by the same component, <code>PortfolioPageView</code>:</p>
+<table>
+  <tr><th>Page</th><th>Who sees it</th><th>Data today</th><th>Changes with this guide?</th></tr>
+  <tr><td><code>/portfolio</code> (your own)</td><td>The signed in owner</td><td><strong>Real</strong>, from the signed in routes (<code>orders/summary</code>, <code>orders/my-domains</code>)</td><td><strong>No.</strong> Keep it exactly as it is.</td></tr>
+  <tr><td><code>/u/&lt;username&gt;</code> (public)</td><td>Anyone, even signed out</td><td><strong>Sample data</strong> (<code>src/data/portfolio/owner.ts</code>, <code>domains.ts</code>)</td><td><strong>Yes.</strong> This is the page the new APIs replace.</td></tr>
+</table>
+<div class="tip">Why not use the new public APIs for your own page too? Because they return "not found" until you switch your page on. Your own page must work even when your public page is off.</div>
+
+<h2 id="switch">2. The on/off switch (opt in)</h2>
+<p>Every user has a new setting, <code>isPublicProfileEnabled</code>. It is <strong>off for everyone</strong> by default.</p>
+<div class="flow">
+  <div class="box"><b>Switch is off</b><br>All three public APIs say "Seller not found" (404) for that username, exactly as if the user didn't exist.</div>
+  <div class="arr">→</div>
+  <div class="box"><b>Seller turns it on</b><br>In Profile settings. We send <code>PUT /api/v1/users</code> with only <code>{ "isPublicProfileEnabled": true }</code>.</div>
+  <div class="arr">→</div>
+  <div class="box"><b>Page goes live</b><br>Within about a minute (because of caching), <code>/u/&lt;username&gt;</code> shows their real profile, numbers and names.</div>
+</div>
+<ul>
+  <li>Send <code>false</code> to turn it off. Only a real <code>true</code>/<code>false</code> is accepted; anything else (text, numbers, null) gets an error.</li>
+  <li>You can only change <em>your own</em> switch: the backend knows who you are from your login token.</li>
+  <li>The current value comes back in your profile data (<code>GET /users</code>, <code>GET /users/user-multiple-wallet</code>) and in the reply to the save.</li>
+  <li>The public APIs never reveal the switch itself.</li>
+  <li>The guide asks us to show it as a toggle, <strong>off by default</strong>, with a note that the page shows "not found" to everyone until it's on.</li>
+</ul>
+
+<h2 id="apis">3. The three new APIs at a glance</h2>
+<p>All start with <code>/api/v1</code>. All are public: <strong>send them without the login header</strong>. Everybody gets the same answer.</p>
+<div class="cards">
+  <div class="card"><b>1. Profile</b><code>GET /users/public/:username</code><br><small>Name, photo, bio, location, website, main name, member since, last active, verified seller badge.</small></div>
+  <div class="card"><b>2. Stats</b><code>GET /users/public/:username/stats</code><br><small>The numbers strip: total names, extensions, listed now, sold, sold this month, total volume, Endless Score.</small></div>
+  <div class="card"><b>3. Names</b><code>GET /users/public/:username/domains</code><br><small>The list of names, with search, filters, sort and pages done by the server.</small></div>
+</div>
+<p>Where each one lands on the page:</p>
+<div class="page">
+  <div class="hero">Avatar · Vision Name · @vision · "Collector of short names." · Member since May 2024 · Verified seller <span class="api">API 1 Profile</span></div>
+  <div class="stats">
+    <div class="stat">112<br>names</div><div class="stat">7<br>extensions</div><div class="stat">37<br>listed</div><div class="stat">58 sold<br>6 this month</div><div class="stat">$315,680<br>volume</div>
+  </div>
+  <div style="padding:0 10px 8px;font-size:12px;color:#6b6785">↑ numbers and Endless Score <span class="api">API 2 Stats</span></div>
+  <div class="list">
+    <div>Tabs: All 50 · Listed 37 · Sold 8 · search · extension · type · sort <span class="api">API 3 Names</span></div>
+    <div class="row"><span>vision.eth · Premium · −14.3%</span><span>520 USDT · For sale</span></div>
+    <div class="row"><span>alpha.eth</span><span>Sold for 900 USDT on 22 Oct</span></div>
+    <div class="row"><span>777.eth</span><span>Not for sale</span></div>
+  </div>
+</div>
+
+<h2 id="rules">4. Rules every call follows</h2>
+<table>
+  <tr><th>Rule</th><th>In plain words</th></tr>
+  <tr><td>Username</td><td>Spaces trimmed, capitals ignored: "Vision", "vision" and " vision " are the same seller. Valid usernames are 3 to 30 characters of lowercase letters, digits and underscore. Always encode it in the URL (<code>encodeURIComponent</code>).</td></tr>
+  <tr><td>Reply wrapper</td><td>Every success looks like <code>{ "message": "...", "result": { ... } }</code>. The data is always inside <code>result</code>.</td></tr>
+  <tr><td>Speed limit</td><td>60 calls a minute per visitor's network (IP), counted separately for each of the three APIs. Go over and you get a 429 "try later".</td></tr>
+  <tr><td>Caching</td><td>Successful replies may be kept by the browser or CDN for 60 seconds. So numbers can be up to a minute old, and a page that was just switched off can still show for a minute. Never refresh faster than once a minute.</td></tr>
+  <tr><td>Money</td><td>Always text, never numbers, so nothing gets rounded. Token amounts are in the token's smallest unit: divide by 10<sup>decimals</sup> (USDT has 6, WETH 18). <code>usdTotal</code> and <code>priceUsd</code> are already in dollars. <strong>Never add amounts of different coins together</strong>; the only cross coin total is <code>usdTotal</code>.</td></tr>
+  <tr><td>Dates</td><td>Full timestamps (ISO), except <code>memberSince</code> and <code>lastActiveAt</code>, which are just a day like <code>2026-12-11</code>.</td></tr>
+</table>
+
+<h2 id="errors">5. Errors, and why every miss looks the same</h2>
+<table>
+  <tr><th>Code</th><th>When</th><th>What we show</th></tr>
+  <tr><td><strong>404</strong> "Seller not found"</td><td>Badly formed username, unknown user, user with no username, deleted user, blocked user, <em>or</em> a seller who hasn't switched their page on</td><td>One "seller not found" state. <strong>Never try to tell these apart</strong>; that's on purpose, for privacy. Don't offer "retry" for a 404.</td></tr>
+  <tr><td><strong>400</strong></td><td>A bad filter value on the names list (for example <code>limit</code> over 50)</td><td>Shouldn't happen if we only send allowed values; treat it as a bug on our side.</td></tr>
+  <tr><td><strong>429</strong></td><td>Over 60 calls a minute</td><td>Wait the number of seconds in the <code>Retry-After</code> header, then try again.</td></tr>
+</table>
+
+<h2 id="profile">6. API 1: the profile</h2>
+<pre><span class="c">GET /api/v1/users/public/vision → result:</span>
+{ "username": "vision", "fullName": "Vision Name", "avatarUrl": "https://…/vision.png",
+  "bio": "Collector of short names.", "location": "Lisbon", "website": "https://vision.example.com",
+  "primaryName": "vision.eth", "memberSince": "2024-05-14", "lastActiveAt": "2026-12-11",
+  "isVerifiedSeller": true }</pre>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>fullName</code>, <code>avatarUrl</code>, <code>bio</code>, <code>location</code>, <code>website</code></td><td>Any can be <code>null</code> if the seller left it empty. Our page has no place for location and website yet; add them if the design shows them.</td></tr>
+  <tr><td><code>primaryName</code></td><td>The seller's chosen main name, or null if none is set or they no longer own it.</td></tr>
+  <tr><td><code>memberSince</code></td><td>The day they signed up.</td></tr>
+  <tr><td><code>lastActiveAt</code></td><td>The <em>day</em> they last signed in (not "last seen", and no time of day). Show "Active on 11 Dec" or "Active 3 days ago", <strong>never hours</strong>. Can be null.</td></tr>
+  <tr><td><code>isVerifiedSeller</code></td><td>True when their email is verified <strong>and</strong> they've completed at least one sale.</td></tr>
+</table>
+<div class="tip">Privacy: the profile never includes email, phone, Telegram, wallet address or any internal id. So our page's wallet field (<code>walletShort</code>) is always empty on public pages.</div>
+
+<h2 id="stats">7. API 2: the numbers</h2>
+<pre><span class="c">GET /api/v1/users/public/vision/stats → result:</span>
+{ "totalDomains": 112, "tldCount": 7, "activeListings": 37, "domainsSold": 58, "soldThisMonth": 6,
+  "totalVolume": { "usdTotal": "315680.000000",
+                   "byCurrency": [ { "chainId": 1, "symbol": "WETH", "decimals": 18, "amount": "12500000000000000000" },
+                                   { "chainId": 137, "symbol": "USDT", "decimals": 6, "amount": "250000000000" } ] },
+  "endlessScore": { "totalScore": 612, "tier": "GOLD", "topPercent": 8 } }</pre>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>totalDomains</code>, <code>tldCount</code></td><td>How many names they own, and across how many extensions, <em>including names never listed</em>. Just numbers; those unlisted names never appear in the list.</td></tr>
+  <tr><td><code>activeListings</code></td><td>Names for sale right now.</td></tr>
+  <tr><td><code>domainsSold</code></td><td>Every completed sale, on every chain. One name sold twice counts twice.</td></tr>
+  <tr><td><code>soldThisMonth</code></td><td>Sales since the start of this month (UTC).</td></tr>
+  <tr><td><code>totalVolume</code></td><td>Show <code>usdTotal</code> as the headline. <code>byCurrency</code> is a breakdown per chain and coin (good for a tooltip); divide each <code>amount</code> by 10<sup>decimals</sup>. Never add the buckets.</td></tr>
+  <tr><td><code>endlessScore</code></td><td><strong>Null</strong> unless the seller opted in to the reputation score and still owns the main name it belongs to. When present: <code>totalScore</code> is a raw number (like 612), <code>tier</code> is BRONZE / SILVER / GOLD / PLATINUM, <code>topPercent</code> is 1 to 100 (1 = top 1% of sellers). If null, <strong>hide the score block</strong>; never show 0.</td></tr>
+</table>
+<div class="warn">The score's rank can move without the seller doing anything, because it compares them with other sellers.</div>
+
+<h2 id="names">8. API 3: the names list</h2>
+<p>The server does the searching, filtering, sorting and paging. We send what the user picked:</p>
+<pre>GET /api/v1/users/public/vision/domains?status=ALL&amp;type=all&amp;sort=newest&amp;page=1&amp;limit=12</pre>
+<table>
+  <tr><th>Option</th><th>Allowed values</th></tr>
+  <tr><td><code>q</code></td><td>Search text, up to 63 characters.</td></tr>
+  <tr><td><code>tld</code></td><td>An extension like <code>eth</code> (".ETH" works too).</td></tr>
+  <tr><td><code>status</code></td><td><code>ALL</code> (default), <code>LISTED</code>, <code>UNLISTED</code>, <code>SOLD</code></td></tr>
+  <tr><td><code>type</code></td><td><code>all</code> (default), <code>short</code>, <code>numeric</code>, <code>dictionary</code>, <code>brandable</code>, <code>premium</code></td></tr>
+  <tr><td><code>sort</code></td><td><code>newest</code> (default), <code>price_asc</code>, <code>price_desc</code>, <code>name_asc</code></td></tr>
+  <tr><td><code>page</code>, <code>limit</code></td><td>Page 1 to 10000; 1 to 50 per page (default 12, same as ours).</td></tr>
+</table>
+<p>Any other value is a 400 error. The reply has three parts: <code>data</code> (the rows), <code>paginationInfo</code> (<code>count</code> = how many match, <code>currentPage</code>, <code>nextPage</code>, <code>prevPage</code>, <code>lastPage</code>) and <code>counts</code> (numbers for the tabs).</p>
+
+<h3>One row, field by field</h3>
+<table>
+  <tr><th>Field</th><th>Meaning</th></tr>
+  <tr><td><code>domainName</code>, <code>tld</code>, <code>tokenId</code>, <code>domainProvider</code>, <code>chainId</code></td><td>The name, its extension, its real token id (so the watchlist heart will now really work), who issued it (ENS…), and its chain (null if unknown).</td></tr>
+  <tr><td><code>status</code></td><td><code>LISTED</code> = for sale now, <code>UNLISTED</code> = was listed before but not now, <code>SOLD</code> = sold.</td></tr>
+  <tr><td><code>order</code></td><td>For LISTED: the live listing. For SOLD: the sale. For UNLISTED: null. <strong>Can also be null on LISTED/SOLD</strong> if the order can't be found, so always check before reading a price. Price is <code>priceAmount</code> ÷ 10<sup>currencyDecimals</sup> in <code>currencySymbol</code>, or <code>priceUsd</code> in dollars. <code>filledAt</code> is the sale time.</td></tr>
+  <tr><td>Buyer</td><td>Never shown. Sold rows only say price, coin and when.</td></tr>
+  <tr><td><code>isPremium</code></td><td>Decided only by the extension: eth, crypto, x, nft, wallet, dao, sol are premium. So every .eth name is premium.</td></tr>
+  <tr><td><code>categories</code></td><td>Five yes/no flags (short, numeric, dictionary, premium, brandable). A name can be several at once.</td></tr>
+  <tr><td><code>priceChangePct</code></td><td>Only for LISTED: how the price changed versus the seller's previous listing of the same name, e.g. −14.3 means 14.3% cheaper. Null otherwise.</td></tr>
+  <tr><td><code>estimatedValueUsd</code></td><td>A rule based estimate in dollars, or null. Label it <strong>"Estimated value"</strong>. <strong>Never call it an AI appraisal.</strong></td></tr>
+  <tr><td><code>views</code></td><td>Always null for now (no view counter yet). The field is there so the layout won't change later.</td></tr>
+</table>
+
+<h3>Which names show up at all</h3>
+<p>Only names that have <strong>ever been listed</strong> on the marketplace. A name the seller owns but never listed is never shown, though it still counts in <code>totalDomains</code>.</p>
+
+<h3>Two counts that will not match (and that's fine)</h3>
+<table>
+  <tr><th></th><th><code>counts.sold</code> (names list)</th><th><code>domainsSold</code> (stats)</th></tr>
+  <tr><td>Counts</td><td>Names in the list whose status is SOLD right now</td><td>Every completed sale ever, on every chain</td></tr>
+  <tr><td>Name sold twice</td><td>Once</td><td>Twice</td></tr>
+  <tr><td>Name bought back and listed again</td><td>Not as sold (it's LISTED now)</td><td>Still counted</td></tr>
+</table>
+<p>Also: the tab counts follow the search, extension and type, but <strong>ignore the status</strong>, so the tab numbers stay put while you switch tabs.</p>
+
+<h2 id="code">9. What changes in our code</h2>
+<h3>New</h3>
+<table>
+  <tr><th>Add</th><th>Why</th></tr>
+  <tr><td><code>PUBLIC_PROFILE_API = '/users/public'</code> in <code>src/core/enum/api-endpoint.enum.ts</code></td><td>The base path for the three calls.</td></tr>
+  <tr><td><code>src/core/services/public-portfolio.service.ts</code> (or RTK Query endpoints)</td><td>The three calls, without the login header. This is the layer allowed to talk to the backend.</td></tr>
+  <tr><td><code>src/types/portfolio/public-api.ts</code></td><td>The raw shapes of the three replies.</td></tr>
+  <tr><td><code>src/helpers/portfolio/mapPublicPortfolio.ts</code></td><td>Pure functions turning each reply into the shapes our page already draws (<code>PortfolioOwner</code>, <code>PortfolioStats</code>, <code>PortfolioDomain</code>), the public twin of <code>mapOwnPortfolio.ts</code>.</td></tr>
+</table>
+<h3>Changed</h3>
+<table>
+  <tr><th>File</th><th>Change</th></tr>
+  <tr><td><code>usePortfolioOwner</code>, <code>usePortfolioStats</code>, <code>usePortfolioDomains</code> (<code>src/hooks/portfolio/</code>)</td><td>In the <em>public</em> branch only: swap the sample data for the real calls. The own branch stays.</td></tr>
+  <tr><td><code>usePortfolioDomains</code></td><td>Public mode lets the <strong>server</strong> search, filter, sort and page (send <code>q, tld, status, type, sort, page, limit=12</code> on every change) instead of filtering the whole list in the browser. Own mode keeps filtering locally.</td></tr>
+  <tr><td>Profile's <code>PrivacyPreferencesCard</code> + <code>useProfilePreferences</code></td><td>The "Public portfolio" switch becomes real: read <code>isPublicProfileEnabled</code> from the profile, save with <code>PUT /users</code> (send only that field, not through <code>toUpdateUserBody</code>), refetch after. Change the sample default in <code>src/data/profile/fixtures.ts</code> from on to <strong>off</strong>.</td></tr>
+  <tr><td>Same card's text</td><td>Says "your listed and unlisted names"; should say <strong>listed, unlisted and sold</strong>, since sold names are public too.</td></tr>
+  <tr><td>"Show my sales history" switch</td><td>The backend has no such setting; sold names are always public. Hide it, or keep it marked as sample, until product decides.</td></tr>
+  <tr><td><code>src/types/Profile.ts</code></td><td>Add <code>isPublicProfileEnabled?: boolean</code> to <code>User</code>.</td></tr>
+  <tr><td>Afterwards</td><td>Delete the sample files <code>src/data/portfolio/domains.ts</code> and <code>owner.ts</code>, the sample paths in <code>usePortfolioWatch.ts</code>, and the "public mode is sample" comments.</td></tr>
+  <tr><td>Unchanged</td><td><code>/portfolio</code> (own page), <code>ProtectedRoute</code> (already treats <code>/u/</code> as public), <code>portfolioHref</code>, and the <code>orders/summary</code> and <code>orders/my-domains</code> calls.</td></tr>
+</table>
+<p class="meta">Small note from checking the branch: the guide calls the page size <code>PORTFOLIO_PAGE_SIZE</code>; it lives in <code>src/helpers/portfolio/filterPortfolio.ts</code> (12).</p>
+
+<h3>How the reply fields become our page's fields (short version)</h3>
+<table>
+  <tr><th>Our field</th><th>Comes from</th></tr>
+  <tr><td>Owner: username, name, avatar, bio, main name, member since, last active, verified</td><td>Same names in API 1; wallet is always empty</td></tr>
+  <tr><td>Stats: names, extensions, listed, sold, sold this month</td><td>Same names in API 2</td></tr>
+  <tr><td>Stats: volume</td><td><code>usdTotal</code> shown as USD</td></tr>
+  <tr><td>Row status</td><td>LISTED → For sale, UNLISTED → Not for sale, SOLD → Sold</td></tr>
+  <tr><td>Row price</td><td><code>priceUsd</code> in USD, or <code>priceAmount</code> ÷ 10<sup>decimals</sup> in the coin; none when <code>order</code> is null</td></tr>
+  <tr><td>Row date</td><td>Sale time for SOLD, listing time for LISTED, none for UNLISTED</td></tr>
+  <tr><td>Row estimate</td><td><code>estimatedValueUsd</code></td></tr>
+  <tr><td>Pages</td><td><code>count</code> = total, <code>currentPage</code>, <code>lastPage</code> (at least 1, since an empty list says 0)</td></tr>
+  <tr><td>Tab numbers</td><td>Listing ← <code>counts.listed</code>, Sold ← <code>counts.sold</code>, All ← see gap 1; Offers, Collection, Activity stay empty</td></tr>
+</table>
+
+<h2 id="gaps">10. Where our page and the backend don't match yet (12 gaps)</h2>
+<p><span class="tag t-dec">Decision</span> needs you, product or design · <span class="tag t-easy">Easy</span> we just adjust · <span class="tag t-be">Backend</span> a small backend change would be nicer</p>
+<table>
+  <tr><th>#</th><th>Gap</th><th>In simple words</th><th>Type</th></tr>
+  <tr><td>1</td><td>All tab</td><td>Our "All" leaves sold names out; the backend's All includes them. Either let All include sold on the public page, or ask the backend for a "held only" option. For now: All → ALL, Listing → LISTED, Sold History → SOLD.</td><td><span class="tag t-dec">Decision</span> <span class="tag t-be">Backend</span></td></tr>
+  <tr><td>2</td><td>Status pill</td><td>For sale → LISTED, Not for sale → UNLISTED.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>3</td><td>Type pill</td><td>We offer Premium and Standard; the backend has Premium, Short, Numeric, Dictionary, Brandable and <strong>no Standard</strong>. Swap the options on the public page, or hide Standard.</td><td><span class="tag t-dec">Decision</span></td></tr>
+  <tr><td>4</td><td>Sort pill</td><td>Price low/high and Newest map over. <strong>Most viewed</strong> can't work (no view counts), so hide it on the public page. Our default sort is price low to high, the backend's is newest, so always send the sort.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>5</td><td>Extension pill</td><td>We build the extension list from the names we loaded, but the public list arrives one page at a time, so only that page's extensions would show. Use the first unfiltered page's extensions, or ask the backend to send the list.</td><td><span class="tag t-be">Backend</span></td></tr>
+  <tr><td>6</td><td>Search</td><td>Send as <code>q</code>. It already runs only on Enter, which keeps us under the rate limit.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>7</td><td><strong>Endless Score</strong></td><td>Our tile shows something like "4.6" on a five point look. The backend sends a raw score (612), a tier (GOLD) and a rank (Top 8%). Design must say how 612 becomes the shown value. Until then show the tier and "Top 8% of sellers".</td><td><span class="tag t-dec">Decision</span></td></tr>
+  <tr><td>8</td><td>Volume</td><td>Our tile expects one coin. Show <code>usdTotal</code> as USD; the per coin breakdown can go in a tooltip.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>9</td><td>Renewal date</td><td>Public rows have no expiry date. Hide the renewal text on the public page, or work it out from the provider like the marketplace cards do.</td><td><span class="tag t-dec">Decision</span></td></tr>
+  <tr><td>10</td><td>Verified seller</td><td>Backend rule: verified email + at least one sale. Our own page uses verified email + linked wallet. Switch our own page to the backend's rule so the badge agrees on both pages.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>11</td><td>Errors</td><td>404 → "seller not found" (no retry); 429 → wait <code>Retry-After</code>. Keep the existing error states.</td><td><span class="tag t-easy">Easy</span></td></tr>
+  <tr><td>12</td><td>Own page</td><td>Unchanged. Its Endless Score tile stays "Coming soon"; the owner's score is only visible through their public page once it's on.</td><td><span class="tag t-easy">Easy</span></td></tr>
+</table>
+
+<h2 id="out">11. What is still not included</h2>
+<ul>
+  <li><strong>Views:</strong> not counted yet (always null).</li>
+  <li><strong>Estimated value:</strong> a simple rule, not AI.</li>
+  <li><strong>Offers, messaging, price alerts, collections, activity feed:</strong> no APIs. Those blocks stay sample data until each gets its own plan.</li>
+  <li><strong>How to draw the score</strong> as five points is for us and design to decide.</li>
+</ul>
+
+<h2 id="check">12. Checklist before shipping</h2>
+<ol>
+  <li>A seller with no score (<code>endlessScore: null</code>): the page still works, score block hidden.</li>
+  <li>A seller with no listed names: empty list with zero counts, <em>not</em> a 404.</li>
+  <li>Your own <code>/portfolio</code> keeps using the signed in calls; any 404 on a public call is just "not found".</li>
+  <li>A 429 waits <code>Retry-After</code> seconds.</li>
+  <li>Numbers can be up to a minute old; don't refresh faster.</li>
+</ol>
+
+<h2 id="next">13. Suggested next steps</h2>
+<ol>
+  <li><strong>Decide</strong> gaps 1 (All tab and sold), 3 (type options), 7 (score display, with the designer) and 9 (renewal), plus the "Show my sales history" switch.</li>
+  <li><strong>Optionally ask the backend</strong> for the two small additions: a "held only" status (gap 1) and an extensions list in the names reply (gap 5).</li>
+  <li><strong>Build</strong> on the <code>portfolio</code> branch: service + types + mapper, switch the three public hooks, server side paging, the real privacy switch, then remove the sample files.</li>
+  <li><strong>Test</strong> with a seller who switched their page on, one who didn't (404), one with no score, and one with no listed names.</li>
+</ol>
+</body>
+</html>

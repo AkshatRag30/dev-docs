@@ -2,7 +2,25 @@
 
 Oct 30, 2026 · @Akshat · Doc: https://claude.ai/artifact/8LkF8CnVzYboLkywzPGB1Q (local copy, the doc is the source)
 
-## Summary
+## Update 16 Dec 2026: what the backend delivered
+
+The public seller routes shipped on 14 Dec (backend `feat/ED-public-portfolio`, merged into uat; live on stage, checked 16 Dec). Details in `public-portfolio-api-explained.html`; how we build on them in `public-portfolio-integration-plan.md`. This update is local only; the Claude Doc above still holds the 30 Oct request.
+
+| Asked for below | Delivered |
+| --- | --- |
+| Public profile by username | **Yes**: name, avatar, bio, location, website, primary name, member since, last active day, verified seller (email verified plus one completed sale). Never a wallet, email or phone |
+| Stats | **Yes**: total domains, TLD count, active listings, domains sold, sold this month, volume as a USD total plus per chain and coin |
+| Paged names list | **Yes**: page numbers with counts per tab; search, extension, status, type and sort filters; only names ever listed appear |
+| Per name: premium flag, price change | **Yes** |
+| Per name: AI appraisal | **A rule based estimate instead**, to be labelled "Est. value", never AI |
+| Per name: views | **No**: the field is always null |
+| Endless Score | **Yes**: tier, rank (top N%) and raw score, when the seller opted in; not a five point value |
+| A privacy switch | **Yes, one**: `isPublicProfileEnabled`, off by default; the page 404s until it's on. No separate "show sales history" |
+| Offers, messaging, price alerts, collections, activity feed | **No** (stay Coming soon) |
+
+Our rule from 16 Dec: wherever the design and the backend differ, we follow the backend; nothing further is being asked of them for this work.
+
+## Summary (30 Oct, the original request)
 
 The Portfolio page (Figma section 193:16444) shows a seller's profile, stats and names to anyone at `/u/<username>`, and to the seller at `/portfolio`. Today only the signed in seller's own data exists, so the public page runs on sample data. Everything below comes from what the design draws, nothing more.
 

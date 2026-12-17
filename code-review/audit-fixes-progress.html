@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace audit fixes: progress</title>
+<style>
+  :root { --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; --accent: #2639ed; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.55; }
+  h1 { font-size: 27px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { margin: 0; font-size: 17px; }
+  h4 { margin: 14px 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .meta { color: var(--muted); font-size: 14px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+  .phase { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
+  .phase-head { display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 14px; }
+  .tag { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 9px; margin-left: auto; white-space: nowrap; }
+  .tag.done { background: #e7f6ee; color: #12a05c; }
+  .tag.wait { background: #fdf3e0; color: #976301; }
+  .tag.todo { background: #eef0f4; color: #4b5563; }
+  .plain { background: #f6f7ff; border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; font-size: 14.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  ul li, ol li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<h1>Marketplace audit fixes: progress</h1>
+<p class="meta">Plan: <code>dev-docs/code-review/audit-fixes-plan.md</code>. Findings: <code>marketplace-audit-14dec.html</code>. Fix branch <code>fix/audit-14dec</code> (from <code>origin/uat</code> 582f3c6); upgrade branch <code>nextjs-upgrade</code> (phase 1, not made yet). Nothing is committed until the user says.</p>
+
+<h2>Phases</h2>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">0</span><h3>Branch, wording page, notes for others</h3><span class="tag wait">Built, waiting for approval</span></div>
+  <p class="meta">17 Dec 2026 · no code changed · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li>Branch <code>fix/audit-14dec</code> created from <code>origin/uat</code> (582f3c6, fetched 17 Dec) with <code>--no-track</code>, so it can never push to uat by accident. Not checked out: the working copy stays on <code>portfolio</code> so the dev server on 3002 isn't disturbed. Phase 2 checks it out.</li>
+    <li>Wording page <code>dev-docs/code-review/wording/audit-fixes-wording.html</code>, drawn as mockups in both themes: R3 tab titles (four states), R4 typo fixes, R5 hidden H1, R7 description (two options with character counts), C5 real list versus sample rail, R19 security.txt.</li>
+    <li>Notes for others <code>dev-docs/code-review/audit-notes-for-others.md</code>, six messages ready to paste: backend (C3, R9, R11, R18), DevOps (C2 Cloudflare, R17, R16, HSTS preload, plus the DNS items), Reown owner (R12), design (R6), legal (R8), email or IT (R19 address).</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Q1 to Q7 answered 17 Dec: upgrade branch named <code>nextjs-upgrade</code>; everything else per the plan's recommendations.</li>
+    <li>R3 uses USDT in the title, because every price on the details page is in USDT. The description stays static; only the title changes.</li>
+    <li>R7: recommended a shorter option (160 characters) over the plan's (180), because Google cuts at about 155 to 160.</li>
+    <li>C5: on a real list, hide the Needs a look and Alerts panels (Q3). Checked on uat: the premium crown and "saved at" are already off and the Price drops tab is already hidden, so those two panels are the only places real users still see mock data. The hero summary line isn't shown (static body text), so it needs no change.</li>
+    <li>Q4: security@ with support@ as the fallback, confirmed by email or IT before phase 4 writes the file.</li>
+    <li>17 Dec, the user's manager sent homepage wording: title "Buy and Sell Web3 Domains | Endless Domains Marketplace", H1 "Buy and sell Web3 domains", a new meta description, a 42 word intro under the H1, and the register title (same as ours). Two lines claim we bring together "listings from several marketplaces", which isn't true today (checked frontend and backend: only our own signed orders can be bought; OpenSea feeds only Live Activity and market stats). The user raised it with the manager. <b>Answered the same day</b> with a second version ("Buy and Resell Web3 Domains | Endless Domains Marketplace", H1 "Buy and resell Web3 domains", a "secondary marketplace" description of 147 characters, a 52 word intro, register title "Create Your Endless Domains Marketplace Account"); every claim checked true, and the wording page items 2 to 4 now use it, plus our own register description, since the set had none. The intro would also need a visible place on the homepage (a design decision; hidden paragraphs risk being treated as hidden text by Google).</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>Every "today" line on the wording page was read from <code>origin/uat</code> with <code>git show</code>, not from memory: <code>pages/index.tsx</code> lines 50 and 52, <code>pages/register/index.tsx</code> lines 9 and 10, <code>pages/details/[orderId].tsx</code> line 35, <code>MarketplaceHero.tsx</code>, <code>WatchlistNeedsLookPanel</code>, <code>WatchlistAlertsPanel</code> (including its <code>Target $…</code> subtitle format).</li>
+    <li>Description lengths counted: today 234, option A 180, option B 160.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> nothing in the app has changed yet. We made a separate workspace for the fixes, drew every piece of new text so you can approve it before we build, and wrote the messages for the people who have to fix the parts we can't.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Current text matches uat</td><td>Manual, read from git</td><td>Claude</td><td>origin/uat 582f3c6</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Wording page in light and dark</td><td>Manual</td><td>User</td><td>Browser</td><td>Pending</td><td>Needs the user's review</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">1</span><h3>Dependencies (C1, R15) on nextjs-upgrade</h3><span class="tag wait">Built, waiting for the user's build and smoke test</span></div>
+  <p class="meta"><b>Committed locally 17 Dec as 3e8fb8c on <code>nextjs-upgrade</code> (not pushed).</b> The scratch worktree was removed afterwards, so the branch can be checked out in the main project.</p>
+  <p class="meta">17 Dec 2026 · not committed · worktree in Claude's scratch folder (<code>scratchpad/nextjs-upgrade</code>), so the user's checkout and dev server on 3002 were never touched</p>
+  <h4>Built</h4>
+  <ul>
+    <li>Branch <code>nextjs-upgrade</code> from <code>origin/uat</code> 582f3c6 (<code>--no-track</code>), as a git worktree outside the project folder.</li>
+    <li><code>next</code> 15.5.7 to <b>15.5.31</b> and <code>eslint-config-next</code> to 15.5.31 (<code>package.json</code> ranges now <code>^15.5.31</code>).</li>
+    <li><code>sharp</code> 0.34.5 to <b>0.35.6</b> in the lockfile only (<code>npm update sharp</code>); it's not a direct dependency and next 15.5.31 accepts <code>^0.34.3 || ^0.35.5</code>, so no <code>overrides</code>.</li>
+    <li>Diff: <code>package.json</code> (2 lines) and <code>package-lock.json</code> (414 lines). No source file changed.</li>
+  </ul>
+  <h4>R15: npm audit (uat lockfile, 2,253 packages)</h4>
+  <table>
+    <tr><th>When</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr>
+    <tr><td>uat today</td><td>14</td><td>80</td><td>62</td><td>20</td><td>176</td></tr>
+    <tr><td>After this phase (C1)</td><td>13</td><td>79</td><td>63</td><td>20</td><td>175</td></tr>
+    <tr><td>With step B too (rejected, see below)</td><td>10</td><td>62</td><td>61</td><td>18</td><td>151</td></tr>
+  </table>
+  <ul>
+    <li><b>Next.js</b> had 37 advisories below 15.5.31, including three critical remote code execution bugs in the image optimizer (SVG files, AVIF files, Windows hosted servers; fixed in 15.5.24 and 15.5.28). All of Next's own advisories are gone at 15.5.31; the moderate still listed under next comes from the PostCSS copy bundled inside it. This confirms C1: the audit pack couldn't name the CVEs, npm can.</li>
+    <li><b>sharp</b> had three high advisories in its image libraries (libvips, libheif, librsvg), fixed only from 0.35.5. Clean at 0.35.6.</li>
+    <li>Of the 176: 90 have semver compatible fixes, 78 need a major version jump (mostly through <code>0xtrails</code> 0.17, <code>web3</code> 4, <code>wagmi</code> 3, <code>next-pwa</code>, old <code>@walletconnect/web3-provider</code>, <code>cookies-next</code> 6), and 8 have no fix (Solana token packages and the AppKit adapters). Most are in wallet and web3 libraries, many in code that only runs at build time or on the server side of libraries we use in the browser; each needs its own look, not a blanket upgrade.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><b>Step B (<code>npm audit fix</code>, compatible fixes only) was tried and rolled back.</b> It moved 401 packages, including AppKit 1.8.14 to 1.8.24 and viem 2.57 to 2.58, and broke the type check in <code>pages/_app.tsx</code>: the new AppKit adapter brings its own newer <code>@wagmi/core</code>, so the app ends up with two copies and the wagmi config no longer matches (likely a runtime wallet bug too). Fixing it means upgrading wagmi, which is bigger than a patch, so per plan §2 phase 1 item 4 it becomes its own note (below). Step A was restored from a snapshot with a clean <code>npm ci</code> and rechecked.</li>
+    <li>Stayed on 15.5.x; Next 16 needs React 19 and is a separate project.</li>
+    <li><b>Node version:</b> sharp 0.35 needs Node <b>20.9 or newer</b> (0.34 ran on Node 18). Nothing in the repo pins the server's Node version (no <code>engines</code>, Dockerfile, <code>.nvmrc</code> or pipeline file). DevOps must confirm stage and prod run Node 20.9+ before this ships; if not, image optimization would fail on the server. Local is Node 22.18.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>tsc --noEmit</code>: clean.</li>
+    <li><code>vitest run</code>: 37 files, 502 tests, all pass.</li>
+    <li><code>eslint .</code>: 2 errors, 549 warnings. Both errors are in files identical to uat (<code>next-env.d.ts</code> triple slash reference; vendored <code>public/assets/js/owl.carousel.min.js</code>), so not caused by the upgrade.</li>
+    <li>No <code>next build</code> or dev server run by Claude (project rule).</li>
+  </ul>
+  <h4>For the user to run</h4>
+  <ol>
+    <li>A <code>next build</code> on this branch (it also runs <code>next-sitemap</code> and the PWA plugin).</li>
+    <li>Smoke test: homepage hero and listing images (<code>next/image</code>, including the remote <code>cryptologos.cc</code> icons), a listing page, connect MetaMask and Phantom, buy with USDT, buy with Trails, list one name, watchlist, profile, history, dark and light theme.</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> we updated the engine the site runs on (Next.js) and its picture tool (sharp) to versions without known security holes, including three serious ones that could let an attacker run code on our server through a crafted image. Nothing in our own code changed, and every automatic check passes. We also tried updating the wallet libraries in the same go, but that broke things, so it's set aside as its own job. Before release, someone needs to build and click through the site, and DevOps must confirm the servers run Node 20.9 or newer.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Type check</td><td>Automated (tsc)</td><td>Claude</td><td>Worktree, Node 22.18</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Unit tests</td><td>Automated (vitest, 502)</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>No UI tests exist</td></tr>
+    <tr><td>Lint</td><td>Automated (eslint)</td><td>Claude</td><td>Worktree</td><td>No new errors</td><td>2 errors on uat already</td></tr>
+    <tr><td>npm audit</td><td>Automated</td><td>Claude</td><td>Worktree</td><td>Next and sharp clean</td><td>Wallet library findings remain (follow up)</td></tr>
+    <tr><td>Build</td><td>Manual</td><td>User</td><td>Local</td><td>Pending</td><td>Claude doesn't run builds</td></tr>
+    <tr><td>Smoke test (images, wallets, buy, list)</td><td>Manual</td><td>User</td><td>Local, then stage</td><td>Pending</td><td>Server Node version unconfirmed</td></tr>
+  </table>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">2</span><h3>C6: deep links stop bouncing</h3><span class="tag wait">Committed locally d759087, main site check waits for stage</span></div>
+  <p class="meta">17 Dec 2026 · not committed · branch <code>fix/audit-14dec</code> (from <code>origin/uat</code> 582f3c6) in a worktree in Claude's scratch folder (<code>scratchpad/fa</code>, node_modules linked to the project's, same lockfile), so the user's <code>portfolio</code> checkout and dev server were never touched</p>
+  <h4>Built</h4>
+  <ul>
+    <li><b>New pure helper</b> <code>src/helpers/auth/nextPath.ts</code>: <code>safeNextPath(raw)</code> accepts only a path on this site (one leading slash, no <code>//</code>, no backslash, no control characters, at most 512 characters, not <code>/login</code>, <code>/register</code>, <code>/forgot-password</code> or <code>/reset-password</code>), else null; <code>loginPathFor(path)</code> builds <code>/login?next=&lt;path&gt;</code>, or plain <code>/login</code> when there's nothing to come back to. 10 tests in <code>nextPath.test.ts</code>.</li>
+    <li><b><code>src/context/AuthContext.tsx</code></b>: new <code>sessionChecked</code> flag with <code>markSessionChecked()</code>; new <code>restoreSession()</code> that only marks the user signed in; <code>login()</code> (real sign ins) now goes to a safe <code>?next=</code> page with <code>router.replace</code> and returns true, else pushes <code>/</code> as before and returns false.</li>
+    <li><b><code>src/component/AppContent.tsx</code></b>: the main site session check calls <code>restoreSession()</code> instead of <code>login()</code> (cause 2 of C6, every fresh load with a main site session ended on <code>/</code>), always calls <code>markSessionChecked()</code> in <code>finally</code>, and is cut off after 10 seconds (AbortController) so a hung request can't leave a protected page blank forever.</li>
+    <li><b><code>src/component/ProtectedRoute.tsx</code></b>: a signed out visitor on a protected page is only redirected once the session check has answered (cause 1), and to <code>/login?next=&lt;page&gt;</code>; a signed in visitor on <code>/login</code> goes to the safe <code>next</code> page instead of always <code>/</code> (cause 3). The page stays blank while waiting, as before.</li>
+    <li><b>Email and Google sign in</b> (<code>auth-component</code>, <code>google-signup</code>): their old "go back" fallback (and Google's extra push to <code>/</code>) now runs only when <code>login()</code> didn't go to <code>next</code>, so it can't undo the trip. Wallet sign in only calls <code>login()</code>, so it needed nothing.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Without a <code>next</code>, every sign in behaves exactly as before (to <code>/</code>, then the existing fallback). Only the new <code>?next=</code> path is new behaviour.</li>
+    <li>The "Log in" links in the header, sidebar and the Buy, List and Bulk list modals still go to plain <code>/login</code>. Adding <code>next</code> to them would be nice but is outside C6; left for later.</li>
+    <li>Signing out on a protected page: <code>logout()</code> pushes <code>/login</code> and ProtectedRoute now also replaces with <code>/login?next=&lt;that page&gt;</code>, so the visitor may land on the login page with <code>next</code> set, and signing back in returns them there. Harmless, noted for the browser check.</li>
+    <li>The session check's raw <code>fetch</code> inside a component breaks layering rule 7; it was already there and moving it isn't part of C6.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>tsc --noEmit</code>: clean.</li>
+    <li><code>vitest run</code>: 38 files, 512 tests, all pass (10 new).</li>
+    <li><code>eslint</code> on the six changed files: 0 errors; 5 warnings, all in <code>AppContent.tsx</code> lines that were already on uat (unused imports and variables, the effect's dependency list).</li>
+    <li>Layering: the new helper imports nothing.</li>
+  </ul>
+  <h4>For the user to check on localhost:3002</h4>
+  <ol>
+    <li>Check out <code>fix/audit-14dec</code> in the project (the worktree must be removed first, Claude does that on request).</li>
+    <li>Signed in through the main site only (no marketplace cookie): open <code>/watchlist</code>, <code>/profile?tab=preferences</code>, <code>/history</code> and <code>/portfolio</code> directly. Each stays on its page.</li>
+    <li>Signed out: the same links land on <code>/login?next=...</code>; sign in by email, Google and wallet, each returns to the page.</li>
+    <li>With only a marketplace cookie: each page opens at once.</li>
+    <li>A listing page (<code>/details/...</code>) opened while signed in through the main site stays on the listing.</li>
+    <li>Try <code>/login?next=//google.com</code> and <code>/login?next=https://google.com</code>: after sign in you go to <code>/</code>, never off site.</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> opening a signed in page from a link used to throw people onto the homepage, for two reasons: the site gave up waiting for the "are you signed in on the main site?" check too early, and when that check said yes, it sent everyone to the homepage anyway. Now the site waits for the answer, keeps people on the page they opened, and if they really have to sign in, brings them back to that page afterwards. A small tested helper makes sure that "come back to" address can only ever be a page on our own site.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Type check</td><td>Automated (tsc)</td><td>Claude</td><td>Worktree, Node 22.18</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Safe next helper</td><td>Automated (vitest, 10 new)</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>Redirect flow itself has no automated test (no UI tests exist)</td></tr>
+    <tr><td>Full unit suite</td><td>Automated (vitest, 512)</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Lint</td><td>Automated (eslint)</td><td>Claude</td><td>Worktree</td><td>No new warnings or errors</td><td>None</td></tr>
+    <tr><td>Signed out: <code>/watchlist</code> goes to <code>/login?next=%2Fwatchlist</code>, sign in returns to Watchlist (not the homepage)</td><td>Manual</td><td>User</td><td>localhost:3002, branch checked out in the project, 17 Dec</td><td>Pass</td><td>One sign in method checked</td></tr>
+    <tr><td>Main site session only (deep link stays put), Google sign in, off site <code>next</code></td><td>Manual</td><td>User</td><td>Stage, after deploy</td><td>Pending</td><td>Not testable on localhost: Google sign in is off there, and only <code>redirectauth/redirect</code> (main site click through) sets the session cookie; the stage main site's Marketplace link points at the live marketplace (main website setting, to report)</td></tr>
+  </table>
+</div>
+<div class="phase"><div class="phase-head"><span class="num">3</span><h3>C5: no fake numbers on a real watchlist</h3><span class="tag todo">Not started</span></div><p class="meta">Waits for wording item 5.</p></div>
+<div class="phase"><div class="phase-head"><span class="num">4</span><h3>Titles, H1, description, sitemap, security.txt, social image</h3><span class="tag todo">Not started</span></div><p class="meta">Waits for wording items 1 to 4 and 6, and the security.txt address.</p></div>
+<div class="phase">
+  <div class="phase-head"><span class="num">5</span><h3>R10: the two History errors</h3><span class="tag wait">Committed locally c5103ee</span></div>
+  <p class="meta">17 Dec 2026 · branch <code>fix/audit-14dec</code>, checked out in the project, on top of C6 (d759087)</p>
+  <h4>What we found</h4>
+  <ul>
+    <li><b>Both routes exist and allow our site on stage and prod.</b> Read only probes, no login: <code>GET /marketplacev2/trails/checkouts</code> and <code>GET /marketplace/get-pending-domains-listing</code> answer 401 (route there, needs a login) on <code>apistage</code> and <code>api.endlessdomains.io</code>; their CORS preflights answer 204 and every answer carries <code>Access-Control-Allow-Origin</code> for <code>stagemarketplace</code> and <code>marketplace.endlessdomains.io</code>. So the audit's guess (missing route or CORS) is wrong, and <b>no backend or DevOps note is needed</b>.</li>
+    <li>"Failed to fetch" is the browser's message for a request that got no answer at all: a dropped connection, a laptop waking from sleep, a privacy blocker, a page being left mid request. Both calls repeat on a timer (every 15 s and every 60 s), so any such moment printed a console error.</li>
+    <li><b>The pending domains poll was dead weight.</b> <code>AppContent</code> asked for <code>get-pending-domains-listing</code> every 60 s for every signed in visitor, on every page. Its answer only marked names "Pending" in the old v1 <code>domainSummary</code> store, read only by <code>src/component/domain-self-item</code> through <code>src/template/domains-list</code>, which no page renders. The hook's own result was never used either.</li>
+    <li><b>The Trails banner read is real and needed</b>: <code>/history</code> shows running Trails purchases from it.</li>
+  </ul>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/component/AppContent.tsx</code>: the 60 s pending domains poll is gone (with its unused imports). The endpoint stays in <code>core/redux/domainListing.ts</code>, since the old v1 buy and cancel code still refreshes it.</li>
+    <li><code>src/hooks/trails/useTrailsPendingCheckouts.ts</code>: a failed read still keeps the last answer (a purchase in progress never drops off the banner), but now waits longer before the next try, 15 s, 30 s, 60 s, then every 2 minutes, back to 15 s on the first success; logs one <code>console.warn</code> per run of failures instead of a <code>console.error</code> every 15 s; and skips reads while the tab is hidden.</li>
+    <li>New pure helper <code>src/helpers/trails/pollBackoff.ts</code> (<code>nextPollDelay</code>) with 4 tests.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Removed the poll instead of quieting it, since nothing uses its answer. Not asked of the backend dev: the route stays, only our call to it stops. If the v1 table turns out to matter, putting the poll back is one line.</li>
+    <li>No retry storm on purpose: doubling with a 2 minute cap is gentle on the API and still notices a finished purchase within 2 minutes after a long outage.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>tsc --noEmit</code>: clean. <code>vitest run</code>: 39 files, 516 tests, all pass (4 new). <code>eslint</code> on the changed files: 0 errors; <code>AppContent</code> down from 5 warnings to 2, both already on uat.</li>
+  </ul>
+  <h4>For the user to check on localhost:3002</h4>
+  <ol>
+    <li>Signed in, open <code>/history</code> with DevTools Network open: no <code>get-pending-domains-listing</code> request any more; <code>checkouts</code> every 15 s.</li>
+    <li>In Network, set throttling to Offline for a minute: one yellow warning in the Console, not a red error every 15 s; any running purchase banner stays. Back online: the reads resume within 2 minutes.</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> the two red errors the auditors saw weren't broken servers; both addresses work on stage and live. They were background checks that complained loudly whenever the internet blinked. One of them (every minute, on every page) fed a part of the old site nobody sees any more, so it's switched off. The other keeps the "purchase in progress" banner on History up to date; it now stays quiet, waits a bit longer after a failure, and never hides a purchase.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Routes exist and allow our origin</td><td>Manual probe (curl, no login)</td><td>Claude</td><td>Stage and prod APIs</td><td>Pass, both routes 401 with CORS headers, preflight 204</td><td>Signed in answers not probed (would need a real token)</td></tr>
+    <tr><td>Backoff helper</td><td>Automated (vitest, 4 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>The hook's timer itself has no automated test (no UI tests exist)</td></tr>
+    <tr><td>Type check, full suite, lint</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>No pending poll; quiet offline behaviour on /history</td><td>Manual</td><td>User</td><td>localhost:3002, 17 Dec</td><td>Pass: offline gave Chrome's own network line plus one yellow warning, no repeated red errors</td><td>Needs a running Trails purchase to see the banner survive an outage</td></tr>
+  </table>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">6</span><h3>Security headers, step one, and the C3 stopgap</h3><span class="tag wait">Committed locally 39dad59, browser check pending</span></div>
+  <p class="meta">17 Dec 2026 · branch <code>fix/audit-14dec</code>, on top of c5103ee</p>
+  <h4>Built</h4>
+  <ul>
+    <li><b><code>next.config.ts</code></b>: <code>poweredByHeader: false</code> (no more <code>X-Powered-By: Next.js</code>); <code>Strict-Transport-Security: max-age=31536000; includeSubDomains</code> (no <code>preload</code> until DevOps agrees); <code>Cross-Origin-Opener-Policy: same-origin-allow-popups</code> (R13, wallet and Google popups keep working); <code>Content-Security-Policy-Report-Only</code>. The four headers that were already there stay.</li>
+    <li><b>New pure helper</b> <code>src/helpers/security/contentSecurityPolicy.ts</code>: builds the policy from the API URL and the five RPC env URLs (origin only, so a paid RPC key in a path never lands in a header). Lists our API, the public fallback RPCs (drpc, publicnode, 1rpc), Reown and WalletConnect (relay, verify, pulse, explorer API, secure sites, fonts), Trails (Sequence hosts, thirdweb RPCs), Google sign in, the two font services in <code>_document</code> (Fontshare, Google Fonts), the Facebook pixel on the reset password page and the old appraisal API. Images allow any https host (domain and token pictures come from many places; an image can't run code). <code>next dev</code> also gets <code>'unsafe-eval'</code> and websockets for hot reload; a build doesn't. 11 tests. About 1,400 characters.</li>
+    <li><b><code>src/core/services/cookies.service.ts</code> (C3 stopgap)</b>: <code>access_token</code> and <code>refresh_token</code> (the only cookies written there) now carry <code>SameSite=Lax</code>, <code>Path=/</code> and, on https, <code>Secure</code>. Deleting uses the same path, as the library did before. They still can't be HttpOnly; only the API can set that (backend note).</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Report only, as planned: nothing can break from the policy in this phase. Phase 7 enforces it after stage shows no reports from real flows.</li>
+    <li><code>'unsafe-inline'</code> scripts stay for now (Next's inline scripts, the theme script in <code>_document</code>); moving to nonces is a later step.</li>
+    <li>Lax, not Strict: Strict would drop the cookies when someone follows a link to the marketplace from the main site, email or search, and the first page would render signed out.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>tsc --noEmit</code>: clean. <code>vitest run</code>: 40 files, 527 tests, all pass (11 new). <code>eslint</code> on the changed files: clean. Printed the stage policy once to check its shape.</li>
+  </ul>
+  <h4>For the user to check on localhost:3002 (restart the dev server first: next.config changes need it)</h4>
+  <ol>
+    <li>DevTools, Network, click the page request: the response headers show <code>Strict-Transport-Security</code>, <code>Cross-Origin-Opener-Policy</code> and <code>Content-Security-Policy-Report-Only</code>, and no <code>X-Powered-By</code>.</li>
+    <li>Application, Cookies: after signing in, <code>access_token</code> and <code>refresh_token</code> show SameSite <code>Lax</code> (Secure is off on http localhost, on for stage and prod).</li>
+    <li>Use the site normally (connect a wallet, sign in, open a listing, History): everything works as before. Console lines starting "[Report Only]" are the list of what the policy would block; send them to Claude to add to the policy.</li>
+    <li>On stage after deploy: the full flow list from the plan (MetaMask, Phantom, email, Google, USDT buy, Trails buy, list, bulk list, delist, take control, watchlist) with the console open, collecting every report.</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> the site now tells browsers four new safety rules: always use the secure https address; don't say which framework we're built on; don't let other sites reach into our window; and here's the list of places our pages are allowed to load things from. That last list is in "report only" mode for now, so it can't break anything; it just tells us what it would have blocked, and we fix the list before switching it on for real. The sign in cookies are also locked down a little more, until the backend can take them over completely.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Policy builder</td><td>Automated (vitest, 11 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Type check, full suite, lint</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Headers present, cookies Lax, site works, report list</td><td>Manual</td><td>User</td><td>localhost:3002 after a dev server restart</td><td>Pending</td><td>HSTS and Secure only take effect on https (stage)</td></tr>
+    <tr><td>Every wallet flow with reports collected</td><td>Manual</td><td>User</td><td>Stage, after deploy</td><td>Pending</td><td>Needed before phase 7</td></tr>
+  </table>
+</div>
+<div class="phase"><div class="phase-head"><span class="num">7</span><h3>Enforce the CSP</h3><span class="tag todo">Not started</span></div></div>
+<div class="phase"><div class="phase-head"><span class="num">8</span><h3>Final QA and docs</h3><span class="tag todo">Not started</span></div></div>
+
+<h2>Notes for others: status</h2>
+<table>
+  <tr><th>Who</th><th>Items</th><th>Sent</th><th>Answered</th></tr>
+  <tr><td>Backend</td><td>C3, R9, R11, R18</td><td>No</td><td>No</td></tr>
+  <tr><td>DevOps</td><td>C2 Cloudflare, R17, R16, HSTS preload, DNS</td><td>No</td><td>No</td></tr>
+  <tr><td>Reown owner</td><td>R12</td><td>No</td><td>No</td></tr>
+  <tr><td>Design</td><td>R6</td><td>No</td><td>No</td></tr>
+  <tr><td>Legal</td><td>R8</td><td>No</td><td>No</td></tr>
+  <tr><td>Email or IT</td><td>R19 address</td><td>No</td><td>No</td></tr>
+</table>
+</body>
+</html>
