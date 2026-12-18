@@ -92,6 +92,7 @@
       <li><a href="#p0">Phase 0: getting ready</a></li>
       <li><a href="#p1">Phase 1: upgrading Next.js and sharp (C1, R15)</a></li>
       <li><a href="#p2">Phase 2: links no longer bounce to the homepage (C6)</a></li>
+      <li><a href="#p4">Phase 4: titles, homepage heading, sitemap, security.txt (R2 to R7, R19)</a></li>
       <li><a href="#p5">Phase 5: the two History console errors (R10)</a></li>
       <li><a href="#p6">Phase 6: security headers and safer cookies (C2, R13, C3)</a></li>
       <li><a href="#branches">Where the code is right now</a></li>
@@ -176,10 +177,11 @@
     <tr><td>R15</td><td>No dependency check</td><td>Frontend, phase 1</td><td><span class="tag done">Done (npm audit recorded)</span></td></tr>
     <tr><td>C6</td><td>Opening a signed in page from a link landed on the homepage</td><td>Frontend, phase 2</td><td><span class="tag done">Done, committed</span></td></tr>
     <tr><td>R10</td><td>Two red errors on History</td><td>Frontend, phase 5</td><td><span class="tag done">Done, committed</span></td></tr>
-    <tr><td>C2 (part), R13</td><td>Missing security headers; site says it's Next.js</td><td>Frontend, phase 6</td><td><span class="tag wait">Committed 39dad59, browser check pending</span></td></tr>
-    <tr><td>C3 (stopgap)</td><td>Sign in cookies have no safety rules</td><td>Frontend, phase 6</td><td><span class="tag wait">Committed 39dad59, browser check pending</span></td></tr>
+    <tr><td>C2 (part), R13</td><td>Missing security headers; site says it's Next.js</td><td>Frontend, phase 6</td><td><span class="tag done">Committed 39dad59, checked on localhost</span></td></tr>
+    <tr><td>C3 (stopgap)</td><td>Sign in cookies have no safety rules</td><td>Frontend, phase 6</td><td><span class="tag done">Committed 39dad59, checked on localhost</span></td></tr>
     <tr><td>C5</td><td>Watchlist shows made up price drops and alerts</td><td>Frontend, phase 3</td><td><span class="tag todo">Waits for wording</span></td></tr>
-    <tr><td>R2, R3, R4, R5, R7, R19, R6</td><td>Titles, homepage heading and description, sitemap, security.txt, social image</td><td>Frontend, phase 4</td><td><span class="tag todo">Waits for wording</span></td></tr>
+    <tr><td>R2, R3, R4, R5, R7, R19</td><td>Titles, homepage heading and description, sitemap, security.txt</td><td>Frontend, phase 4</td><td><span class="tag wait">Built, not committed</span></td></tr>
+    <tr><td>R6</td><td>Social preview image</td><td>Design, then one line</td><td><span class="tag todo">Waits for the image</span></td></tr>
     <tr><td>C2 (rest)</td><td>Turn the content security policy on for real</td><td>Frontend, phase 7</td><td><span class="tag todo">After phase 6 on stage</span></td></tr>
     <tr><td>C3 (real fix), R9, R11, R18</td><td>Cookies the browser's scripts can't read, session answer, wallet message format, CORS</td><td>Backend</td><td><span class="tag other">Note written, not sent</span></td></tr>
     <tr><td>R12, R16, R17, C2 (Cloudflare)</td><td>Reown project lock, RPC keys, server TLS, Cloudflare</td><td>Reown owner, DevOps</td><td><span class="tag other">Note written, not sent</span></td></tr>
@@ -446,6 +448,126 @@
   </ol>
   <div class="good"><b>Tested:</b> you opened <code>/watchlist</code> signed out, landed on <code>/login?next=%2Fwatchlist</code>, signed in and came back to Watchlist. The main site click through can't be set up on localhost (only the main site's "go to marketplace" click sets the backend's hidden cookie, and the stage main site links to the live marketplace), so it's checked on stage after deploy. Committed as d759087.</div>
 
+  <!-- ===================================================== P4 -->
+  <h2 id="p4">7b. Phase 4: titles, homepage heading, sitemap, security.txt (R2 to R7, R19)</h2>
+  <div class="story"><b>What the audit said.</b> Every listing's browser tab said "Order details" (R3). The homepage title had a typo, ":all" with no space, and the register page said "Marketpalace" (R4). The homepage had no main heading (H1) that Google or a screen reader could read, because the big headline is part of a picture (R5). The Google description promised names are "permanent", which isn't true for .eth (R7). The sitemap told Google to crawl pages that need a sign in (R2). There was no security.txt (R19).</div>
+  <p>All new text here was approved on the wording page first (18 Dec), including your manager's homepage set.</p>
+
+  <h3>Words for this phase</h3>
+  <dl class="terms">
+    <dt>Title and meta description</dt>
+    <dd>The <b>title</b> is the text on the browser tab and the blue headline in Google. The <b>description</b> is the grey text under it in Google. Both sit in the page's hidden <code>&lt;head&gt;</code>; our layouts write them from a small <code>meta</code> object each page passes in.</dd>
+    <dt>H1</dt>
+    <dd>The page's main heading. Google and screen readers use it to understand what the page is about. Each page should have exactly one.</dd>
+    <dt>Visually hidden ("sr only")</dt>
+    <dd>A styling trick that keeps text in the page for screen readers and search engines but shrinks it to nothing on screen. It's the accepted way to label something that's only shown as a picture.</dd>
+    <dt>Sitemap and robots.txt</dt>
+    <dd>Two files for search engines. The <b>sitemap</b> lists the pages we want found; <b>robots.txt</b> lists the ones crawlers should skip. Ours are generated by <code>next-sitemap</code> every time the site is built, from <code>next-sitemap.config.js</code>.</dd>
+    <dt>security.txt</dt>
+    <dd>A small public file at a standard address (<code>/.well-known/security.txt</code>) that tells security researchers how to report a problem to us.</dd>
+  </dl>
+
+  <h3>File 1: <code>src/helpers/marketplace/listingTitle.ts</code> (new)</h3>
+<pre class="code"><span class="n">1</span>const SITE = 'Endless Domains'
+<span class="n">2</span>export const LISTING_TITLE_FALLBACK = `Domain details | ${SITE}`
+<span class="n">3</span>
+<span class="n">4</span>export function listingTabTitle(input: ListingTitleInput | null | undefined): string {
+<span class="n">5</span>  const name = input?.name?.trim()
+<span class="n">6</span>  if (!name) return LISTING_TITLE_FALLBACK
+<span class="n">7</span>  const { status, price, coin } = input ?? {}
+<span class="n">8</span>  if (status === 'active' &amp;&amp; typeof price === 'number' &amp;&amp; Number.isFinite(price) &amp;&amp; price &gt; 0 &amp;&amp; coin) {
+<span class="n">9</span>    return `${name} for sale · ${formatTablePrice(price)} ${coin} | ${SITE}`
+<span class="n">10</span>  }
+<span class="n">11</span>  return `${name} | ${SITE}`
+<span class="n">12</span>}</pre>
+  <ol class="lines">
+    <li><b class="ln">1–2</b>The site name, and the title used when we don't know the name yet: "Domain details | Endless Domains" (approved items 1b and 1d).</li>
+    <li><b class="ln">4</b>Takes the name, the order's status, its price and its coin, or nothing at all while the page is still loading.</li>
+    <li><b class="ln">5–6</b>No name (still loading, or the order wasn't found): use the fallback. <code>?.</code> means "if this exists", so missing data never crashes the page.</li>
+    <li><b class="ln">8</b>Only a listing that's for sale (<code>'active'</code>) with a real price above zero and a known coin gets the price in its title.</li>
+    <li><b class="ln">9</b>Approved item 1a: "vault.eth for sale · 1,250 USDT | Endless Domains". <code>formatTablePrice</code> is the same formatter the listing table uses, so the price matches what you see in the table ("12.50", "1,250", "155.5M").</li>
+    <li><b class="ln">11</b>Approved item 1c: sold, cancelled, expired or no longer valid shows just "vault.eth | Endless Domains", since there's nothing to buy. A for sale listing with an unreadable price lands here too, rather than showing a wrong number.</li>
+  </ol>
+  <p><b>The tests</b> (5) check a for sale title in USDT and USDC, a huge price shortened like the table, the loading fallback, each finished status, and the unreadable price cases.</p>
+
+  <h3>File 2: <code>pages/details/[orderId].tsx</code>, the listing page</h3>
+<pre class="code"><span class="n">1</span><span class="a">  const pageMeta: MetaData = {</span>
+<span class="n">2</span><span class="a">    ...meta,</span>
+<span class="n">3</span><span class="a">    title: listingTabTitle(</span>
+<span class="n">4</span><span class="a">      order</span>
+<span class="n">5</span><span class="a">        ? { name: order.domainName, status: order.status,</span>
+<span class="n">6</span><span class="a">            price: readListingAmounts(order).priceUsd,</span>
+<span class="n">7</span><span class="a">            coin: displayCoinOfRow(order, config.chains) }</span>
+<span class="n">8</span><span class="a">        : null</span>
+<span class="n">9</span><span class="a">    ),</span>
+<span class="n">10</span><span class="a">  }</span>
+<span class="n">11</span><span class="d">      &lt;MainLayout metaInfo={meta}&gt;</span>
+<span class="n">12</span><span class="a">      &lt;MainLayout metaInfo={pageMeta}&gt;</span></pre>
+  <ol class="lines">
+    <li><b class="ln">1–2</b>Copies the page's existing meta (description, page type) with <code>...meta</code>.</li>
+    <li><b class="ln">3</b>Replaces only the title, using the helper above.</li>
+    <li><b class="ln">4–8</b>Once the order has loaded, hand over its name, status, price and coin. <code>readListingAmounts</code> and <code>displayCoinOfRow</code> are the same functions the page already uses to show the price, so the tab can't disagree with the page. Before the order loads: <code>null</code>, so the fallback title.</li>
+    <li><b class="ln">11–12</b>The page has four states (loading or not found, finished, for sale, sold receipt). All four now pass <code>pageMeta</code> instead of the fixed <code>meta</code>.</li>
+    <li><b class="ln">note</b>The order loads in the browser, so this fixes the tab and links shared from a browser. What Google reads for listings is the separate R14 project.</li>
+  </ol>
+
+  <h3>File 3 and 4: the homepage and register titles</h3>
+<pre class="code"><span class="n">1</span><span class="c">// pages/index.tsx</span>
+<span class="n">2</span><span class="d">  title: 'Endless Domains | Web3 domain management platform &amp; Marketplace:all in one place',</span>
+<span class="n">3</span><span class="a">  title: 'Buy and Resell Web3 Domains | Endless Domains Marketplace',</span>
+<span class="n">4</span><span class="d">  description: 'Buy and sell Web3 domains like .crypto, ... permanent, future-proof Web3 TLDs ...',</span>
+<span class="n">5</span><span class="a">  description: 'The secondary marketplace for Web3 domains. Buy .eth, .x, .crypto and more from their owners, or list your own names for resale and set your price.',</span>
+<span class="n">6</span><span class="c">// pages/register/index.tsx</span>
+<span class="n">7</span><span class="d">    title: 'Register for a New Endless Domains Marketpalace Account',</span>
+<span class="n">8</span><span class="a">    title: 'Create Your Endless Domains Marketplace Account',</span>
+<span class="n">9</span><span class="d">    description: 'Join Endless Domains Marketpalace and claim your Web3 domains. ...',</span>
+<span class="n">10</span><span class="a">    description: 'Create your Endless Domains Marketplace account to buy Web3 domains from their owners or list your own names for resale.',</span></pre>
+  <ol class="lines">
+    <li><b class="ln">2–3</b>The homepage title (R4): your manager's text, 57 characters, short enough that Google shows it whole. The ":all" typo is gone with the old title.</li>
+    <li><b class="ln">4–5</b>The Google description (R7): 147 characters, shown in full. It no longer promises "permanent" names.</li>
+    <li><b class="ln">7–10</b>The register page (R4): the manager's title and our matching description. "Marketpalace" is fixed, and "claim your Web3 domains" is gone because it sounded like registering new names, which we don't do.</li>
+  </ol>
+
+  <h3>File 5: <code>MarketplaceHero.tsx</code> and its styles, the hidden H1 (R5)</h3>
+<pre class="code"><span class="n">1</span><span class="d">  return &lt;div className={styles.hero} /&gt;</span>
+<span class="n">2</span><span class="a">  return (</span>
+<span class="n">3</span><span class="a">    &lt;div className={styles.hero}&gt;</span>
+<span class="n">4</span><span class="a">      &lt;h1 className={styles.srOnly}&gt;Buy and resell Web3 domains&lt;/h1&gt;</span>
+<span class="n">5</span><span class="a">    &lt;/div&gt;</span>
+<span class="n">6</span><span class="a">  )</span>
+<span class="n">7</span>
+<span class="n">8</span><span class="a">.srOnly {</span>
+<span class="n">9</span><span class="a">  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;</span>
+<span class="n">10</span><span class="a">  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;</span>
+<span class="n">11</span><span class="a">}</span></pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Before: the hero was an empty box whose background picture contains the headline, so there was no text at all.</li>
+    <li><b class="ln">4</b>Now the box holds a real H1 with the approved text. It's the only H1 on the homepage, and only the homepage uses this hero.</li>
+    <li><b class="ln">8–11</b>The "visually hidden" recipe: the heading is taken out of the layout (<code>absolute</code>), squeezed to 1 pixel, and everything outside that pixel is cut off. Screen readers and Google still read it; people see the hero exactly as before.</li>
+  </ol>
+
+  <h3>File 6: <code>next-sitemap.config.js</code> (R2)</h3>
+  <p>Two lists were extended with the pages that need a sign in: <code>/profile</code>, <code>/watchlist</code>, <code>/history</code>, <code>/portfolio</code>, <code>/notifications</code>, <code>/seller-hub</code>, <code>/receipt</code>, and the internal <code>/design-preview</code>.</p>
+  <ol class="lines">
+    <li><b class="ln">exclude</b>Pages left out of the sitemap, each with its sub pages (<code>'/profile/*'</code> and so on). <code>/portfolio</code> and <code>/notifications</code> live on other branches and are listed ahead of time.</li>
+    <li><b class="ln">disallow</b>The same pages in robots.txt, so crawlers skip them even if they find a link. Before, Google crawled them and only saw a sign in redirect.</li>
+    <li><b class="ln">note</b>Both files are generated at build time, so the change shows after the next build.</li>
+  </ol>
+
+  <h3>File 7: <code>public/.well-known/security.txt</code> (R19, new)</h3>
+<pre class="code"><span class="n">1</span>Contact: mailto:security@endlessdomains.io
+<span class="n">2</span>Expires: 2027-12-17T00:00:00.000Z
+<span class="n">3</span>Preferred-Languages: en
+<span class="n">4</span>Canonical: https://marketplace.endlessdomains.io/.well-known/security.txt</pre>
+  <ol class="lines">
+    <li><b class="ln">1</b>Where to send a security report. This mailbox has to exist; creating it is in the email note (R19).</li>
+    <li><b class="ln">2</b>The standard requires an expiry, so researchers know the file is still current. It needs renewing before December 2027.</li>
+    <li><b class="ln">3</b>Reports in English.</li>
+    <li><b class="ln">4</b>The file's own official address, so a copy elsewhere can be spotted.</li>
+    <li><b class="ln">public</b>Anything in <code>public/</code> is served as is, so it appears at <code>/.well-known/security.txt</code> with no code.</li>
+  </ol>
+  <div class="plain"><b>Not built on purpose:</b> the homepage intro (approved, but it must be visible, and where it goes is a design decision) and R6 (waits for design's 1200×630 image). <b>Where it stands:</b> built, tsc clean, 532 tests pass (5 new), not committed; waiting for your check on localhost.</div>
+
   <!-- ===================================================== P5 -->
   <h2 id="p5">8. Phase 5: the two History console errors (R10)</h2>
   <div class="story"><b>What the auditors saw</b> on the History page console: "[trails] could not read running purchases: Failed to fetch" and "Failed to update pending domains". They guessed the two addresses were missing on live or blocked by CORS.</div>
@@ -647,7 +769,7 @@
   <table>
     <tr><th>Branch</th><th>Commits</th><th>Pushed?</th></tr>
     <tr><td><code>nextjs-upgrade</code></td><td>3e8fb8c Next.js 15.5.31 and sharp 0.35.6 (phase 1)</td><td>No</td></tr>
-    <tr><td><code>fix/audit-14dec</code> (your project is on it)</td><td>d759087 C6 (phase 2) · c5103ee R10 (phase 5) · 39dad59 headers and cookies (phase 6)</td><td>No</td></tr>
+    <tr><td><code>fix/audit-14dec</code> (your project is on it)</td><td>d759087 C6 (phase 2) · c5103ee R10 (phase 5) · 39dad59 headers and cookies (phase 6) · phase 4 uncommitted</td><td>No</td></tr>
   </table>
   <p>Not code, never committed: this page, the plan, the progress log, the wording page and the notes for others, all in <code>dev-docs/code-review/</code>.</p>
 
@@ -655,7 +777,7 @@
   <h2 id="next">11. What's left and who does it</h2>
   <table>
     <tr><th>What</th><th>Waiting on</th></tr>
-    <tr><td>Check phase 6 on localhost (committed already as 39dad59)</td><td>You</td></tr>
+    <tr><td>Phase 6 full wallet flow check on stage, collecting "[Report Only]" lines</td><td>You, after pushing</td></tr>
     <tr><td>Build and click through <code>nextjs-upgrade</code></td><td>You</td></tr>
     <tr><td>Is the server's default Node 20.9 or newer?</td><td>DevOps (message in the notes file)</td></tr>
     <tr><td>Approve the wording page, and pick a spot for the homepage intro</td><td>You, design</td></tr>

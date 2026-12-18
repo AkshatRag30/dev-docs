@@ -166,7 +166,46 @@
   </table>
 </div>
 <div class="phase"><div class="phase-head"><span class="num">3</span><h3>C5: no fake numbers on a real watchlist</h3><span class="tag todo">Not started</span></div><p class="meta">Waits for wording item 5.</p></div>
-<div class="phase"><div class="phase-head"><span class="num">4</span><h3>Titles, H1, description, sitemap, security.txt, social image</h3><span class="tag todo">Not started</span></div><p class="meta">Waits for wording items 1 to 4 and 6, and the security.txt address.</p></div>
+<div class="phase">
+  <div class="phase-head"><span class="num">4</span><h3>Titles, H1, description, sitemap, security.txt, social image</h3><span class="tag wait">Built, not committed</span></div>
+  <p class="meta">18 Dec 2026 · branch <code>fix/audit-14dec</code>, on top of 39dad59 · wording page approved by the user the same day (all items, incl. the manager's homepage set and our register description)</p>
+  <h4>Built</h4>
+  <ul>
+    <li><b>R3, listing tab titles</b>: new pure helper <code>src/helpers/marketplace/listingTitle.ts</code> (<code>listingTabTitle</code>, 5 tests). <code>pages/details/[orderId].tsx</code> builds one title per order and every state of the page uses it: for sale "vault.eth for sale · 1,250 USDT | Endless Domains" (same short price as the listing table, the order's own coin, USDT or USDC); loading or not found "Domain details | Endless Domains"; sold, cancelled, expired or invalid "vault.eth | Endless Domains". A price that can't be read gives just the name.</li>
+    <li><b>R4 and R7, homepage</b> (<code>pages/index.tsx</code>): title "Buy and Resell Web3 Domains | Endless Domains Marketplace" and the 147 character "secondary marketplace" description (manager's set). The ":all" typo and the "permanent" promise are gone.</li>
+    <li><b>R4, register</b> (<code>pages/register/index.tsx</code>): title "Create Your Endless Domains Marketplace Account" (manager) and our description; "Marketpalace" and "claim your Web3 domains" are gone.</li>
+    <li><b>R5, homepage H1</b>: <code>MarketplaceHero</code> now holds an <code>&lt;h1&gt;</code> "Buy and resell Web3 domains", visually hidden with a new <code>.srOnly</code> class in its module. The hero looks the same. It's the only H1 on the homepage, and only the homepage uses the hero.</li>
+    <li><b>R2, sitemap and robots</b> (<code>next-sitemap.config.js</code>): the sitemap leaves out <code>/profile</code>, <code>/watchlist</code>, <code>/history</code>, <code>/portfolio</code>, <code>/notifications</code>, <code>/seller-hub</code>, <code>/receipt</code> and <code>/design-preview</code> (with sub pages), and robots.txt disallows them. Listing pages wait for R14.</li>
+    <li><b>R19, security.txt</b>: <code>public/.well-known/security.txt</code>, exactly as approved (Contact security@endlessdomains.io, Expires 2027-12-17, English, Canonical URL).</li>
+  </ul>
+  <h4>Not built, on purpose</h4>
+  <ul>
+    <li><b>The homepage intro</b> (52 words, manager's): approved, but it must be visible and its place on the page is a design decision. Built once a spot is picked.</li>
+    <li><b>R6, social image</b>: waits for design's 1200×630 PNG; then one line in <code>src/utils/constants.ts</code>.</li>
+    <li><b>security.txt mailbox</b>: the file names security@endlessdomains.io; the email note (R19) asks IT to create it. Until it exists, reports to it bounce.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>tsc --noEmit</code>: clean. <code>vitest run</code>: 41 files, 532 tests, all pass (5 new). <code>eslint</code> on the changed files: 0 errors, 1 warning (an unused <code>logout</code> in <code>pages/index.tsx</code>, already on uat).</li>
+  </ul>
+  <h4>For the user to check on localhost:3002</h4>
+  <ol>
+    <li>Homepage tab reads "Buy and Resell Web3 Domains | Endless Domains Marketplace"; the hero looks unchanged; DevTools, Elements, search <code>&lt;h1</code>: one, "Buy and resell Web3 domains".</li>
+    <li>Open a listing for sale: the tab reads "name for sale · price coin | Endless Domains". A sold or cancelled one: "name | Endless Domains".</li>
+    <li><code>/register</code> tab: "Create Your Endless Domains Marketplace Account".</li>
+    <li><code>localhost:3002/.well-known/security.txt</code> shows the four lines.</li>
+    <li>Sitemap and robots.txt only change at build time: check <code>public/sitemap.xml</code> and <code>public/robots.txt</code> after the next build.</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> the browser tab on a listing now says which name it is and its price, instead of "Order details" on every one. The homepage and register page have the new approved titles and Google description, with the typos and the "permanent" promise gone. The homepage now has a proper headline that Google and screen readers can read, without changing how it looks. Search engines are told not to crawl pages that need a sign in, and security researchers have a standard file telling them how to reach us.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Listing title helper</td><td>Automated (vitest, 5 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Type check, full suite, lint</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Tab titles, H1, security.txt</td><td>Manual</td><td>User</td><td>localhost:3002</td><td>Pending</td><td>None</td></tr>
+    <tr><td>Sitemap and robots.txt</td><td>Manual</td><td>User</td><td>After a build</td><td>Pending</td><td>Claude doesn't build</td></tr>
+  </table>
+</div>
 <div class="phase">
   <div class="phase-head"><span class="num">5</span><h3>R10: the two History errors</h3><span class="tag wait">Committed locally c5103ee</span></div>
   <p class="meta">17 Dec 2026 · branch <code>fix/audit-14dec</code>, checked out in the project, on top of C6 (d759087)</p>
@@ -208,7 +247,7 @@
   </table>
 </div>
 <div class="phase">
-  <div class="phase-head"><span class="num">6</span><h3>Security headers, step one, and the C3 stopgap</h3><span class="tag wait">Committed locally 39dad59, browser check pending</span></div>
+  <div class="phase-head"><span class="num">6</span><h3>Security headers, step one, and the C3 stopgap</h3><span class="tag wait">Committed locally 39dad59, checked on localhost; stage flow pass before phase 7</span></div>
   <p class="meta">17 Dec 2026 · branch <code>fix/audit-14dec</code>, on top of c5103ee</p>
   <h4>Built</h4>
   <ul>
@@ -239,7 +278,10 @@
     <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
     <tr><td>Policy builder</td><td>Automated (vitest, 11 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
     <tr><td>Type check, full suite, lint</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
-    <tr><td>Headers present, cookies Lax, site works, report list</td><td>Manual</td><td>User</td><td>localhost:3002 after a dev server restart</td><td>Pending</td><td>HSTS and Secure only take effect on https (stage)</td></tr>
+    <tr><td>Headers present (HSTS, COOP, CSP Report Only with the stage API, the old four kept), no X-Powered-By</td><td>Manual</td><td>User</td><td>localhost:3002 after a dev server restart, 18 Dec</td><td>Pass (dev policy carries 'unsafe-eval' and ws: as designed)</td><td>HSTS only takes effect on https (stage)</td></tr>
+    <tr><td>access_token and refresh_token: path /, SameSite Lax</td><td>Manual</td><td>User</td><td>localhost:3002, 18 Dec</td><td>Pass (Secure off on http localhost, as designed)</td><td>Secure to be seen on stage</td></tr>
+    <tr><td>"[Report Only]" lines collected while clicking around</td><td>Manual</td><td>User</td><td>localhost:3002, 18 Dec</td><td>One source only: <code>cca-lite.coinbase.com</code> (<code>/metrics</code>, <code>/amp</code>), Coinbase's own telemetry from the Coinbase Wallet SDK and Base Account libraries that Reown loads. Left off the policy on purpose (third party tracking, no feature depends on it); retest connecting with Coinbase Wallet when phase 7 enforces, add it back if anything misbehaves</td><td>None</td></tr>
+    <tr><td>Site works normally: homepage, a listing, wallet connect, History, Watchlist, sign out and in</td><td>Manual</td><td>User</td><td>localhost:3002, 18 Dec</td><td>Pass</td><td>Full wallet flow list (buy, list, delist, take control, Trails) on stage before phase 7</td></tr>
     <tr><td>Every wallet flow with reports collected</td><td>Manual</td><td>User</td><td>Stage, after deploy</td><td>Pending</td><td>Needed before phase 7</td></tr>
   </table>
 </div>
