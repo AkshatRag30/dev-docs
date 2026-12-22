@@ -67,7 +67,7 @@
 </div>
 
 <div class="phase">
-  <div class="phase-head"><span class="num">1</span><h3>Dependencies (C1, R15) on nextjs-upgrade</h3><span class="tag wait">Built, waiting for the user's build and smoke test</span></div>
+  <div class="phase-head"><span class="num">1</span><h3>Dependencies (C1, R15) on nextjs-upgrade</h3><span class="tag wait">Committed 3e8fb8c, pushed; build and smoke test passed 21 Dec; stage Node 20.18.0 confirmed 22 Dec, safe to merge to uat; prod Node still to confirm</span></div>
   <p class="meta"><b>Committed locally 17 Dec as 3e8fb8c on <code>nextjs-upgrade</code> (not pushed).</b> The scratch worktree was removed afterwards, so the branch can be checked out in the main project.</p>
   <p class="meta">17 Dec 2026 · not committed · worktree in Claude's scratch folder (<code>scratchpad/nextjs-upgrade</code>), so the user's checkout and dev server on 3002 were never touched</p>
   <h4>Built</h4>
@@ -115,8 +115,8 @@
     <tr><td>Unit tests</td><td>Automated (vitest, 502)</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>No UI tests exist</td></tr>
     <tr><td>Lint</td><td>Automated (eslint)</td><td>Claude</td><td>Worktree</td><td>No new errors</td><td>2 errors on uat already</td></tr>
     <tr><td>npm audit</td><td>Automated</td><td>Claude</td><td>Worktree</td><td>Next and sharp clean</td><td>Wallet library findings remain (follow up)</td></tr>
-    <tr><td>Build</td><td>Manual</td><td>User</td><td>Local</td><td>Pending</td><td>Claude doesn't run builds</td></tr>
-    <tr><td>Smoke test (images, wallets, buy, list)</td><td>Manual</td><td>User</td><td>Local, then stage</td><td>Pending</td><td>Server Node version unconfirmed</td></tr>
+    <tr><td>Build</td><td>Manual</td><td>User</td><td>Local, <code>npm ci</code> then <code>npm run build</code>, Node 22.18, 21 Dec</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Smoke test (homepage images, listing, My Domains, Watchlist, History, Profile, wallet connect, buy drawer, dark mode)</td><td>Manual</td><td>User</td><td>Local dev server, 21 Dec</td><td>Pass</td><td>Stage run after deploy; server Node version still unconfirmed (DevOps D1)</td></tr>
   </table>
 </div>
 <div class="phase">
@@ -165,9 +165,48 @@
     <tr><td>Main site session only (deep link stays put), Google sign in, off site <code>next</code></td><td>Manual</td><td>User</td><td>Stage, after deploy</td><td>Pending</td><td>Not testable on localhost: Google sign in is off there, and only <code>redirectauth/redirect</code> (main site click through) sets the session cookie; the stage main site's Marketplace link points at the live marketplace (main website setting, to report)</td></tr>
   </table>
 </div>
-<div class="phase"><div class="phase-head"><span class="num">3</span><h3>C5: no fake numbers on a real watchlist</h3><span class="tag todo">Not started</span></div><p class="meta">Waits for wording item 5.</p></div>
 <div class="phase">
-  <div class="phase-head"><span class="num">4</span><h3>Titles, H1, description, sitemap, security.txt, social image</h3><span class="tag wait">Built, not committed</span></div>
+  <div class="phase-head"><span class="num">3</span><h3>C5: no fake numbers on a real watchlist</h3><span class="tag wait">Committed locally 41f45ff (wording 5c approved 21 Dec)</span></div>
+  <p class="meta">21 Dec 2026 · branch <code>fix/audit-14dec</code>, on top of the uncommitted phase 4 · wording item 5 approved 18 Dec (hide both panels on a real list, keep them on the signed out sample)</p>
+  <h4>Built</h4>
+  <ul>
+    <li><b>New pure helper</b> <code>src/helpers/marketplace/watchlistMockLayer.ts</code>: <code>layerWatchlistMocks(items, layer, isMock)</code> fills saved price, change, crown and alert from the sample data only when the list is the signed out sample; on a real list it clears all four, whatever comes in. <code>changeSinceSaved</code> is the percent change, moved out of the hook. 6 tests.</li>
+    <li><b><code>useWatchlistData</code></b>: the mock hooks (<code>useWatchlistInsights</code>, <code>useWatchlistAlerts</code>) now only receive the sample list, so they compute nothing for a real one, and the merge goes through the helper.</li>
+    <li><b><code>pages/watchlist</code></b> (revised 21 Dec, user): first built with Needs a look and Alerts hidden on a real list, per wording 5a. The rail then held only Overview and looked empty, so the user chose to keep both panels with their honest empty state. Both render again; <code>WatchlistAlertsPanel</code> takes a new <code>comingSoon</code> prop, set on a real list, which swaps its top line from the email promise to a coming soon line (wording item 5c, <b>waiting for approval</b>).</li>
+  </ul>
+  <h4>What a real signed in user now sees</h4>
+  <ul>
+    <li>No "Down N% since you saved it" anywhere. Needs a look shows "No price drops right now."; Alerts shows the coming soon line and "No alerts set yet."; Overview stays.</li>
+    <li>The hero line no longer says "N names dropped in price" (it was counting the fake drops); it still says how many were sold, which is real.</li>
+    <li>Overview "Alerts set" reads 0 and every bell is an outline, which is true. The Price drops tab was already hidden; the "biggest drop" sort falls back to newest first.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>The Watchlist page passes <code>mockWhenSignedOut: false</code> and the route is protected, so on this page the sample never shows; every visitor sees the honest empty panels until the backend stores saved prices and alerts. The helper still keeps the sample path.</li>
+    <li>Both panels are in Figma and stay on the page (21 Dec revision), so nothing Figma draws is hidden.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>vitest run</code> on the new test file: 6 of 6 pass. <code>tsc --noEmit</code>: no errors in the watchlist files. <code>eslint</code> on the changed files: 0 errors, 1 warning (unused <code>WatchlistNotice</code> import in <code>pages/watchlist/index.tsx</code>, already on uat). Layering grep on the new helper: clean.</li>
+  </ul>
+  <h4>For the user to check on localhost:3002</h4>
+  <ol>
+    <li>Signed in, open <code>/watchlist</code> with a few names saved: no Needs a look or Alerts panel in the right rail, no "since you saved it" text, no "dropped in price" in the hero.</li>
+    <li>The list, prices, statuses, Buy Now, the heart and undo still work.</li>
+    <li>Light and dark, at 390, 834, 1024 and 1440 wide (the rail moves under the list on mobile and tablet).</li>
+  </ol>
+  <p class="plain"><b>In plain words:</b> signed in users were seeing price drops and alerts that were invented for the design. Those numbers now only feed the demo list, and the two panels built from them are hidden on a real watchlist until the backend actually stores saved prices and alerts. Everything real on the page is unchanged.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Mock layer helper</td><td>Automated (vitest, 6 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Type check, lint, layering grep</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>Full suite not rerun yet</td></tr>
+    <tr><td>Production build</td><td>Manual</td><td>User</td><td>Local <code>npm run build</code>, 21 Dec</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Real watchlist, both themes, four widths</td><td>Manual</td><td>User</td><td>localhost:3002</td><td>Pending</td><td>None</td></tr>
+  </table>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">4</span><h3>Titles, H1, description, sitemap, security.txt, social image</h3><span class="tag wait">Committed locally d1a29ff; intro waits for design (social image done 21 Dec, see 4b)</span></div>
   <p class="meta">18 Dec 2026 · branch <code>fix/audit-14dec</code>, on top of 39dad59 · wording page approved by the user the same day (all items, incl. the manager's homepage set and our register description)</p>
   <h4>Built</h4>
   <ul>
@@ -181,7 +220,7 @@
   <h4>Not built, on purpose</h4>
   <ul>
     <li><b>The homepage intro</b> (52 words, manager's): approved, but it must be visible and its place on the page is a design decision. Built once a spot is picked.</li>
-    <li><b>R6, social image</b>: waits for design's 1200×630 PNG; then one line in <code>src/utils/constants.ts</code>.</li>
+    <li><b>R6, social image</b>: waited for design's 1200×630 PNG. <b>Done 21 Dec</b>, see the R6 entry below.</li>
     <li><b>security.txt mailbox</b>: the file names security@endlessdomains.io; the email note (R19) asks IT to create it. Until it exists, reports to it bounce.</li>
   </ul>
   <h4>Checks</h4>
@@ -203,7 +242,8 @@
     <tr><td>Listing title helper</td><td>Automated (vitest, 5 new)</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
     <tr><td>Type check, full suite, lint</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
     <tr><td>Tab titles, H1, security.txt</td><td>Manual</td><td>User</td><td>localhost:3002</td><td>Pending</td><td>None</td></tr>
-    <tr><td>Sitemap and robots.txt</td><td>Manual</td><td>User</td><td>After a build</td><td>Pending</td><td>Claude doesn't build</td></tr>
+    <tr><td>Production build (phases 3 and 4 together)</td><td>Manual</td><td>User</td><td>Local <code>npm run build</code>, 21 Dec</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Sitemap and robots.txt</td><td>Manual + compared by Claude</td><td>User built, Claude compared</td><td>Generated <code>public/sitemap.xml</code> and <code>public/robots.txt</code>, 21 Dec</td><td>Pass: sitemap holds only / and /privacy-policy; robots disallows every signed in page</td><td>Recheck on stage after deploy</td></tr>
   </table>
 </div>
 <div class="phase">
@@ -285,6 +325,54 @@
     <tr><td>Every wallet flow with reports collected</td><td>Manual</td><td>User</td><td>Stage, after deploy</td><td>Pending</td><td>Needed before phase 7</td></tr>
   </table>
 </div>
+<div class="phase">
+  <div class="phase-head"><span class="num">4b</span><h3>R6: the link preview picture (21 Dec)</h3><span class="tag wait">Committed 723a58e on fix/audit-14dec, cherry picked onto portfolio as 502f1f4; both pushed 21 Dec</span></div>
+  <h4>Built</h4>
+  <ul>
+    <li><code>public/assets/img/og-image.png</code>: design's image, 1200×630 PNG, 96 KB, the Endless Domains mark and name in white on solid black.</li>
+    <li><code>src/utils/constants.ts</code>: <code>DEFAULT_OG_IMAGE</code> now points at <code>og-image.png</code> instead of <code>logo.svg</code>, with a comment saying why. Both layouts (<code>main-layout</code> and <code>template/layout</code>) read it for <code>og:image</code> and <code>twitter:image</code>, so every page that doesn't set its own picture gets it.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>The first export (same file name) had a transparent background with white text, which disappears on apps that fill transparency with white. Design sent a second export on solid black; that one is used.</li>
+    <li>Also on <code>portfolio</code> (user, 21 Dec), so the /u seller pages get the picture as soon as portfolio reaches uat (Mohit's review nit on link previews). The same commit on both branches merges into uat without a conflict.</li>
+    <li>Kept under 300 KB, as WhatsApp tends to skip bigger preview images.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>Image read with sharp: 1200×630, PNG, every pixel fully opaque, 96,521 bytes; the committed file is byte identical to the download.</li>
+    <li>Page source on localhost:3002 for <code>/</code> and <code>/u/akshatrag</code> on <code>fix/audit-14dec</code>, and <code>/u/akshatrag</code> on <code>portfolio</code>: <code>og:image</code> and <code>twitter:image</code> are <code>https://marketplace.endlessdomains.io/assets/img/og-image.png</code>. <code>/assets/img/og-image.png</code> serves 200, image/png, 96,521 bytes.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> when someone shares a marketplace link in WhatsApp, X, Slack or LinkedIn, the card under the link now has a picture. Before, the picture was our logo as an SVG file, which those apps don't show, so the card had no image. The tags point at the live site's address, so the picture only appears in real cards once this is deployed.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Image size, shape, transparency</td><td>Automated (sharp)</td><td>Claude</td><td>Local</td><td>Pass on the second export; the first failed (transparent)</td><td>None</td></tr>
+    <tr><td>Preview tags in the page source, image served</td><td>Automated (curl)</td><td>Claude</td><td>localhost:3002, both branches, 21 Dec</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Real card in WhatsApp, Slack, X (or opengraph.xyz)</td><td>Manual</td><td>User</td><td>Stage or prod, after deploy</td><td>Pending</td><td>Crawlers can't reach localhost; apps cache old cards for a while</td></tr>
+  </table>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">+</span><h3>Header account menu and uat merge (22 Dec, user request, not an audit item)</h3><span class="tag wait">Committed 22f6873, a0b51e7 and 60622f0 (log out in a centered square modal), pushed</span></div>
+  <h4>Built</h4>
+  <ul>
+    <li><code>layouts/header/AccountMenu.tsx</code> and styles: the address opens a menu (My wallets, Log out); on phones a wallet icon button with an arrow (Figma 34:1043's wallet chip, drawn as the header's small button) opens the same menu; Log out asks first ("Log out?", outlined Cancel, red Log out). Signed in without a wallet, "Logout" asks too.</li>
+    <li>Logout removed from <code>MarketplaceSidebar</code> and <code>MobileDrawerMenu</code>. <code>PrimaryButton</code> gained optional <code>ariaExpanded</code> and <code>ariaHasPopup</code>; <code>ConfirmDrawer</code> gained an optional <code>cancelVariant="secondary"</code>, used only here.</li>
+    <li>Merge of uat (with portfolio) into the branch, a0b51e7: the homepage banner kept both the hidden H1 (R5) and the banner lights animation.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>User, 22 Dec: menu keeps My wallets; the mobile drawer loses Logout too; no wallet keeps "Logout" with the confirm step; wording approved.</li>
+    <li>The old 36×30 chip image looked out of place, so the phone button is the same small primary button as the address, matching both themes.</li>
+  </ul>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Type check, full suite (45 files, 595 tests), lint on changed files</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Homepage after the merge: hidden H1 and the lights SVG present</td><td>Automated (curl)</td><td>Claude</td><td>localhost:3002</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Menu, mobile wallet button, log out confirm in light and dark</td><td>Manual</td><td>User</td><td>localhost:3002</td><td>Seen by the user while building (arrow and shape fixed after feedback)</td><td>Full pass on stage after deploy</td></tr>
+  </table>
+</div>
 <div class="phase"><div class="phase-head"><span class="num">7</span><h3>Enforce the CSP</h3><span class="tag todo">Not started</span></div></div>
 <div class="phase"><div class="phase-head"><span class="num">8</span><h3>Final QA and docs</h3><span class="tag todo">Not started</span></div></div>
 
@@ -294,7 +382,7 @@
   <tr><td>Backend</td><td>C3, R9, R11, R18</td><td>No</td><td>No</td></tr>
   <tr><td>DevOps</td><td>C2 Cloudflare, R17, R16, HSTS preload, DNS</td><td>No</td><td>No</td></tr>
   <tr><td>Reown owner</td><td>R12</td><td>No</td><td>No</td></tr>
-  <tr><td>Design</td><td>R6</td><td>No</td><td>No</td></tr>
+  <tr><td>Design</td><td>R6</td><td>Yes</td><td>Yes, image received and added 21 Dec</td></tr>
   <tr><td>Legal</td><td>R8</td><td>No</td><td>No</td></tr>
   <tr><td>Email or IT</td><td>R19 address</td><td>No</td><td>No</td></tr>
 </table>

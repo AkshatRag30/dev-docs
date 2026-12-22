@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your portfolio: Sold History when Public portfolio is off</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .new { background:#e7ecff; color:var(--blue); } .alt { background:#fdf3e0; color:#976301; }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .frame.dark .list { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .muted, .frame.dark .empty p.b { color:#a3a1b5; }
+  .frame.dark .tabs span { color:#a3a1b5; } .frame.dark .tabs span.on { background:#fff; color:#000; }
+  .frame.dark .num { background:#2a2a2e; color:#fff; }
+  .frame.dark .btn.ghost { color:#fff; border-color:#3a3a40; }
+  .list { border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .tabs { display:flex; gap:16px; align-items:center; font-size:14px; margin-bottom:6px; }
+  .tabs span { color:var(--muted); }
+  .tabs span.on { background:var(--ink); color:#fff; border-radius:6px; padding:5px 12px; }
+  .num { display:inline-block; background:var(--soft); color:var(--ink); border-radius:99px; font-size:11px; padding:0 7px; margin-left:4px; }
+  .empty { text-align:center; padding:30px 12px 18px; }
+  .empty p { margin:0 0 4px; }
+  .empty p.t { font-weight:700; font-size:16px; }
+  .empty p.b { color:var(--muted); font-size:14px; }
+  .badge { display:inline-block; font-size:11px; font-weight:700; color:#fff; background:var(--blue); border-radius:99px; padding:2px 10px; margin-bottom:8px; }
+  .btn { display:inline-block; margin-top:12px; padding:8px 16px; border-radius:8px; font-weight:600; font-size:14px; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  mark { background:#e7ecff; color:var(--blue); border-radius:4px; padding:0 3px; }
+  .frame.dark mark { background:#1e2340; color:#8f9bff; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+</style>
+</head>
+<body>
+<h1>Your portfolio: Sold History when Public portfolio is off</h1>
+<p class="meta">22 Dec 2026. One message on your own portfolio page (<code>/portfolio</code>), Sold History tab. Waiting for approval.</p>
+
+<div class="note"><strong>Why it changes:</strong> your own page now reads your sold names from your public page, because the My Domains list drops a name once it leaves your wallet. The public page only answers while <strong>Public portfolio</strong> is switched on (Profile, Preferences). While it's off, Sold History has nothing to show. Today it says "Your sales will show here once sales history is available" with a Coming soon badge, which was written for a backend that wasn't ready and now reads as if the feature is missing. The new message says what to do instead, in the same words the Endless Score tile already uses ("Turn on Public portfolio to see your score").</div>
+
+<h2>The Sold History tab, Public portfolio off</h2>
+<p class="why">Light theme. The tab shows no count while there's no list, as today.</p>
+<div class="pair">
+  <div><span class="tag old">Now</span>
+    <div class="frame"><div class="list">
+      <div class="tabs"><span>All</span><span>Listing <i class="num">0</i></span><span class="on">Sold History</span><span>Offer Receive</span></div>
+      <div class="empty"><span class="badge">Coming soon</span><p class="b">Your sales will show here once sales history is available.</p></div>
+    </div></div>
+  </div>
+  <div><span class="tag new">New (option A, recommended)</span>
+    <div class="frame"><div class="list">
+      <div class="tabs"><span>All</span><span>Listing <i class="num">0</i></span><span class="on">Sold History</span><span>Offer Receive</span></div>
+      <div class="empty"><p class="t"><mark>Turn on Public portfolio to see your sales</mark></p><p class="b"><mark>Your sales list comes from your public page.</mark></p><span class="btn ghost"><mark>Open Preferences</mark></span></div>
+    </div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:12px">Option A, dark theme:</p>
+<div class="frame dark"><div class="list">
+  <div class="tabs"><span>All</span><span>Listing <i class="num">0</i></span><span class="on">Sold History</span><span>Offer Receive</span></div>
+  <div class="empty"><p class="t"><mark>Turn on Public portfolio to see your sales</mark></p><p class="b"><mark>Your sales list comes from your public page.</mark></p><span class="btn ghost"><mark>Open Preferences</mark></span></div>
+</div></div>
+<p class="why" style="margin-top:10px">The button goes to Profile, Preferences tab, where the Public portfolio switch is. It uses the same transparent button as the Retry button in the list's error state. The Coming soon badge goes, since nothing is coming: the seller just needs to switch the page on.</p>
+
+<h2>Option B (shorter, no button)</h2>
+<div class="frame"><div class="list">
+  <div class="tabs"><span>All</span><span>Listing <i class="num">0</i></span><span class="on">Sold History</span><span>Offer Receive</span></div>
+  <div class="empty"><p class="b"><mark>Turn on Public portfolio to see your sales here.</mark></p></div>
+</div></div>
+<p class="why" style="margin-top:10px">One line, matching the score tile word for word. Less to read, but the seller has to find the switch on their own.</p>
+
+<h2>When each message shows</h2>
+<table>
+<tr><th>Situation</th><th>Sold History shows</th><th>Domains sold tile</th></tr>
+<tr><td>Public portfolio on, sold list loaded</td><td>Your sold names (unchanged)</td><td>Count of the list, for example 10</td></tr>
+<tr><td>Public portfolio on, no sales</td><td>"No sales yet / Names you sell will show here." (unchanged)</td><td>0</td></tr>
+<tr><td><strong>Public portfolio off</strong></td><td><strong>The new message above</strong></td><td>Your account's sale count, for example 15 (unchanged)</td></tr>
+<tr><td>Public portfolio on, but the sold list failed to load</td><td>The list's existing error: "We couldn't load these names / Check your connection and try again." with Retry. No new wording; it replaces the old Coming soon line here too.</td><td>Your account's sale count</td></tr>
+</table>
+
+<h2>To decide</h2>
+<table>
+<tr><th>Question</th><th>Recommended</th></tr>
+<tr><td>Option A (title, line and button) or option B (one line)?</td><td>A: it says why and takes the seller straight to the switch.</td></tr>
+<tr><td>Button text: "Open Preferences" or "Go to Preferences"?</td><td>"Open Preferences"</td></tr>
+</table>
+</body>
+</html>

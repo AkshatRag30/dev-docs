@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header account menu and log out: wording for approval</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; --red:#b4232c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .new { background:#e7ecff; color:var(--blue); }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .frame.dark .card, .frame.dark .tile { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .muted { color:#a3a1b5; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card h3 { margin:0 0 12px; font-size:16px; }
+  .row { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+  .row b { display:block; font-size:15px; }
+  .muted { color:var(--muted); font-size:13.5px; }
+  .switch { width:40px; height:22px; border-radius:99px; background:var(--blue); position:relative; flex:none; }
+  .switch::after { content:''; position:absolute; top:3px; right:3px; width:16px; height:16px; border-radius:50%; background:#fff; }
+  .switch.off { background:#c9c7d6; } .switch.off::after { right:auto; left:3px; }
+  .strike { text-decoration:line-through; color:#a09db3; }
+  .toast { display:flex; gap:12px; border:1px solid var(--line); border-left:4px solid var(--blue); border-radius:10px; padding:12px 14px; box-shadow:0 6px 20px rgba(23,20,41,.08); max-width:430px; background:#fff; }
+  .toast.ok { border-left-color:var(--green); } .toast.err { border-left-color:var(--red); }
+  .toast b { display:block; }
+  .toast a { color:var(--blue); font-weight:600; text-decoration:underline; }
+  .center { text-align:center; padding:34px 18px; }
+  .center h3 { font-size:22px; margin:0 0 6px; }
+  .btn { display:inline-block; margin-top:14px; padding:9px 18px; border-radius:8px; background:var(--blue); color:#fff; font-weight:600; font-size:14px; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .banner { display:flex; gap:12px; align-items:center; justify-content:space-between; border:1px solid #f3c6cb; background:#fdecef; border-radius:10px; padding:12px 14px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .tile small { color:var(--muted); font-size:12.5px; display:block; }
+  .tile .v { font-size:24px; font-weight:700; margin:4px 0; }
+  .tile .pos { color:var(--green); font-size:12.5px; }
+  .menu { border:1px solid var(--line); border-radius:10px; padding:6px; width:230px; display:inline-block; vertical-align:top; margin-right:14px; background:#fff; }
+  .menu div { padding:6px 10px; border-radius:6px; font-size:14px; }
+  .menu .sel { background:var(--soft); font-weight:600; }
+  .menu .gone { text-decoration:line-through; color:#a09db3; }
+  .menu .add { color:var(--blue); font-weight:600; }
+  .menu .head { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+  ol li { margin:4px 0; }
+</style>
+<style>
+  .hdr { display:flex; justify-content:flex-end; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; position:relative; min-height:190px; align-content:flex-start; flex-wrap:wrap; }
+  .addr { background:var(--blue); color:#fff; border-radius:8px; padding:7px 14px; font-size:13px; font-weight:600; display:inline-flex; gap:8px; align-items:center; }
+  .dd { position:absolute; right:14px; top:52px; width:180px; border:1px solid var(--line); border-radius:8px; padding:4px; background:#fff; box-shadow:0 12px 30px rgba(23,20,41,.12); }
+  .dd div { padding:8px 12px; border-radius:6px; font-size:13px; font-weight:500; }
+  .dd .hov { background:var(--soft); }
+  .dd .bad { color:#7a1f2c; }
+  .frame.dark .hdr { border-color:#2a2a2e; }
+  .frame.dark .addr { background:rgba(38,57,237,.25); border:1px solid #4e5ff0; }
+  .frame.dark .dd { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .dd .hov { background:#1f1f21; }
+  .frame.dark .dd .bad { color:#f87171; }
+  .sheet { border:1px solid var(--line); border-radius:14px; padding:20px; max-width:440px; background:#fff; }
+  .sheet h3 { margin:0 0 8px; font-size:18px; }
+  .sheet p { margin:0 0 18px; color:var(--muted); font-size:14px; }
+  .acts { display:flex; justify-content:flex-end; gap:10px; }
+  .ghost { padding:8px 16px; border-radius:8px; font-size:14px; font-weight:600; border:1px solid var(--line); }
+  .frame.dark .ghost { border-color:#3a3a40; }
+  .red { padding:8px 16px; border-radius:8px; font-size:14px; font-weight:600; background:#ef4444; color:#fff; }
+  .frame.dark .sheet { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .sheet p { color:#a3a1b5; }
+  .frame.dark .red { background:rgba(239,68,68,.15); border:1px solid #ef4444; color:#f87171; }
+  .sb { border:1px solid var(--line); border-radius:10px; padding:10px 14px; width:220px; font-size:13px; }
+  .sb div { padding:5px 0; } .sb .h { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+</style>
+</head>
+<body>
+<h1>Header account menu and log out: wording for approval</h1>
+<p class="meta">22 Dec 2026, on <code>fix/audit-14dec</code>. Your request: the wallet address button opens a menu with Log out, which asks before logging out; Logout leaves the left sidebar. Choices you made: the menu also keeps My wallets; the mobile menu loses its Logout too; signed in without a wallet, the button stays "Logout" and asks first. <strong>Approved 22 Dec 2026; committed 22f6873 and pushed on fix/audit-14dec.</strong> Later the same day: on phones the address became a wallet icon button with an arrow, and Cancel became the outlined secondary button.</p>
+
+<div class="note"><strong>Not in Figma:</strong> the menu and the confirm step aren't drawn there. The menu uses the same look as the site's filter dropdowns, and the confirm step is the same drawer Profile already uses for "Sign out everywhere else?".</div>
+
+<h2>1. The menu under the address</h2>
+<p class="why">Click the address to open it; click outside or press Escape to close. "My wallets" goes to Profile's Wallets tab, where the address button used to go (4 Dec).</p>
+<div class="pair">
+  <div><span class="tag new">Light</span>
+    <div class="frame"><div class="hdr"><span class="addr">0x12ab...9f3c ▴</span>
+      <div class="dd"><div class="hov">My wallets</div><div class="bad">Log out</div></div></div></div>
+  </div>
+  <div><span class="tag new">Dark</span>
+    <div class="frame dark"><div class="hdr"><span class="addr">0x12ab...9f3c ▴</span>
+      <div class="dd"><div class="hov">My wallets</div><div class="bad">Log out</div></div></div></div>
+  </div>
+</div>
+
+<h2>2. The confirm step</h2>
+<p class="why">Opens from Log out in the menu, or from the "Logout" button when no wallet is connected. Cancel closes it; Log out logs out and goes to the login page, as today.</p>
+<div class="pair">
+  <div><span class="tag new">Light</span>
+    <div class="frame"><div class="sheet"><h3>Log out?</h3><p>You will need to log in again to buy, list or manage your names.</p><div class="acts"><span class="ghost">Cancel</span><span class="red">Log out</span></div></div></div>
+  </div>
+  <div><span class="tag new">Dark</span>
+    <div class="frame dark"><div class="sheet"><h3>Log out?</h3><p>You will need to log in again to buy, list or manage your names.</p><div class="acts"><span class="ghost">Cancel</span><span class="red">Log out</span></div></div></div>
+  </div>
+</div>
+
+<h2>3. Left sidebar and mobile menu</h2>
+<div class="pair">
+  <div><span class="tag old">Before</span>
+    <div class="frame"><div class="sb"><div class="h">Account</div><div>My Profile</div><div style="color:var(--blue);font-weight:600">Logout</div></div></div>
+  </div>
+  <div><span class="tag new">New</span>
+    <div class="frame"><div class="sb"><div class="h">Account</div><div>My Profile</div></div></div>
+  </div>
+</div>
+
+<h2>Wording in one place</h2>
+<table>
+<tr><th>#</th><th>Where</th><th>Text</th></tr>
+<tr><td>1a</td><td>Menu, first item</td><td>My wallets</td></tr>
+<tr><td>1b</td><td>Menu, second item</td><td>Log out</td></tr>
+<tr><td>2a</td><td>Confirm title</td><td>Log out?</td></tr>
+<tr><td>2b</td><td>Confirm text</td><td>You will need to log in again to buy, list or manage your names.</td></tr>
+<tr><td>2c</td><td>Confirm buttons</td><td>Cancel, Log out</td></tr>
+<tr><td>3</td><td>Header button with no wallet</td><td>Logout (unchanged)</td></tr>
+</table>
+<p class="why" style="margin-top:10px">"Log out" (two words) is the action; the existing "Logout" button keeps its current spelling. Say if you want both the same.</p>
+</body>
+</html>

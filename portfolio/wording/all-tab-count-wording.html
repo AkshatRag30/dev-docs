@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Public portfolio: All tab count wording</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; --red:#b4232c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .new { background:#e7ecff; color:var(--blue); }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .frame.dark .card, .frame.dark .tile { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .muted { color:#a3a1b5; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card h3 { margin:0 0 12px; font-size:16px; }
+  .row { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+  .row b { display:block; font-size:15px; }
+  .muted { color:var(--muted); font-size:13.5px; }
+  .switch { width:40px; height:22px; border-radius:99px; background:var(--blue); position:relative; flex:none; }
+  .switch::after { content:''; position:absolute; top:3px; right:3px; width:16px; height:16px; border-radius:50%; background:#fff; }
+  .switch.off { background:#c9c7d6; } .switch.off::after { right:auto; left:3px; }
+  .strike { text-decoration:line-through; color:#a09db3; }
+  .toast { display:flex; gap:12px; border:1px solid var(--line); border-left:4px solid var(--blue); border-radius:10px; padding:12px 14px; box-shadow:0 6px 20px rgba(23,20,41,.08); max-width:430px; background:#fff; }
+  .toast.ok { border-left-color:var(--green); } .toast.err { border-left-color:var(--red); }
+  .toast b { display:block; }
+  .toast a { color:var(--blue); font-weight:600; text-decoration:underline; }
+  .center { text-align:center; padding:34px 18px; }
+  .center h3 { font-size:22px; margin:0 0 6px; }
+  .btn { display:inline-block; margin-top:14px; padding:9px 18px; border-radius:8px; background:var(--blue); color:#fff; font-weight:600; font-size:14px; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .banner { display:flex; gap:12px; align-items:center; justify-content:space-between; border:1px solid #f3c6cb; background:#fdecef; border-radius:10px; padding:12px 14px; }
+  .tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .tile small { color:var(--muted); font-size:12.5px; display:block; }
+  .tile .v { font-size:24px; font-weight:700; margin:4px 0; }
+  .tile .pos { color:var(--green); font-size:12.5px; }
+  .menu { border:1px solid var(--line); border-radius:10px; padding:6px; width:230px; display:inline-block; vertical-align:top; margin-right:14px; background:#fff; }
+  .menu div { padding:6px 10px; border-radius:6px; font-size:14px; }
+  .menu .sel { background:var(--soft); font-weight:600; }
+  .menu .gone { text-decoration:line-through; color:#a09db3; }
+  .menu .add { color:var(--blue); font-weight:600; }
+  .menu .head { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+  ol li { margin:4px 0; }
+</style>
+<style>
+  .bar { display:flex; gap:12px; align-items:flex-start; }
+  .bar .tile { width:200px; flex:none; }
+  .list { flex:1; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .count { font-size:13px; color:var(--muted); margin:0 0 10px; }
+  .count mark { background:#e7ecff; color:var(--blue); border-radius:4px; padding:0 3px; }
+  .frame.dark .list { background:#141415; border-color:#2a2a2e; }
+  .frame.dark .count { color:#a3a1b5; }
+  .frame.dark .count mark { background:#1e2340; color:#8f9bff; }
+  .pills span { display:inline-block; font-size:13px; border:1px solid var(--line); border-radius:99px; padding:3px 11px; margin-right:6px; }
+  .pills span.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .frame.dark .pills span { border-color:#2a2a2e; } .frame.dark .pills span.on { background:#fff; color:#000; }
+</style>
+</head>
+<body>
+<h1>Public portfolio: All tab count wording</h1>
+<p class="meta">21 Dec 2026, from Mohit sir's review of the portfolio branch (nit 1). One changed line, drawn where it appears. <strong>Option A approved and built 21 Dec 2026.</strong></p>
+
+<div class="note"><strong>Why it changes:</strong> on a seller's public page, "Total domains" counts only the names the seller still holds (for sale plus not listed). The All tab also lists sold names, as the backend's All does. So "Showing 12 of 21 domains" sits next to "Total domains 17", and the two numbers look like they disagree. Both are right; the line just doesn't say that sold names are in it.</div>
+
+<h2>The line above the list, on the All tab</h2>
+<p class="why">Example seller: 17 names held, 4 sold, 21 on the All tab, 12 shown on the first page.</p>
+<div class="pair">
+  <div><span class="tag old">Now</span>
+    <div class="frame"><div class="bar">
+      <div class="tile"><small>Total domains</small><div class="v">17</div><small>Across 3 TLDs</small></div>
+      <div class="list"><div class="pills"><span class="on">All</span><span>For sale 13</span><span>Sold History 4</span></div><p class="count" style="margin-top:10px">Showing 12 of 21 domains</p></div>
+    </div></div>
+  </div>
+  <div><span class="tag new">New (option A, recommended)</span>
+    <div class="frame"><div class="bar">
+      <div class="tile"><small>Total domains</small><div class="v">17</div><small>Across 3 TLDs</small></div>
+      <div class="list"><div class="pills"><span class="on">All</span><span>For sale 13</span><span>Sold History 4</span></div><p class="count" style="margin-top:10px">Showing 12 of 21 domains<mark>, sold included</mark></p></div>
+    </div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:12px">Dark theme, same line:</p>
+<div class="frame dark"><div class="bar">
+  <div class="tile"><small class="muted">Total domains</small><div class="v">17</div><small class="muted">Across 3 TLDs</small></div>
+  <div class="list"><div class="pills"><span class="on">All</span><span>For sale 13</span><span>Sold History 4</span></div><p class="count" style="margin-top:10px">Showing 12 of 21 domains<mark>, sold included</mark></p></div>
+</div></div>
+
+<h2>Option B (not recommended)</h2>
+<div class="frame"><p class="count" style="margin:0">Showing 12 of 21 domains <mark>(17 held, 4 sold)</mark></p></div>
+<p class="why" style="margin-top:10px">This ties straight to the 17 on the tile, but the 21 follows the search and extension filter, while the held and sold split would have to come from separate counts. With a filter on, the numbers in brackets could stop adding up, which is the same confusion again. Option A never needs a second number.</p>
+
+<h2>When the line changes</h2>
+<table>
+<tr><th>Where</th><th>Line</th></tr>
+<tr><td>Public page, All tab, at least one sold name</td><td>Showing 12 of 21 domains, sold included</td></tr>
+<tr><td>Public page, All tab, no sold names</td><td>Showing 12 of 17 domains (unchanged)</td></tr>
+<tr><td>Public page, For sale or Sold History tab</td><td>Unchanged</td></tr>
+<tr><td>Your own portfolio, any tab</td><td>Unchanged: your All tab already leaves sold names out, so it matches Total domains</td></tr>
+</table>
+</body>
+</html>

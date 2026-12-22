@@ -1,6 +1,6 @@
 # Notification Centre: implementation plan
 
-**Status (15 Dec 2026): phases 1 and 2 committed, uat merged in (cdef77a); phases 3 (filter bar, opening a row; wording approved) and 4 (right rail) built, not committed by the user's choice. Next: browser check, commit, then phase 7 QA (5 and 6 parked). How it all connects: `how-it-works.html`.**
+**Status (21 Dec 2026): phases 1 to 4 committed (0577404, b765e2f, 8551a13); stash restored 21 Dec, checks pass (516 tests, lint clean), user checked /notifications. Branch is 3 commits behind uat (merges cleanly) and not pushed. Next: merge uat in, phase 7 QA (5 and 6 parked), send designer questions. How it all connects: `how-it-works.html`.**
 
 Planned 11 Dec 2026 from Figma section `208:16478` (file `hq6HmB04UFUlFiJp9f9eGv`). Frontend first: the backend has no notifications feed yet (§6), so the page is built on sample data behind a hook, the same way History and Portfolio started. Follows CLAUDE.md §4 (no `<img>`, no `<a>`, no `!important`, no fragments in `.map()`), §7 (dark mode from the first line) and §8 (layering).
 
@@ -204,8 +204,8 @@ Static checks, a11y (tabs, checkboxes, switch by keyboard), every state, both th
 | 0 Messages | Designer part not started; backend part parked (§0 item 6) | Designer questions ready in `designer-questions.md` |
 | 1 Foundations | **Committed 14 Dec** (0577404) | 17 vitest, tsc/eslint/layering clean; user checked dark desktop. Unseen: light `/notifications`, tablet, mobile |
 | 2 List | **Committed 15 Dec** (b765e2f) | 5 composites in `composites/notifications/` (list, group, row, icon tile, chip), 10 glyph SVGs in `public/assets/img/notifications/`; state wording approved 14 Dec (`wording/list-states-wording.html`); browser check pending |
-| 3 Filter bar and behaviour | **Built 15 Dec**, uncommitted (user's choice) | Sort, Unread only, Category below desktop, rows open and mark read locally; wording approved 15 Dec; browser check pending |
-| 4 Right rail | **Built 15 Dec**, uncommitted (user's choice) | Filters card (desktop), Notification Settings, Need help; reuses History's rail frame and an extended `HistoryHelpCard`; tablet: Filters hidden, two link cards side by side; browser check pending |
+| 3 Filter bar and behaviour | **Committed 21 Dec** (8551a13, with phase 4) | Sort, Unread only, Category below desktop, rows open and mark read locally; wording approved 15 Dec; user checked the page 21 Dec |
+| 4 Right rail | **Committed 21 Dec** (8551a13) | Filters card (desktop), Notification Settings, Need help; reuses History's rail frame and an extended `HistoryHelpCard`; tablet: Filters hidden, two link cards side by side; user checked 21 Dec |
 | 5 Header bell | Parked (§0 item 4) | |
 | 6 Real API | Parked (§0 item 6) | |
 | 7 Final QA | Not started | |

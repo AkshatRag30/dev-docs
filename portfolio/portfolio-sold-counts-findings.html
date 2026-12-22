@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portfolio: sold counts, findings and choices</title>
+<style>
+  :root { --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1200px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.55; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .meta { color: var(--muted); font-size: 14px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 8px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .p { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+  .half { background: #fdf3e0; color: #976301; }
+  .open { background: #fdecef; color: #b4232c; }
+  .low { background: #eef0f4; color: #4b5563; }
+  .ask { background: #e9ecff; color: #2639ed; }
+  .tldr { border: 2px solid #2639ed; border-radius: 10px; padding: 14px 18px; background: #f6f7ff; margin: 16px 0; }
+  .miss { background: #fff6f6; }
+  .rec { background: #f3fbf5; }
+</style>
+</head>
+<body>
+<h1>Portfolio: sold counts, findings and choices</h1>
+<p class="meta">22 Dec 2026. Checked on stage (stagemarketplace.endlessdomains.io and apistage.endlessdomains.io) against the backend code on uat. The example is one test seller account, wallet 0x8FD5…e4D0.</p>
+
+<div class="tldr"><strong>The problem in one line:</strong> on stage, a seller's own portfolio page (<code>/portfolio</code>) shows <strong>Domains sold 0</strong> and an empty Sold History, although the test account has 15 confirmed sales.<br><br>
+<strong>Where it stands:</strong> a partial fix is written (not committed). It shows the sales (10 names) while the seller's public page is switched on, but not while it is off. The open decision is which source the own page should use for its sold names; the choices are compared in section 4. Separately, the domain and sold numbers differ between pages (12, 11, 10 and 15) because each backend route counts something different; the backend questions are in section 6.</div>
+
+<h2>Two separate problems</h2>
+<table>
+  <tr><th>Problem</th><th>Whose</th><th>What it is</th><th>Who acts</th></tr>
+  <tr><td><strong>Problem 1:</strong> the own page shows 0 sold</td><td>Frontend bug</td><td>The own page asked <code>my-domains?status=SOLD</code> for sold names. That endpoint can never return names that left the wallet, so the page shows 0. Sections 1 and 4 cover it.</td><td>Frontend fixes it (choice to be made in section 4).</td></tr>
+  <tr><td><strong>Problem 2:</strong> the endpoints disagree on how many names a seller sold and holds</td><td>Backend behaviour</td><td>Asked "how many names has this seller sold?", the backend gives 15, 10 or 0 depending on the endpoint, because each endpoint reads a different table. The frontend only receives these numbers; it doesn't create or change them. Sections 2A and 6 cover it.</td><td>Backend answers the questions in section 6.</td></tr>
+</table>
+<p><strong>The one frontend choice that touches Problem 2:</strong> since 17 Dec (after review), both portfolio pages show the domains list's counts on the tiles (10 sold, 11 held) instead of the stats endpoint's (15 sold, 12 held), so each tile matches the list under it. That is a display choice, not a bug, and it doesn't change the raw numbers in section 2A. When comparing, always compare the raw API responses, not the page.</p>
+
+<h2>1. The problem in total</h2>
+<table>
+  <tr><th>#</th><th>Part</th><th>Explanation</th></tr>
+  <tr><td>1</td><td>The bug</td><td>The own page took Sold History from <code>GET /marketplacev2/orders/my-domains?status=SOLD</code>. That route starts from the names currently in the seller's wallet table. A sold name leaves the wallet table at the next wallet sync, so the route can never list past sales, and the list is always empty. Since 17 Dec the Domains sold tile counts that list, so it shows 0. Before 17 Dec the tile used the account summary (15), which hid the empty list.</td></tr>
+  <tr><td>2</td><td>Why it was missed</td><td>The frontend assumed <code>status=SOLD</code> meant "names this seller sold" without checking the backend logic, and the route wasn't live on stage when the page was built, so it was never seen with real data.</td></tr>
+  <tr><td>3</td><td>The partial fix</td><td>The own page now reads sold names from the seller's public domains route (<code>GET /users/public/:username/domains?status=SOLD</code>, every page). Tested: shows 10, the same as the public page. But the public routes answer "not found" while the seller's public page is switched off, so then the own page has no sold list again.</td></tr>
+  <tr><td>4</td><td>The principle</td><td>A seller's own page is their own data. Switching the public page off should hide it from other people, not from the seller. So the own page's sold list should not depend on the public switch.</td></tr>
+  <tr><td>5</td><td>The numbers differ</td><td>12, 11, 10 and 15 are all correct but count different things (section 2). No frontend fix is needed for that; the backend questions in section 6 cover it.</td></tr>
+</table>
+
+<h2>2. The four numbers, explained</h2>
+<table>
+  <tr><th>Number</th><th>What it counts</th><th>Where it comes from</th><th>Where it shows</th></tr>
+  <tr><td><strong>12</strong></td><td>Every name the backend sees in the seller's wallets right now.</td><td>The wallet table (<code>tbl_domain_detail_bc</code>), read by <code>my-domains</code> and the public stats route.</td><td>Own page: Total domains 12. Public page: "12 in wallet" under the tile.</td></tr>
+  <tr><td><strong>11</strong></td><td>Names the seller holds that have been through the marketplace at least once (have a listing record).</td><td>Public domains route, <code>counts.unlisted</code> plus <code>counts.listed</code>.</td><td>Public page: Total domains 11.</td></tr>
+  <tr><td><strong>10</strong></td><td>Sold names on the public list: one row per name (per token), showing its latest sale.</td><td>Public domains route, <code>counts.sold</code>.</td><td>Public page: Domains sold 10 and Sold History 10. Own page too, with the partial fix and the public page on.</td></tr>
+  <tr><td><strong>15</strong></td><td>Every confirmed sale where the seller is one of the account's wallets. A name sold twice counts twice.</td><td>The transactions table: public stats <code>domainsSold</code> and the account summary's <code>completedSales</code>.</td><td>Own page tile when there is no sold list (public page off).</td></tr>
+</table>
+
+<h2>2A. Problem 2, endpoint by endpoint</h2>
+<p>Raw responses for the test account on stage, 22 Dec 2026 (the public routes only answer while the seller's public page is on).</p>
+<table>
+  <tr><th>Endpoint</th><th>Login</th><th>Held</th><th>Sold</th><th>Sold this month</th><th>Reads from</th></tr>
+  <tr><td><code>GET /users/public/:username/stats</code></td><td>No</td><td>totalDomains <strong>12</strong></td><td>domainsSold <strong>15</strong></td><td>soldThisMonth <strong>8</strong></td><td>Wallet table (held), transactions table (sold)</td></tr>
+  <tr><td><code>GET /users/public/:username/domains</code></td><td>No</td><td>counts.unlisted + listed <strong>11</strong></td><td>counts.sold <strong>10</strong></td><td><strong>6</strong> sold rows dated December</td><td>Wallet table limited to names with a listing record, plus listing history, one row per name</td></tr>
+  <tr><td><code>GET /marketplacev2/orders/my-domains</code></td><td>Yes</td><td>LISTED 0 + UNLISTED <strong>12</strong></td><td>status=SOLD <strong>0</strong></td><td>n/a</td><td>Current wallet table only</td></tr>
+  <tr><td><code>GET /marketplacev2/orders/summary</code></td><td>Yes</td><td>n/a here</td><td>completedSales <strong>15</strong></td><td>n/a</td><td>Transactions table</td></tr>
+  <tr><td><code>GET /marketplacev2/orders/transactions/recent</code></td><td>No</td><td>n/a</td><td><strong>15</strong> sales by the seller's wallet</td><td><strong>8</strong></td><td>Transactions table</td></tr>
+  <tr><td><code>GET /marketplacev2/history/get-all</code> (SOLD)</td><td>Yes, verified wallet</td><td>n/a</td><td>Not checked yet (expected 15)</td><td>n/a</td><td>Transactions table, signed in wallet only</td></tr>
+</table>
+<h3 style="font-size:16px;margin:18px 0 6px">The inconsistencies</h3>
+<table>
+  <tr><th>#</th><th>What disagrees</th><th>Values</th><th>Why</th></tr>
+  <tr><td>I1</td><td>How many sold</td><td>15 (stats, summary, sales feed) vs 10 (public domains) vs 0 (my-domains SOLD)</td><td>Three sources: every sale; one row per name with its latest sale; only names still in the wallet.</td></tr>
+  <tr><td>I2</td><td>Sold this month</td><td>8 (stats, sales feed) vs 6 (public domains list)</td><td>guruprasad.bnb and the second tawhidabdullah.og sale (both 3 Dec) are not on the list, because those names came back to the wallet.</td></tr>
+  <tr><td>I3</td><td>How many held</td><td>12 (stats, my-domains) vs 11 (public domains)</td><td>The public list leaves out held names never listed on the marketplace (agarwals.bnb).</td></tr>
+  <tr><td>I4</td><td>Same name, two statuses</td><td>tawhidabdullah.og and guruprasad.bnb: sold in the sales feed and counted in stats domainsSold, but UNLISTED (held) in public domains</td><td>The public list shows a name's current state only; once it is back in the wallet, its past sales disappear.</td></tr>
+  <tr><td>I5</td><td>Names sold twice</td><td>westbengal.og and weiwuxianlanwangji.og: two sales each in the sales feed (counted twice in 15), one row each in public domains</td><td>One row per name, latest sale only.</td></tr>
+</table>
+<p><strong>Consistent everywhere:</strong> total volume (about 2.25 USD across stats and the sales feed) and active listings (0).</p>
+
+<h2>3. Evidence: all 15 sales of the test account</h2>
+<p>Every confirmed sale from wallet 0x8FD5…e4D0, from the public feed <code>GET /marketplacev2/orders/transactions/recent</code> (64 sales on stage, 15 by this wallet), compared with the public sold list.</p>
+<table>
+  <tr><th>Date</th><th>Chain</th><th>Name</th><th>Price</th><th>On the public sold list?</th></tr>
+  <tr><td>28 Sep</td><td>Polygon</td><td>popoyethesailorman.og</td><td>0.5 USDT0</td><td>Yes (the row carries no order details)</td></tr>
+  <tr><td>1 Oct</td><td>Polygon</td><td>hocuspocus.og</td><td>0.5 USDT0</td><td>Yes</td></tr>
+  <tr class="miss"><td>12 Nov</td><td>Polygon</td><td>westbengal.og</td><td>0.1 USDT0</td><td><strong>No.</strong> Sold again on 7 Dec; only the later sale is listed.</td></tr>
+  <tr class="miss"><td>12 Nov</td><td>Polygon</td><td>tawhidabdullah.og</td><td>0.05 USDT0</td><td><strong>No.</strong> The name came back to the seller's wallet, so it shows as held.</td></tr>
+  <tr class="miss"><td>12 Nov</td><td>Polygon</td><td>weiwuxianlanwangji.og</td><td>0.05 USDT0</td><td><strong>No.</strong> Sold again on 1 Dec; only the later sale is listed.</td></tr>
+  <tr><td>18 Nov</td><td>Polygon</td><td>twertsdfgsdfg.og</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr><td>18 Nov</td><td>Polygon</td><td>thesoaltee.og</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr><td>1 Dec</td><td>Polygon</td><td>weiwuxianlanwangji.og</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr><td>3 Dec</td><td>Arbitrum</td><td>moagrw.arb</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr class="miss"><td>3 Dec</td><td>BNB</td><td>guruprasad.bnb</td><td>0.1 USDT</td><td><strong>No.</strong> The name came back to the seller's wallet, so it shows as held.</td></tr>
+  <tr><td>3 Dec</td><td>Polygon</td><td>hellouniverse.og</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr class="miss"><td>3 Dec</td><td>Polygon</td><td>tawhidabdullah.og</td><td>0.1 USDT0</td><td><strong>No.</strong> Second sale of the same name; it is back in the wallet again.</td></tr>
+  <tr><td>4 Dec</td><td>Ethereum</td><td>lalitpur.eth</td><td>0.1 USDC</td><td>Yes</td></tr>
+  <tr><td>7 Dec</td><td>Polygon</td><td>westbengal.og</td><td>0.1 USDT0</td><td>Yes</td></tr>
+  <tr><td>15 Dec</td><td>BNB</td><td>dlnaskdnaskdnasnd.bnb</td><td>0.15 USDT</td><td>Yes</td></tr>
+</table>
+<p>10 listed plus 5 hidden makes 15. The money agrees with the stats: Polygon 1.8 USDT0, BNB 0.25 USDT, Ethereum 0.1 USDC and Arbitrum 0.1 USDT0, about 2.25 USD in all.</p>
+<p><strong>The 12th wallet name</strong> is <code>agarwals.bnb</code>. It is in the wallet (the own page lists it) but not on the public list, because the public list only includes a held name when the backend has a listing record for it, and this name appears never to have been listed on the marketplace.</p>
+
+<h2>4. The choices for the own page's sold list</h2>
+<p>Every route the backend has today that could give the own page its sold names, plus a backend change. Checked against the uat code.</p>
+<table>
+  <tr><th>#</th><th>Choice</th><th>Route</th><th>What it needs</th><th>What the seller sees</th><th>Good</th><th>Not good</th></tr>
+  <tr><td>C1</td><td>Keep the partial fix</td><td><code>GET /users/public/:username/domains?status=SOLD</code></td><td>Nothing; no login header. Only answers while the public page is on.</td><td>Public page on: 10 sold names, same as the public page. Off: no list; the tile falls back to the account's 15 and Sold History shows a "not available" message.</td><td>Built and tested. Own page and public page always agree. No backend work.</td><td>Breaks the principle in section 1: switching the public page off takes the seller's own sales away from them. Still hides 5 of 15 sales (one row per name).</td></tr>
+  <tr class="rec"><td>C2</td><td>Use the History page's route</td><td><code>GET /marketplacev2/history/get-all</code>, SOLD entries</td><td>Login plus a verified wallet session (the token must carry a wallet verified in the last hour, as the History page already needs).</td><td>Every sale as its own row (15 for the test account), whatever the public switch says.</td><td>Works with the public page off. Shows every sale, including repeat sales. No backend work; the History page already uses it.</td><td>Only covers the wallet the seller signed in with, not other linked wallets. If the session has no verified wallet (for example a Google sign in), the route refuses. One row per sale, so it won't match the public page's one row per name. Not checked with real data yet.</td></tr>
+  <tr><td>C3</td><td>Use My Listings</td><td><code>GET /marketplacev2/orders/my-listings?category=sold</code></td><td>Login plus a verified wallet session, same as C2.</td><td>Every filled order of the signed in wallet.</td><td>One row per sale, with prices and dates.</td><td>Same wallet limits as C2, and nothing extra over it. Not used anywhere in the frontend today.</td></tr>
+  <tr><td>C4</td><td>Ask the backend for a proper route</td><td>For example <code>my-domains?status=SOLD</code> widened to include past sales, or a new logged in "my sales" route</td><td>Backend work.</td><td>Whatever is agreed, independent of the public switch and of which wallet is signed in.</td><td>The cleanest long term answer.</td><td>Waits on the backend team; the rule for the portfolio so far is to follow the backend as it is.</td></tr>
+  <tr><td>C5</td><td>Go back to before 17 Dec for the own page</td><td>Account summary for the tile; list unchanged</td><td>Nothing.</td><td>Tile shows 15 again, but Sold History stays empty.</td><td>One line change.</td><td>Doesn't fix the empty list, and the tile no longer matches the list.</td></tr>
+  <tr class="rec"><td>C6</td><td>Public endpoints let the owner through</td><td><code>GET /users/public/:username/domains</code> (and <code>/stats</code>) with the owner's login</td><td>Small backend change: when the logged in user owns that username, answer even while the page is off; strangers still get "not found". Frontend sends the login on the own page's calls.</td><td>Same data as the public page (10 sold, 11 held), whatever the switch says.</td><td>Own and public pages use the same endpoint and always match. Fixes the page off problem.</td><td>Waits on the backend. Still 10, not 15 (one row per name) unless question 2 in 6A is also done.</td></tr>
+  <tr class="rec"><td>C7</td><td>A logged in copy of the public endpoint</td><td>New, for example <code>GET /users/me/portfolio/domains</code>, same response shape</td><td>Small backend change: a new route that reuses the function behind the public list (it already works by user id) for the logged in user, ignoring the switch.</td><td>Same as C6.</td><td>Same as C6; keeps the public routes untouched.</td><td>Same as C6.</td></tr>
+</table>
+
+<h3 style="font-size:16px;margin:18px 0 6px">4B. If the own page uses the History endpoint (C2): how it differs from the public page</h3>
+<table>
+  <tr><th>What</th><th>Own page with History</th><th>Public page</th></tr>
+  <tr><td>Sold count</td><td><strong>15</strong> (one row per sale)</td><td><strong>10</strong> (one row per name, latest sale)</td></tr>
+  <tr><td>Names sold twice (westbengal.og, weiwuxianlanwangji.og)</td><td>Listed twice in Sold History</td><td>Listed once</td></tr>
+  <tr><td>Names sold and bought back (tawhidabdullah.og, guruprasad.bnb)</td><td>Their sales show in Sold History (tawhidabdullah.og twice), and they also show as held in All</td><td>Shown only as held; no sales</td></tr>
+  <tr><td>Sold this month (December)</td><td><strong>8</strong></td><td><strong>6</strong></td></tr>
+  <tr><td>Wallets covered</td><td>Only the wallet signed in for the session</td><td>All the seller's linked wallets</td></tr>
+  <tr><td>Public switch off</td><td>Still works</td><td>Not found</td></tr>
+</table>
+<p>So C2 makes the own page more complete (all 15 sales) but it won't match the public page (10): the same kind of mismatch the review pointed out. It only matches if the backend also makes the public list one row per sale (6A question 2). Without that, the own page would need clear labels (for example "15 sales" against the public "10 names"), which needs wording approval.</p>
+
+<h3 style="font-size:16px;margin:18px 0 6px">4C. Making both pages look the same with the public endpoint</h3>
+<table>
+  <tr><th>Option</th><th>How</th><th>Backend work</th><th>Result</th></tr>
+  <tr class="rec"><td>P1 (C6, recommended)</td><td>Public endpoints answer the logged in owner even while the page is off.</td><td>Small</td><td>Both pages use one endpoint and match (10 sold, 11 held), switch on or off.</td></tr>
+  <tr><td>P2 (C7)</td><td>A logged in copy of the public endpoint for the owner.</td><td>Small (a new route on an existing function)</td><td>Same as P1.</td></tr>
+  <tr><td>P3 (C1)</td><td>Keep the partial fix.</td><td>None</td><td>Both pages match while the switch is on; with it off, the own page can't show sales and shows a message.</td></tr>
+</table>
+<p><strong>With any of these,</strong> both pages match but show 10 sold, not 15, because the public list has one row per name. To show 15 on both, the backend also needs to make the list one row per sale (6A question 2).</p>
+<p><strong>Suggested path:</strong> if both pages should look the same, ask for C6 (or C7): the own page then uses the public endpoint like the public page, switch on or off. If the backend can't, check C2 with real data (does it return the 15 sales, with names, prices and dates, for a wallet signed in session) and use it with clear labels, keeping C1 as the fallback when the session has no verified wallet. Raise C4 and 6A question 2 with the backend as the long term fix. Nothing is built for C2, C6 or C7 yet.</p>
+<p><strong>Also to decide, whichever choice:</strong> what the own page says when it truly has no sold list. A wording page exists (<code>wording/sold-history-page-off-wording.html</code>); its build was reverted on 22 Dec pending this decision.</p>
+
+<h2>5. Frontend items</h2>
+<table>
+  <tr><th>#</th><th>Item</th><th>Status</th><th>Problem</th><th>What was done or is needed</th></tr>
+  <tr><td>F1</td><td>Own page shows 0 sold</td><td><span class="p half">Partly fixed</span></td><td>See section 1, rows 1 to 3.</td><td>Choice C1 is built (not committed) and tested with the public page on (10 sold). The final source depends on section 4.</td></tr>
+  <tr><td>F2</td><td>Message when there is no sold list</td><td><span class="p open">Open</span></td><td>Sold History shows "Your sales will show here once sales history is available" with a Coming soon badge, written for a backend that wasn't ready.</td><td>Depends on section 4: with C2 or C4 the message is rarely needed. A wording page is ready for whichever case remains.</td></tr>
+  <tr><td>F3</td><td>Wrong code comment</td><td><span class="p low">Small</span></td><td>A comment in <code>mapPublicPortfolio.ts</code> says a name sold twice has two sold rows. The backend gives one row per name.</td><td>Correct the comment with the final fix.</td></tr>
+  <tr><td>F4</td><td>Sold tile: names or sales?</td><td><span class="p ask">Decision</span></td><td>The public list counts names (10); the backend counts sales (15).</td><td>Linked to section 4: C2 counts sales (15), C1 counts names (10). Any new text goes through a wording page.</td></tr>
+  <tr><td>F5</td><td>"12 in wallet" line</td><td><span class="p ask">Decision</span></td><td>The public page says Total domains 11 with "12 in wallet". Correct, but it doesn't say why one is missing.</td><td>Keep it, or add the reason (for example "1 never listed").</td></tr>
+</table>
+
+<h2>6. Backend questions</h2>
+<table>
+  <tr><th>#</th><th>Item</th><th>Priority</th><th>What happens today</th><th>Question</th><th>Need back</th></tr>
+  <tr><td>B1</td><td>My Domains SOLD only lasts until the next wallet sync</td><td><span class="p half">Normal</span></td><td><code>my-domains?status=SOLD</code> starts from the wallet table and marks a name SOLD only if it is still there and its sale is newer than the row (<code>deriveDomainListingStatuses</code>). After the next sync the name is gone.</td><td>Is this intended? If yes, please note it in the API guide. Would a logged in route that lists all of a seller's past sales, across all their wallets, be possible (choice C4)?</td><td>Yes or no, and whether C4 can be planned.</td></tr>
+  <tr><td>B2</td><td>Public sold list hides repeat sales and bought back names</td><td><span class="p half">Normal</span></td><td>The public domains route has one row per name. A name sold twice shows only its latest sale; a name sold and later bought back shows as held and its sales disappear. For the test account, 5 of 15 sales are hidden (section 3).</td><td>Should Sold History be one row per sale instead of one per name?</td><td>Yes or no; if yes, the new row shape.</td></tr>
+  <tr><td>B3</td><td>Held names never listed are left off the public list</td><td><span class="p low">Low</span></td><td><code>loadSellerMarketplaceNames</code> keeps a held name only when it has a listing record. The wallet total counts every name, so the page shows 11 with 12 in the wallet.</td><td>Is leaving out never listed names intended?</td><td>Yes or no.</td></tr>
+  <tr><td>B4</td><td>Two meanings of "sold" in one API</td><td><span class="p low">Low</span></td><td>Public stats <code>domainsSold</code> counts sale transactions (15); the domains route's <code>counts.sold</code> counts names (10).</td><td>Could the guide say which is which, or could both numbers come from one place?</td><td>A note in the guide, or the plan.</td></tr>
+  <tr><td>B5</td><td>Wallet scope of History and My Listings</td><td><span class="p low">Low</span></td><td><code>history/get-all</code> and <code>my-listings</code> cover only the wallet verified in the current session, while the account summary covers all the account's wallets.</td><td>Is there a way to read a seller's sales across all their wallets with a login only?</td><td>Yes or no.</td></tr>
+</table>
+
+<h2>6A. Questions for the backend meeting (23 Dec), in order</h2>
+<table>
+  <tr><th>#</th><th>Question</th><th>Why we ask</th><th>Answer</th></tr>
+  <tr><td>1</td><td>Which number is the correct "sold" count for a seller: every sale (15) or names sold (10)?</td><td>I1. Decides what every sold tile should show.</td><td></td></tr>
+  <tr><td>2</td><td>Can the public domains list show every sale as its own row, so it matches stats domainsSold and soldThisMonth?</td><td>I1, I2, I4, I5 (B2).</td><td></td></tr>
+  <tr><td>3</td><td>Is <code>my-domains?status=SOLD</code> meant to drop names after the wallet sync? Can a logged in endpoint give a seller all their past sales, across all their wallets, without the public page being on?</td><td>Problem 1 and choice C4 (B1, B5).</td><td></td></tr>
+  <tr><td>3A</td><td>Can the public portfolio endpoints (<code>/users/public/:username/domains</code> and <code>/stats</code>) answer the logged in owner even while their page is off (C6)? Or can you add a logged in copy for the owner, for example <code>/users/me/portfolio/domains</code> (C7)?</td><td>Lets the own and public pages use the same endpoint and match, switch on or off (section 4C).</td><td></td></tr>
+  <tr><td>4</td><td>Until then, is <code>marketplacev2/history/get-all</code> (SOLD) safe to use for the own page's Sold History, knowing it covers only the signed in wallet?</td><td>Choice C2.</td><td></td></tr>
+  <tr><td>5</td><td>Is it intended that held names never listed on the marketplace are left off the public domains list, while stats totalDomains counts them?</td><td>I3 (B3).</td><td></td></tr>
+  <tr><td>6</td><td>Can the API guide state which fields count sales and which count names?</td><td>So nobody reads them the wrong way again (B4).</td><td></td></tr>
+</table>
+
+<h2>6B. Plan for 23 Dec</h2>
+<table>
+  <tr><th>Step</th><th>What</th></tr>
+  <tr><td>1</td><td>Ask the backend developer the questions in 6A and fill in the Answer column.</td></tr>
+  <tr><td>2</td><td>Check choice C2 with real data on a wallet signed in session (does History SOLD return the 15 sales with names, prices and dates).</td></tr>
+  <tr><td>3</td><td>Pick the own page's source (section 4; C6 or C7 if both pages must match) from the answers; then decide F2 and F4 wording on a wording page if needed.</td></tr>
+  <tr><td>4</td><td>Build, test both themes and widths with the public page on and off, commit on the portfolio branch and open the PR into uat.</td></tr>
+</table>
+
+<h2>7. How this was checked</h2>
+<table>
+  <tr><th>Check</th><th>How</th><th>Result</th></tr>
+  <tr><td>Backend logic</td><td>Read on uat: <code>deriveDomainListingStatuses</code>, <code>computeSellerSummary</code>, <code>sellerDomains</code>, <code>loadSellerMarketplaceNames</code>, <code>sumSalesBySellers</code>, <code>findSoldForUser</code>, the History service's SOLD bucket, <code>myListings</code> and the verified wallet guard.</td><td>Explains all four numbers and the limits of each choice.</td></tr>
+  <tr><td>Live data</td><td>Stage: public stats, public domains (all statuses) and the public sales feed, matched by order hash and seller wallet.</td><td>15 sales; 10 on the public list; 5 hidden for the two reasons above; money totals agree.</td></tr>
+  <tr><td>Partial fix (C1)</td><td>Type check, lint, the full unit test suite (595 tests), the layering check, and the dev server.</td><td>All clean. Public page on: tile 10 and Sold History 10. Public page off: tile 15 and the old message.</td></tr>
+  <tr><td>Choice C2</td><td>Not yet.</td><td>To check with a wallet signed in session before building.</td></tr>
+</table>
+</body>
+</html>

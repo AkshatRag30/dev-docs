@@ -29,6 +29,12 @@
   .plain td:first-child { background: #fff; }
   .plain b { color: #2639ed; }
   .data td { border-bottom: none; }
+  .done { background: #e7f6ee; color: #12a05c; }
+  .built { background: #e8ecff; color: #2639ed; }
+  .part { background: #fdf3e0; color: #976301; }
+  .todo { background: #fdecef; color: #b4232c; }
+  .wait { background: #eef0f4; color: #4b5563; }
+  .status { border: 2px solid #12a05c; border-radius: 10px; padding: 14px 18px; background: #f3fbf6; margin: 16px 0; }
 </style>
 </head>
 <body>
@@ -41,6 +47,8 @@
 
 <p class="meta"><b>Updated 17 Dec:</b> C6 has a second cause (<code>login()</code> always sends people home), R5's headline is part of the hero image so the H1 must be visually hidden text, and R16 covers all five chains. The fix plan is <code>dev-docs/code-review/audit-fixes-plan.md</code>.</p>
 
+<p class="meta"><b>Updated 21 Dec:</b> added the <em>Fix status</em> section below the counts, showing what is done, built, partly done, not started or waiting on another team for every item.</p>
+
 <div class="tldr"><strong>In short:</strong> most of the marketplace findings are real. Five are critical: an out of date Next.js and sharp, no CSP or HSTS, login tokens in JavaScript readable cookies (the report only suspected this; the code confirms it), fake price drops and alerts on the real watchlist, and links to signed in pages bouncing people to the homepage. Two findings that asked us to filter names or cap prices are set aside as product decisions. One finding is false for our code (the "shared Alchemy key"), three wallet safety checks pass, and four are product calls rather than bugs. A second pass (15 Dec) added R17 to R19 and F4 from the reports' "not checked" and wallet sections, plus the list of what already passes.</div>
 
 <div class="cards">
@@ -50,6 +58,39 @@
   <div class="card"><b>4</b><span class="v unn">Unnecessary</span><br><small>product call or nice to have</small></div>
   <div class="card"><b>4</b><span class="v false">False / passes</span><br><small>not true for our code</small></div>
 </div>
+
+<h2>Fix status: what's done and what isn't (updated 21 Dec)</h2>
+<div class="status"><strong>In short (21 Dec, after phases 3 and 4 were committed):</strong> 12 items are done in code (C1, C5, C6, R2, R3, R4, R5, R6, R7, R10, R13, R19) and 2 more are done on our side with a remaining part for someone else (C2 headers, C3 stopgap). The approved homepage intro waits for design. The rest wait on backend, DevOps, design or legal. The fixes sit on <code>fix/audit-14dec</code> (from uat) and the upgrade on <code>nextjs-upgrade</code>; both were pushed on 21 Dec, no pull requests yet. The R6 image commit (723a58e) was pushed on 21 Dec too. Progress log with testing: <code>audit-fixes-progress.html</code>; plain explanation of every change: <code>audit-fixes-explained.html</code>.</div>
+<p class="meta"><span class="v done">Done</span> committed and tested &nbsp; <span class="v built">Built</span> in the code, not committed yet &nbsp; <span class="v part">Partly</span> our part done, rest open &nbsp; <span class="v todo">Not started</span> ours to do &nbsp; <span class="v wait">Waiting</span> on another team</p>
+<table>
+  <tr><th>#</th><th>Item</th><th>Status</th><th>What was done</th><th>What's left</th></tr>
+  <tr><td>C1</td><td>Next.js and sharp out of date</td><td><span class="v done">Done</span></td><td>Next.js 15.5.31 and sharp 0.35.6, commit 3e8fb8c on <code>nextjs-upgrade</code> (17 Dec).</td><td>Build and smoke test passed 21 Dec. Left: push, and DevOps to confirm the build uses Node 20 or newer (sharp 0.35 needs it).</td></tr>
+  <tr><td>C2</td><td>No CSP, HSTS; X‑Powered‑By; no Cloudflare</td><td><span class="v part">Partly</span></td><td>HSTS, COOP, X‑Powered‑By removed and CSP in Report Only mode, commit 39dad59 (17 Dec). Checked on localhost 18 Dec: headers present, site works; the only report was Coinbase's tracking script, left blocked on purpose.</td><td>Collect reports on stage through real wallet flows (retest Coinbase Wallet), then switch the CSP to enforced (phase 7). Cloudflare in front of the marketplace is DevOps.</td></tr>
+  <tr><td>C3</td><td>Login tokens readable by scripts</td><td><span class="v part">Partly</span></td><td>Stopgap in 39dad59: cookies now SameSite Lax, path /, Secure on https. Checked on localhost 18 Dec.</td><td>The real fix (HttpOnly cookie set by the API) needs a joint plan with backend. Secure flag to be seen on stage.</td></tr>
+  <tr><td>C5</td><td>Fake watchlist numbers and alerts</td><td><span class="v done">Done</span></td><td>Sample numbers only fill the signed out demo; a real list shows no saved price, change, crown or alert. Needs a look and Alerts show honest empty states, Alerts says coming soon. Commit 41f45ff (21 Dec), 6 tests, build passed.</td><td>Your localhost check, push.</td></tr>
+  <tr><td>C6</td><td>Deep links bounce to the homepage</td><td><span class="v done">Done</span></td><td>Both causes fixed, safe <code>?next=</code> return, commit d759087 (17 Dec). Tested on localhost (signed out, open /watchlist, sign in, land back on /watchlist).</td><td>Check the click through from the signed in main site on stage after the push.</td></tr>
+  <tr><td>R2</td><td>Sitemap lists signed in pages</td><td><span class="v done">Done (d1a29ff)</span></td><td>Profile, Watchlist, History, Portfolio, Notifications, Seller Hub, Receipt and Design Preview excluded from the sitemap and disallowed in robots (phase 4).</td><td>Build checked 21 Dec: sitemap has only / and /privacy-policy, robots disallows the signed in pages. Recheck on stage. Listings wait for R14.</td></tr>
+  <tr><td>R3</td><td>Every listing tab says "Order details"</td><td><span class="v done">Done (d1a29ff)</span></td><td>Tab now reads "name for sale · price coin | Endless Domains", with tests (phase 4).</td><td>Push.</td></tr>
+  <tr><td>R4</td><td>Title typos</td><td><span class="v done">Done (d1a29ff)</span></td><td>Homepage and register titles replaced with the manager's approved wording (phase 4).</td><td>Push.</td></tr>
+  <tr><td>R5</td><td>No H1 on the homepage</td><td><span class="v done">Done (d1a29ff)</span></td><td>Visually hidden H1 "Buy and resell Web3 domains" in the hero (phase 4).</td><td>Push.</td></tr>
+  <tr><td>R6</td><td>Social preview image is an SVG</td><td><span class="v done">Done</span></td><td>Design's 1200×630 PNG on solid black (96 KB) is <code>public/assets/img/og-image.png</code> and <code>DEFAULT_OG_IMAGE</code> points at it, 723a58e on <code>fix/audit-14dec</code>, cherry picked onto <code>portfolio</code> as 502f1f4 (21 Dec).</td><td>Push; check a shared link on stage.</td></tr>
+  <tr><td>R7</td><td>Description promises "permanent" names</td><td><span class="v done">Done (d1a29ff)</span></td><td>Homepage description replaced with the approved wording (phase 4).</td><td>Push.</td></tr>
+  <tr><td>R8</td><td>No Terms link, thin privacy page</td><td><span class="v wait">Waiting</span></td><td>Nothing yet.</td><td>Legal writes the text; we add the links.</td></tr>
+  <tr><td>R9</td><td>Session check gives 401 noise</td><td><span class="v wait">Waiting</span></td><td>Nothing yet.</td><td>Backend change (answer 200 with no session).</td></tr>
+  <tr><td>R10</td><td>History console errors</td><td><span class="v done">Done</span></td><td>Both routes confirmed live on stage and prod; the unused pending domains poll removed; the Trails check backs off (15 s up to 2 min) when the server doesn't answer. Commit c5103ee (17 Dec), tested on localhost.</td><td>Push.</td></tr>
+  <tr><td>R11</td><td>Wallet sign in message isn't SIWE</td><td><span class="v wait">Waiting</span></td><td>Nothing yet.</td><td>Needs backend and frontend together.</td></tr>
+  <tr><td>R12</td><td>Reown project ID not locked to our sites</td><td><span class="v wait">Waiting</span></td><td>Note written in <code>audit-notes-for-others.md</code>.</td><td>Reown account owner changes the setting. Note not sent yet.</td></tr>
+  <tr><td>R13</td><td>COOP missing</td><td><span class="v done">Done</span></td><td>Added with C2 as <code>same-origin-allow-popups</code> so wallet popups still work, 39dad59.</td><td>Push.</td></tr>
+  <tr><td>R14</td><td>Listings not server rendered</td><td><span class="v todo">Not started</span></td><td>Nothing yet.</td><td>A separate 1 to 2 sprint project, to be planned.</td></tr>
+  <tr><td>R15</td><td>No dependency audit</td><td><span class="v todo">Not started</span></td><td>Nothing yet.</td><td>Run npm audit after the upgrade lands.</td></tr>
+  <tr><td>R16</td><td>Public fallback RPCs</td><td><span class="v wait">Waiting</span></td><td>Note written.</td><td>DevOps sets private RPC keys per chain. Note not sent yet.</td></tr>
+  <tr><td>R17</td><td>TLS settings never checked</td><td><span class="v wait">Waiting</span></td><td>Note written.</td><td>DevOps runs SSL Labs. Note not sent yet.</td></tr>
+  <tr><td>R18</td><td>API CORS with credentials</td><td><span class="v wait">Waiting</span></td><td>While fixing C6 the backend code was read: it allows a fixed list of origins, with localhost and stage only outside production.</td><td>Backend to confirm the production list. Note not sent yet.</td></tr>
+  <tr><td>R19</td><td>No security.txt</td><td><span class="v done">Done (d1a29ff)</span></td><td>File added with contact, expiry, language and canonical; you saw it show on localhost 18 Dec.</td><td>Someone creates the security@endlessdomains.io mailbox before it goes live.</td></tr>
+  <tr><td>U2</td><td>Thin homepage</td><td><span class="v wait">Waiting</span></td><td>Intro paragraph approved by the manager.</td><td>Design picks where it goes on the page, then we build it.</td></tr>
+  <tr><td>C4, R1, U1, U3, U4, F1 to F4</td><td>Set aside, product calls, false or passing</td><td><span class="v wait">No action</span></td><td>Unchanged from the sections below.</td><td>Nothing planned.</td></tr>
+</table>
+<p class="meta"><b>Also left overall:</b> push both branches, send the six notes in <code>audit-notes-for-others.md</code>, the stage checks (C6 click through, CSP reports), phase 7 (enforce CSP) and phase 8 (final QA).</p>
 
 <h2>Critical: fix first</h2>
 <table>

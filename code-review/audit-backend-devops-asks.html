@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marketplace audit: items for other teams</title>
+<style>
+  :root { --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1200px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.55; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .meta { color: var(--muted); font-size: 14px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 8px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  .p { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+  .urgent { background: #fdecef; color: #b4232c; }
+  .crit { background: #fdecef; color: #b4232c; }
+  .normal { background: #fdf3e0; color: #976301; }
+  .low { background: #eef0f4; color: #4b5563; }
+  .tldr { border: 2px solid #2639ed; border-radius: 10px; padding: 14px 18px; background: #f6f7ff; margin: 16px 0; }
+</style>
+</head>
+<body>
+<h1>Marketplace audit: items for other teams</h1>
+<p class="meta">21 Dec 2026. From the 14 Dec security and QA audit of marketplace.endlessdomains.io.</p>
+
+<div class="tldr">The audit raised 15 items that only other teams can fix: 4 for backend, 6 for DevOps and 5 for email or IT, the Reown account owner, design and legal. The frontend has already fixed its own. <strong>Most urgent:</strong> the Node version (DevOps 1), because it blocks the Next.js security upgrade. <strong>Critical:</strong> Cloudflare in front of the marketplace (DevOps 2) and HttpOnly session cookies (Backend 1). <strong>Before the next release:</strong> the security contact mailbox (O1).</div>
+
+<h2>Already done on the frontend</h2>
+<table>
+  <tr><th>Change</th><th>What it does</th></tr>
+  <tr><td>Next.js and sharp upgraded</td><td>Latest patched versions, which fix security holes in the image optimizer.</td></tr>
+  <tr><td>Security headers</td><td>HSTS, a cross origin opener policy (set so wallet popups still work), a content security policy in report only mode, and the X‑Powered‑By header removed.</td></tr>
+  <tr><td>Cookie stopgap</td><td>Login cookies written by the browser are now SameSite Lax, with Secure on https.</td></tr>
+  <tr><td>Other fixes</td><td>Deep links to signed in pages no longer bounce to the homepage; security.txt and SEO fixes added.</td></tr>
+</table>
+
+<h2>Backend</h2>
+<table>
+  <tr><th>#</th><th>Item</th><th>Priority</th><th>Problem today</th><th>Ask</th><th>Need back</th></tr>
+  <tr><td>B1</td><td>Session cookies should be HttpOnly (audit C3)</td><td><span class="p crit">Critical</span></td><td>The marketplace stores <code>access_token</code> and <code>refresh_token</code> in cookies the browser writes itself, so any script on the page can read them. A bad script on the page could copy a user's session.</td><td>The API sets the session as an HttpOnly, Secure, SameSite=Lax cookie and the frontend stops writing tokens. This changes login, token refresh and the main site handoff (<code>redirectauth/session</code>), so it needs a joint plan.</td><td>A time to agree the design.</td></tr>
+  <tr><td>B2</td><td>Session check answers 401 for signed out visitors (audit R9)</td><td><span class="p low">Low</span></td><td><code>GET /marketplace/redirectauth/session</code> returns 401 on every page load for anyone not signed in. Nothing breaks, but the console fills with red errors that hide real ones.</td><td>Return 200 with an empty session when there is none, for example <code>{ "authenticated": false }</code>.</td><td>The response shape, so the frontend can match it.</td></tr>
+  <tr><td>B3</td><td>Wallet sign in message should follow SIWE (audit R11)</td><td><span class="p normal">Normal</span></td><td>The message is "Sign this message to verify wallet ownership on Endless Domains. Nonce: …". It has a nonce but no domain, URI or expiry, so a signature could in theory be reused on another site.</td><td>Move to Sign In With Ethereum (EIP 4361), adding domain, URI, issued at and expiry. The backend checks the exact text, so both sides ship it together.</td><td>Whether it can be scheduled, and when.</td></tr>
+  <tr><td>B4</td><td>CORS with credentials (audit R18)</td><td><span class="p normal">Normal</span></td><td>The frontend calls the session API with <code>credentials: 'include'</code>. If the API echoed back any Origin while allowing credentials, another site could read a signed in user's session. The code appears to use a fixed list, but the auditor couldn't test it.</td><td>Confirm that in production credentials are allowed only for our own origins (marketplace, main site, stage, uat) and an arbitrary Origin is never reflected.</td><td>A yes, or the production origin list.</td></tr>
+</table>
+
+<h2>DevOps</h2>
+<table>
+  <tr><th>#</th><th>Item</th><th>Priority</th><th>Problem today</th><th>Ask</th><th>Need back</th></tr>
+  <tr><td>D1</td><td>Node version on stage and prod</td><td><span class="p urgent">Urgent, blocks release</span></td><td>The Next.js security upgrade brings sharp 0.35, which needs Node 20.9 or newer. <code>scripts/start_frontend.sh</code> runs <code>nvm use 20.18.0</code>, but the install and build steps in the CodeDeploy run use the server's default Node.</td><td>Tell us which Node version the install and build steps use. If it's older than 20.9, make 20.18.0 the default (or run <code>nvm use 20.18.0</code> in those steps too) before the upgrade goes out, or image loading breaks.</td><td>The Node version, or confirmation it's fixed. <b>22 Dec: stage's Node is 20.18.0, so stage is fine. Production still to confirm (the install and build steps use the server's default Node, since they don't run <code>nvm use</code>).</b></td></tr>
+  <tr><td>D2</td><td>Put the marketplace behind Cloudflare (audit C2)</td><td><span class="p crit">Critical</span></td><td>The main site is behind Cloudflare, but the marketplace sits straight on an AWS load balancer. This is where people sign wallet transactions.</td><td>Put marketplace.endlessdomains.io behind Cloudflare and lock the load balancer to Cloudflare's IP ranges.</td><td>A plan and a date.</td></tr>
+  <tr><td>D3</td><td>Check the TLS settings (audit R17)</td><td><span class="p normal">Normal</span></td><td>The auditor couldn't reach the host to test its TLS setup.</td><td>Run SSL Labs on marketplace.endlessdomains.io; the load balancer policy should be <code>ELBSecurityPolicy-TLS13-1-2-2021-06</code> or newer. Cloudflare handles this once it's in front.</td><td>The SSL Labs grade.</td></tr>
+  <tr><td>D4</td><td>Private RPC keys for every chain (audit R16)</td><td><span class="p normal">Normal</span></td><td>With no RPC URL set, the marketplace reads the blockchain through free public nodes (drpc, publicnode, 1rpc) on all five chains. They're slow under load.</td><td>A paid provider key per chain, locked to our domains, set on stage and prod: <code>NEXT_PUBLIC_ETHEREUM_RPC_URL</code>, <code>NEXT_PUBLIC_POLYGON_RPC_URL</code>, <code>NEXT_PUBLIC_BASE_RPC_URL</code>, <code>NEXT_PUBLIC_ARBITRUM_RPC_URL</code>, <code>NEXT_PUBLIC_BNB_RPC_URL</code>.</td><td>A message once set; they're build time variables, so a rebuild is needed.</td></tr>
+  <tr><td>D5</td><td>HSTS without preload</td><td><span class="p low">Heads up</span></td><td>The frontend now sends HSTS for one year including subdomains, without <code>preload</code>, because preload is very hard to undo across every subdomain.</td><td>Nothing, unless preload is wanted later.</td><td>Nothing.</td></tr>
+  <tr><td>D6</td><td>Email security for endlessdomains.io (company wide)</td><td><span class="p normal">Normal</span></td><td>The audit flagged DMARC, DKIM, SPF, MTA‑STS and DNSSEC. Not marketplace code, but a spoofed "your listing expired" email would hit marketplace users.</td><td>Whoever runs DNS reviews and sets these up.</td><td>Who owns it.</td></tr>
+</table>
+<h2>Other teams</h2>
+<table>
+  <tr><th>#</th><th>Team</th><th>Item</th><th>Priority</th><th>Problem today</th><th>Ask</th><th>Need back</th></tr>
+  <tr><td>O1</td><td>Email or IT</td><td>Security contact mailbox (audit R19)</td><td><span class="p urgent">Urgent, before release</span></td><td>The marketplace now has a standard security.txt file that tells security researchers where to report problems. It lists security@endlessdomains.io, and it goes live with the next release. A listed address nobody reads is worse than none.</td><td>Confirm security@endlessdomains.io exists and someone reads it, or create it. If that isn't possible, tell us and the file switches to support@endlessdomains.io.</td><td>A yes, or which address to use.</td></tr>
+  <tr><td>O2</td><td>Reown (WalletConnect) account owner</td><td>Lock the project ID to our sites (audit R12)</td><td><span class="p normal">Normal, 10 minutes</span></td><td>The wallet popup's project ID is visible in our code, which is normal, but without an allowlist anyone could use it on a copycat site.</td><td>In the Reown dashboard, set the marketplace project's allowed origins to marketplace.endlessdomains.io, the stage and uat hosts, and http://localhost:3002 for development.</td><td>A message once it's set.</td></tr>
+  <tr><td>O3</td><td>Design</td><td>Social preview image (audit R6)</td><td><span class="p normal">Normal</span></td><td>Links shared on X, LinkedIn and WhatsApp show no picture, because the preview image is an SVG and those apps don't display SVGs.</td><td>A 1200×630 PNG or WebP with the Endless Domains logo and a "Marketplace" line, keeping important content away from the edges since some apps crop it. Once it exists it's a one line change on our side.</td><td>The image file. <b>Received and added on 21 Dec 2026; nothing more needed.</b></td></tr>
+  <tr><td>O4</td><td>Design</td><td>Spot for the homepage intro</td><td><span class="p low">Low</span></td><td>A short intro paragraph (about 50 words) for the homepage is approved, but it needs a place on the page that fits the design.</td><td>Show where it should sit, for example under the hero and above the listings.</td><td>A mockup or a note on placement.</td></tr>
+  <tr><td>O5</td><td>Legal</td><td>Terms link and privacy page details (audit R8)</td><td><span class="p normal">Normal</span></td><td>The marketplace footer has a Privacy Policy link but no Terms link. The privacy page doesn't state the company that runs the site, the last updated date or a contact. The 2.5% marketplace fee and the listing rules aren't written down anywhere.</td><td>Give us the text, or tell us to link the main site's Terms, and we'll add the links and update the page.</td><td>The text, or a go ahead to link the main site's Terms.</td></tr>
+</table>
+</body>
+</html>
