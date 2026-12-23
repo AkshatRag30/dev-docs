@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure session cookies (C3), explained from the basics</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --soft: #f3f4fe; --text: #111111; --muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd; --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef; --code-bg: #0f1020; --code-text: #e8e9ff; --code-dim: #8d90b8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+      --code-bg: #0b0b12; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+    --code-bg: #0b0b12; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 18px 96px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 19px; margin: 32px 0 8px; }
+  h4 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lede, .muted { color: var(--muted); }
+  code { font-size: 13.5px; background: var(--soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .plain { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .story { background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .bad { background: var(--bad-soft); border-left: 4px solid var(--bad); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; margin: 12px 0 8px; }
+  pre.code .c { color: var(--code-dim); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .flow span.box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+  .flow span.box.hot { border-color: var(--bad); background: var(--bad-soft); }
+  .flow span.box.safe { border-color: var(--ok); background: var(--ok-soft); }
+  .flow span.arrow { color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+  .two .card h3 { margin-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+  .tag.now { background: var(--bad-soft); color: var(--bad); }
+  .tag.new { background: var(--ok-soft); color: var(--ok); }
+  .tag.ask { background: var(--warn-soft); color: var(--warn); }
+  .step { display: flex; gap: 14px; margin: 18px 0; }
+  .step .num { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step .body { flex: 1; }
+  .step .body h3 { margin: 4px 0 6px; }
+  dl.gloss dt { font-weight: 700; margin-top: 12px; }
+  dl.gloss dd { margin: 2px 0 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <p class="eyebrow">Audit item C3 · explainer for Akshat · 23 Dec 2026</p>
+    <h1>Secure session cookies, explained from the basics</h1>
+    <p class="lede">This page explains the backend dev's document <code>SESSION_COOKIE_MARKETPLACE_CHANGES.docx</code> in simple words. You don't need to know anything about cookies or tokens before reading it. Read it top to bottom once. The phased plan comes after this.</p>
+  </div>
+  <button class="toggle" id="themeToggle" type="button">Theme</button>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#one">The whole thing in one minute</a></li>
+    <li><a href="#basics">The basics: tokens and cookies</a></li>
+    <li><a href="#problem">What is wrong today</a></li>
+    <li><a href="#fix">The fix, in a picture</a></li>
+    <li><a href="#journeys">Every journey, before and after</a></li>
+    <li><a href="#marker">The marker cookie, and why it exists</a></li>
+    <li><a href="#api">What the API does now</a></li>
+    <li><a href="#files">The three new files</a></li>
+    <li><a href="#steps">The seven steps, one by one</a></li>
+    <li><a href="#wallet">Wallet proof</a></li>
+    <li><a href="#bugs">Three old bugs this fixes</a></li>
+    <li><a href="#you">What changes for you as a developer</a>
+      <ul style="margin:2px 0 0;padding-left:18px;list-style:none"><li><a href="#mohit">12b. Local setup: Mohit sir's version</a></li></ul>
+    </li>
+    <li><a href="#release">Release, and how to go back</a></li>
+    <li><a href="#watch">Risks and questions for backend</a></li>
+    <li><a href="#test">Testing, in plain words</a></li>
+    <li><a href="#gloss">Word list</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="one">1. The whole thing in one minute</h2>
+
+<div class="plain">
+<p><strong>Today:</strong> when someone logs in, our page receives two secret keys (the tokens) and saves them in the browser in a place where <em>any</em> JavaScript on the page can read them. If a bad script ever got onto the site (through a broken library, an ad, a browser extension trick), it could copy those keys and log in as that user from anywhere.</p>
+<p><strong>After the change:</strong> the API keeps the keys in a locked place in the browser (HttpOnly cookies). The browser still sends them to the API on every call, automatically, but no JavaScript can ever read them, including ours. So a bad script has nothing to steal.</p>
+<p><strong>What that means for our code:</strong> our page must stop touching tokens completely. No more reading them, saving them, decoding them or putting them in an <code>Authorization</code> header. Instead, when the page needs to know "who is logged in?", it asks the API.</p>
+<p style="margin:0"><strong>Who does what:</strong> the backend half is already done and merged on uat. The frontend half (this site, and the main website webui) is not done. Until both sites change, nothing is safer.</p>
+</div>
+
+<div class="story">
+<p style="margin:0"><strong>An everyday picture.</strong> Today it's like a hotel giving you your room key, and you keep it in a glass box on the lobby table so you can grab it fast. Anyone walking past can take it. After the change, the front desk keeps your key in a locked drawer. When you walk to your room, the desk opens the door for you. You never hold the key, so nobody can take it from you. To know if you have a room, you just ask the desk.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="basics">2. The basics: tokens and cookies</h2>
+
+<h3>What is a token?</h3>
+<p>When you log in, the API checks your password (or Google, or wallet signature) and then hands back a long string. That string is a <strong>token</strong>. It's a pass that says "this is user 123, valid until 4:15 pm". After that, every call to the API carries the pass, so the API knows who is asking without the password again.</p>
+
+<h3>Why are there two tokens?</h3>
+<table>
+  <tr><th>Token</th><th>Lives for</th><th>Used for</th></tr>
+  <tr><td><strong>Access token</strong></td><td>15 minutes</td><td>Sent on every API call. Short life, so if it leaks, it stops working soon.</td></tr>
+  <tr><td><strong>Refresh token</strong></td><td>1 hour</td><td>Used only to get a fresh access token when the old one runs out. This is called a <strong>refresh</strong>.</td></tr>
+</table>
+
+<h3>What is a cookie?</h3>
+<p>A cookie is a small named value the browser stores for a website. The important part: <strong>the browser sends cookies along with requests on its own</strong>. Our code doesn't need to attach them. Cookies come with a few switches:</p>
+<table>
+  <tr><th>Switch</th><th>What it means in plain words</th></tr>
+  <tr><td><strong>HttpOnly</strong></td><td>JavaScript cannot read this cookie at all. <code>document.cookie</code> won't show it. Only the server that set it can see it, when the browser sends it. <em>This is the whole point of C3.</em></td></tr>
+  <tr><td><strong>Secure</strong></td><td>Only sent over https, never plain http.</td></tr>
+  <tr><td><strong>SameSite Lax</strong></td><td>Not sent when some <em>other</em> website makes a request to our API in the background. Blocks a whole family of attacks. Also the reason localhost can't talk to the stage API any more (see section 12).</td></tr>
+  <tr><td><strong><code>__Host-</code> name start</strong></td><td>A browser rule: a cookie whose name starts like this belongs to one exact host (the API host) and nothing else, not even other subdomains.</td></tr>
+</table>
+
+<h3>Who can set a cookie?</h3>
+<p>Two ways. Our page's JavaScript can set one (that's what we do today with <code>cookies-next</code>), but JavaScript can <em>never</em> set an HttpOnly cookie. The other way is the server, which sets one by sending a <code>Set-Cookie</code> line in its answer. Only the server can make HttpOnly cookies. That's why this needed the backend first.</p>
+
+<!-- ============================================================ -->
+<h2 id="problem">3. What is wrong today</h2>
+
+<div class="flow">
+  <span class="box">User logs in</span><span class="arrow">→</span>
+  <span class="box">API answers with <code>accessToken</code> + <code>refreshToken</code> in the body</span><span class="arrow">→</span>
+  <span class="box hot">Our page saves both in normal cookies</span><span class="arrow">→</span>
+  <span class="box hot">Our page reads them and adds <code>Authorization: Bearer …</code> to every call</span>
+</div>
+
+<p>Because our page can read the tokens, so can any other script running on our page. That's audit item C3 (critical).</p>
+
+<div class="card">
+<p><strong>What we already did (stopgap, commit 39dad59, phase 6 of the audit fixes):</strong> we added <code>Secure</code> and <code>SameSite Lax</code> when saving those cookies. That helps a little, but scripts can still read them, because only HttpOnly stops that, and only the server can set HttpOnly. This document is the real fix.</p>
+</div>
+
+<p>There's a second, smaller issue today. To move a logged in user from the marketplace to the main website, our header <em>posts the tokens</em> to a redirect API (<code>handlePostRedirect</code>, <code>apicall.ts</code>, the <code>/redirect</code> page). So tokens travel around even more than they need to.</p>
+
+<!-- ============================================================ -->
+<h2 id="fix">4. The fix, in a picture</h2>
+
+<div class="two">
+  <div class="card">
+    <h3><span class="tag now">Today</span></h3>
+    <p>The page holds the keys.</p>
+    <div class="flow"><span class="box hot">Page reads token</span><span class="arrow">→</span><span class="box">adds Bearer header</span><span class="arrow">→</span><span class="box">API</span></div>
+    <p class="muted" style="margin:0">Page decodes the token to learn the user id and expiry. Page saves new tokens after refresh. Page deletes cookies on logout.</p>
+  </div>
+  <div class="card">
+    <h3><span class="tag new">After</span></h3>
+    <p>The browser holds the keys, locked.</p>
+    <div class="flow"><span class="box safe">Page sends a call with a special header</span><span class="arrow">→</span><span class="box">browser adds the locked cookies itself</span><span class="arrow">→</span><span class="box">API</span></div>
+    <p class="muted" style="margin:0">Page asks the API "who am I?". API sets new cookies on refresh. API clears cookies on logout.</p>
+  </div>
+</div>
+
+<h3>What our page sends on every API call after the change</h3>
+<pre class="code">X-Requested-With: ed-web     <span class="c">// a custom header: "I am our own site, please use cookie login"</span>
+credentials: 'include'        <span class="c">// tells the browser: yes, attach the cookies to this call</span>
+<span class="c">// and NO Authorization header</span></pre>
+
+<div class="plain">
+<p><strong>Why the special header?</strong> It's the switch. The backend still supports the old login (for a smooth move), so it only starts the new cookie login when it sees <code>X-Requested-With: ed-web</code>. It also blocks attackers: a random website can't add a custom header to a request to our API without the API's permission.</p>
+<p style="margin:0"><strong>Why must every Bearer header go?</strong> The API rule is "if there is an Authorization header, use it and ignore the cookies". So one forgotten Bearer line means that call still runs on the old, unsafe way, and it breaks once the old tokens are gone.</p>
+</div>
+
+<div class="bad">
+<p style="margin:0"><strong>Why <code>credentials: 'include'</code> matters so much:</strong> our API is on a different host than the marketplace. For calls to a different host, the browser <em>does not</em> send or keep cookies unless you say <code>include</code>. If the login call is sent without it, the browser throws away the new cookies the API sends back, and the user looks logged out right after logging in.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="journeys">5. Every journey, before and after</h2>
+
+<table>
+  <tr><th style="width:18%">Journey</th><th>Today</th><th>After the change</th></tr>
+  <tr><td><strong>Log in</strong></td><td>API returns tokens in the body. Page saves them in cookies.</td><td>API sets the locked cookies itself. Body still has <code>result.user</code>, but no tokens. Page then calls <code>finishLogin()</code>, which asks the API "who am I?" to confirm the cookies stuck.</td></tr>
+  <tr><td><strong>Any API call</strong></td><td>Page reads the access token, adds <code>Authorization: Bearer</code>.</td><td>Page adds the special header + <code>credentials: include</code>. Browser attaches cookies.</td></tr>
+  <tr><td><strong>"Is someone logged in?"</strong></td><td>Page checks if the token cookie exists.</td><td>First paint: page checks a small readable <strong>marker</strong> cookie (section 6). Then it asks the session API for the truth.</td></tr>
+  <tr><td><strong>User id and expiry</strong></td><td>Page decodes the token with <code>jwt-decode</code>.</td><td>Session API answers <code>{ userId, expiresAt }</code>.</td></tr>
+  <tr><td><strong>Token runs out (15 min)</strong></td><td>Page calls refresh, then saves the new tokens. A popup says "Your session will expire soon".</td><td>Page calls refresh, the API sets new cookies. No popup, it happens quietly in the background.</td></tr>
+  <tr><td><strong>Log out</strong></td><td>Page deletes its own cookies. Works even if the API call fails.</td><td>Only the API can delete locked cookies. So logout <em>must</em> wait for the API. If the call fails, the user is still logged in, so we show an error.</td></tr>
+  <tr><td><strong>Go to the main site</strong></td><td>Header posts tokens to the redirect API, then opens the main site.</td><td>Nothing. Both sites call the same API, so they share the same cookies automatically. The link becomes a plain link.</td></tr>
+  <tr><td><strong>Page reload</strong></td><td>Token cookie is still there, done.</td><td>Marker says "probably logged in", then the session API confirms.</td></tr>
+  <tr><td><strong>Idle for 30 minutes</strong></td><td>Page deletes cookies.</td><td>Page calls the API logout. If the network is down, it remembers and finishes the logout on the next visit.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="marker">6. The marker cookie, and why it exists</h2>
+
+<h3>Three parties, not two</h3>
+<p>When you use the marketplace, three things are talking. There's your <strong>browser</strong>. There's the <strong>marketplace server</strong>, our Next.js app, which draws the page. And there's the <strong>API server</strong>, the backend, which knows who you are. These are separate computers at separate addresses.</p>
+<div class="flow"><span class="box">Your browser</span><span class="arrow">↔</span><span class="box">Marketplace server (draws the page)</span><span class="arrow">·</span><span class="box">Your browser</span><span class="arrow">↔</span><span class="box">API server (knows who you are)</span></div>
+
+<h3>The key rule about cookies</h3>
+<p>A cookie belongs to one address, and the browser only hands it to that address. The new locked login cookies belong to the API address. So the browser gives them to the API and to nobody else, not even to our marketplace server.</p>
+
+<h3>The problem this creates</h3>
+<p>Picture yourself, logged in, pressing reload on the marketplace. First, the browser asks the marketplace server for the page. The marketplace server has to decide right away whether to draw "Log in" or your account button. But it never received the login cookies, so it has no idea who you are. Then the page loads in the browser, and our JavaScript can't read the locked cookies either. That's the whole point of HttpOnly. The only way to really know is to ask the API "who am I?", and that answer takes a moment to come back.</p>
+<div class="bad">
+<p style="margin:0">So without any help, every reload would first show you as logged out, then flip to logged in a second later. Worse, <code>middleware.js</code> would send you to /login when you open /profile, because it also can't see the cookies.</p>
+</div>
+
+<h3>The marker is the fix</h3>
+<p>When you log in, the API also leaves a tiny cookie that anyone can read. Its value is just <code>1</code>, and it belongs to the whole endlessdomains.io family, so our marketplace server and our page can both see it. It only says "someone is probably logged in in this browser."</p>
+<div class="story">
+<p style="margin:0">Think of the <strong>"Do not disturb" tag on a hotel door handle</strong>. Anyone walking past can see it, and it tells them someone is inside, but it's not a key. You can't open the door with it. So the marker is safe to leave readable. If someone fakes it (types it in the console), they see the logged in layout for a second, then the API says "no, you're not logged in" and the page switches back. No private data is shown, because all data comes from the API, and the API only trusts the real locked cookies.</p>
+</div>
+
+<h3>A reload with the marker</h3>
+<div class="step"><div class="num">1</div><div class="body"><p style="margin:6px 0 0">The marketplace server sees the marker is <code>1</code> and draws the logged in layout. No flash, and middleware lets you into /profile.</p></div></div>
+<div class="step"><div class="num">2</div><div class="body"><p style="margin:6px 0 0">The page loads and quietly asks the API "who am I?".</p></div></div>
+<div class="step"><div class="num">3</div><div class="body"><p style="margin:6px 0 0">The API checks the real locked cookies and answers with your user id. Done. (If the API says no, the page switches to logged out.)</p></div></div>
+
+<h3>Why the marker has a different name per environment</h3>
+<p>Stage and production both live under endlessdomains.io, so a note left for that family is visible to both. If both used the same name, logging into stage would make production's first screen think you're logged in, and the other way round. So each one gets its own name. The API builds it from its own <code>ENV</code> value:</p>
+<table>
+  <tr><th>Environment</th><th>Marker cookie name</th></tr>
+  <tr><td>Production</td><td><code>ed_logged_in</code></td></tr>
+  <tr><td>Stage</td><td><code>ed_logged_in_</code> + the API's ENV in lowercase, e.g. <code>ed_logged_in_stage</code> or <code>ed_logged_in_test</code></td></tr>
+  <tr><td>Your laptop (API run locally)</td><td><code>ed_logged_in_local</code></td></tr>
+</table>
+<div class="bad">
+<p style="margin:0"><strong>Get this name exactly right.</strong> Our site has to be told which name to look for, and that's the <code>SESSION_MARKER_COOKIE</code> setting. If we set the wrong name, our site never finds the note, so after every reload it thinks you're logged out and middleware keeps sending you to /login, even though you really are logged in. The doc says: log in once on stage with the new header, open DevTools → Application → Cookies, and copy the exact name.</p>
+</div>
+
+<div class="good">
+<p style="margin:0"><strong>In one line:</strong> the real login is locked away where only the API can see it, so the API also leaves a harmless, readable "someone's home" note that lets our site draw the right first screen while it waits for the API's real answer.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="api">7. What the API does now (when it sees the special header)</h2>
+
+<table>
+  <tr><th>API</th><th>What it answers</th><th>In plain words</th></tr>
+  <tr><td>Login: <code>/auth/login</code>, <code>/google-auth</code>, <code>/web3-auth/authenticate</code>, <code>/web3-auth/solana-authenticate</code></td><td>Sets the cookies. Body has <code>result.user</code>, no tokens.</td><td>Login works the same, you just don't get tokens to save.</td></tr>
+  <tr><td><code>GET /marketplace/redirectauth/session</code></td><td><code>{ userId, expiresAt }</code>, or 401 if the access cookie is missing or expired.</td><td>The new "who am I?" question. On 401, try a refresh and ask again.</td></tr>
+  <tr><td><code>GET /auth/refresh-token</code></td><td><code>result: null</code> and new cookies.</td><td>Quiet refresh. For users still on old tokens, it accepts the old refresh token <em>once</em> in the header, so they move over without logging in again.</td></tr>
+  <tr><td><code>GET /auth/logout</code></td><td>Ends the session, clears all login cookies.</td><td>Works even when the access token already expired. One call is enough. <code>/auth/logout-cookies</code> is no longer needed.</td></tr>
+  <tr><td><code>PUT /auth/change-password</code>, <code>POST /auth/logout/others</code></td><td>New cookies for this browser, other devices logged out.</td><td>This browser stays logged in.</td></tr>
+  <tr><td><code>POST /marketplacev2/orders/auth/prove-wallet</code></td><td><code>result: null</code> and new cookies.</td><td>Today our code reads <code>result.accessToken</code> here. After the change that would crash, so it must change too.</td></tr>
+  <tr><td>Any API that needs a proved wallet</td><td>Still 403 with <code>WALLET_NOT_VERIFIED</code>.</td><td>A wallet proof lasts 60 minutes and survives a refresh.</td></tr>
+</table>
+<p class="muted">Safety rule on the API: only our own sites may use cookie login (main site and marketplace on prod and stage, plus localhost:3000 and localhost:3002 when the API isn't production). Any other site gets 403 "This site may not use the login session."</p>
+
+<!-- ============================================================ -->
+<h2 id="files">8. The three new files (the doc gives full code)</h2>
+
+<p>The idea: put <em>all</em> login knowledge in one place, so the rest of the site never thinks about tokens or cookies again.</p>
+
+<div class="card">
+<h3 style="margin-top:0"><code>src/core/services/session-cookies.ts</code> · the names</h3>
+<p>Holds the marker name (read from the setting), the old cookie names <code>access_token</code> and <code>refresh_token</code> (only kept to move old users over, removed later), and <code>hasLoginCookie(cookies)</code>, a tiny check the Next server and middleware use: "is the marker 1, or is there an old refresh cookie?"</p>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0"><code>src/core/services/session.service.ts</code> · the brain</h3>
+<p>The only place that knows how login works. Its main pieces:</p>
+<table>
+  <tr><th>Function</th><th>What it does</th></tr>
+  <tr><td><code>apiFetch(path, options)</code></td><td>A replacement for <code>fetch</code> for our own API. Adds the special header and <code>credentials: include</code>. If the answer is 401, it does one refresh and tries again once.</td></tr>
+  <tr><td><code>checkSession()</code></td><td>Asks "who am I?". If that says 401 and the marker says logged in, it refreshes and asks again. If ten calls ask at the same moment, they share <em>one</em> check, not ten.</td></tr>
+  <tr><td><code>finishLogin()</code></td><td>Called right after a successful login. Confirms the browser kept the cookies.</td></tr>
+  <tr><td><code>logoutSession()</code></td><td>The Logout button. Throws an error if the API didn't confirm.</td></tr>
+  <tr><td><code>logoutWhenIdle()</code></td><td>For the 30 minute idle rule. If the API can't be reached, it saves a note and finishes the logout on the next visit.</td></tr>
+  <tr><td><code>looksLoggedIn()</code></td><td>Reads the marker. A quick guess for the first screen only.</td></tr>
+  <tr><td><code>getSession()</code></td><td>The last known <code>{ userId, expiresAt }</code>.</td></tr>
+  <tr><td><code>onSessionChange(listener)</code></td><td>Lets AuthContext and others react when someone logs in, logs out, or another tab changes the login.</td></tr>
+  <tr><td><code>withSessionLock(work)</code></td><td>Makes sure only one login change happens at a time across <em>all tabs</em>. See below.</td></tr>
+</table>
+<div class="story">
+<p style="margin:0"><strong>Why a lock across tabs?</strong> Each refresh gives a brand new refresh token and the old one stops working. Picture two tabs whose access token runs out at the same second. Both try to refresh with the same old refresh token. The first wins, the second uses a token that was just thrown away, and gets logged out. The lock (browser feature <code>navigator.locks</code>) is like a single bathroom key: one tab refreshes, the other waits, then sees the fresh cookies and doesn't need to refresh at all. It also talks between tabs with a <code>BroadcastChannel</code>, so logging out in one tab logs out the others.</p>
+</div>
+</div>
+
+<div class="card">
+<h3 style="margin-top:0"><code>src/core/services/api-client.ts</code> · axios, the safe way</h3>
+<p>Some of our code uses axios instead of fetch. This file makes an axios instance just for our API that adds the special header and cookies, and does one refresh plus retry on 401. It only adds them for <em>our own</em> API, so calls to other websites never get our header or cookies.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="steps">9. The seven steps, one by one</h2>
+
+<div class="step"><div class="num">1</div><div class="body">
+<h3>Add the three files, then delete the token names</h3>
+<p>Add the files from section 8. Then delete <code>ACCESS_TOKEN</code> and <code>REFRESH_TOKEN</code> from <code>src/core/enum/cookie.enum.ts</code>.</p>
+<p class="muted">Clever trick: once those names are gone, TypeScript shows a red error at every place that still uses a token. So the compiler becomes your checklist, nothing gets forgotten. <code>middleware.js</code> is plain JavaScript, so it has to be done by hand.</p>
+</div></div>
+
+<div class="step"><div class="num">2</div><div class="body">
+<h3>Change the helpers that call the API</h3>
+<p>These are the pipes every request flows through, so fixing them fixes most of the site at once.</p>
+<table>
+  <tr><th>Where</th><th>What changes</th></tr>
+  <tr><td><code>api.service.ts</code></td><td>Delete the global axios interceptor (it adds the token to <em>every</em> axios call, even to other websites) and the shared headers variable (it keeps the previous user's token after logout). <code>getApi</code>, <code>postApi</code>, <code>putApi</code>, <code>deleteApi</code>, <code>deleteBulkApi</code> use <code>apiFetch</code>. Axios users switch to <code>apiClient</code>. Delete <code>logoutUserApi</code> and <code>postRefreshToken</code>. <code>getApi</code> also calls Unstoppable Domains sometimes, that stays plain fetch with no login header.</td></tr>
+  <tr><td><code>error.service.ts</code></td><td>Its 401 case does its own refresh today. Remove it, refresh now lives in one place.</td></tr>
+  <tr><td><code>src/core/redux/api.ts</code> (RTK Query)</td><td>New base query: sends <code>credentials: include</code> and the header, except for the three public seller page calls (they stay without login, as today). Adds a refresh and retry on 401, which RTK calls don't have today.</td></tr>
+  <tr><td><code>callBackend</code> and the profile <code>request</code> helper</td><td>Drop token lines, use <code>apiFetch</code>.</td></tr>
+</table>
+</div></div>
+
+<div class="step"><div class="num">3</div><div class="body">
+<h3>Change the three login forms</h3>
+<p>Email (<code>auth-component</code>), Google (<code>google-signup</code>), wallet (<code>wallet-signup</code>). In each: delete the lines that save tokens, and call <code>await finishLogin()</code> right after the API says yes, before <code>login()</code>. The login call itself is wrapped in <code>withSessionLock</code> so a refresh in another tab can't overwrite the brand new login.</p>
+<p class="muted">Only the API call is wrapped, never the wallet signature popup, because a user can leave that popup open for minutes and every other tab would freeze waiting. Wallet login also calls <code>saveWalletProof()</code> (section 10).</p>
+</div></div>
+
+<div class="step"><div class="num">4</div><div class="body">
+<h3>Login state, startup, refresh and logout</h3>
+<table>
+  <tr><th>Where</th><th>What changes</th></tr>
+  <tr><td><code>pages/_app.tsx</code></td><td>The first screen uses <code>hasLoginCookie</code> (marker) on the server, <code>looksLoggedIn()</code> in the browser. Delete the timer that checks the token every minute and reloads the page.</td></tr>
+  <tr><td><code>middleware.js</code>, <code>pages/register</code></td><td>Use <code>hasLoginCookie</code> instead of looking for the access token cookie.</td></tr>
+  <tr><td><code>AppContent.tsx</code></td><td>The startup check calls <code>checkSession()</code> with a timeout. It must always end with <code>markSessionChecked()</code>, because ProtectedRoute waits for that (this is our C6 fix, don't break it). A network problem is not treated as a logout.</td></tr>
+  <tr><td><code>AuthContext.tsx</code></td><td>Starts from <code>looksLoggedIn()</code>. Listens to <code>onSessionChange</code>: if the account changed, it wipes all cached RTK data so the previous user's data is never shown. <code>logout()</code> now <em>waits</em> for the API and shows "Could not log out. Please try again." if it fails.</td></tr>
+  <tr><td>Header</td><td><code>handleLogout</code> becomes just <code>logout()</code>.</td></tr>
+  <tr><td><code>AutoLogoutHandler.tsx</code></td><td>Delete all the token expiry code and the "session will expire soon" popup. Add a quiet timer: wake up 2 seconds after the access token expires, call <code>checkSession()</code> (which refreshes), then schedule the next one. Also re-checks when you come back to the tab. The 30 minute idle logout stays.</td></tr>
+</table>
+</div></div>
+
+<div class="step"><div class="num">5</div><div class="body">
+<h3>Wallet proof</h3>
+<p>Explained in section 10. Short version: we used to read "which wallet did this user prove, and when" out of the token. We can't read the token any more, so we remember it ourselves in localStorage as a hint.</p>
+</div></div>
+
+<div class="step"><div class="num">6</div><div class="body">
+<h3>Remove the token handoff to the main site</h3>
+<p>Delete <code>src/core/redux/apicall.ts</code> (and <code>authApi</code> from the store and AuthContext), <code>handlePostRedirect</code> in the header, the token posting in <code>useMainSiteRedirect</code> (keep only <code>window.open</code>), the <code>/redirect</code> page (no link leads there, check server logs first) and <code>ReturnSessionDto .ts</code>. Also fix the stage link in <code>useMainSiteRedirect</code> line 8: it should be <code>https://stage.endlessdomains.io</code>, without <code>www</code>.</p>
+</div></div>
+
+<div class="step"><div class="num">7</div><div class="body">
+<h3>Small "is someone logged in?" checks in hooks</h3>
+<p><code>useWatchlist</code>, <code>useWatchlistCount</code>, <code>useTrailsPendingCheckouts</code> switch to <code>looksLoggedIn()</code>. <code>useTrailsTracker</code> used the token to notice a new login, it now uses <code>getSession()?.userId</code>.</p>
+</div></div>
+
+<p>After that, the doc has a <strong>full removal list</strong> (every line number with a token in it, at uat dc074cd) and a list of <strong>old files no page uses</strong> that also contain token code: <code>domain-item/page.tsx</code>, <code>BuyNowModal.tsx</code>, <code>UserDropdownModal.tsx</code>, <code>redux/watchlist.ts</code> and <code>src/_archive</code>. The safest choice is deleting them.</p>
+
+<!-- ============================================================ -->
+<h2 id="wallet">10. Wallet proof</h2>
+
+<p>Some actions (listing, cancel, bulk listing, History) need the user to prove they own the wallet, by signing a message. The API remembers the proof for 60 minutes.</p>
+<div class="two">
+  <div class="card"><h3><span class="tag now">Today</span></h3><p style="margin:0">The proof is stored inside the token. Our page decodes the token to see "wallet 0xabc proved at 3:10", so it can skip asking for a signature again.</p></div>
+  <div class="card"><h3><span class="tag new">After</span></h3><p style="margin:0">We can't read the token. So after a proof, we save <code>{ userId, address, time }</code> in localStorage under <code>ed_wallet_proof</code>, valid for 55 minutes (a bit under 60, to be safe). New file <code>src/lib/wallet-proof.ts</code>.</p></div>
+</div>
+<div class="plain">
+<p style="margin:0">It's only a <strong>hint</strong> that saves a needless signature. The API still decides. If the hint is wrong, the API answers <code>WALLET_NOT_VERIFIED</code>, we clear the hint and ask for a signature. Worst case, a user signs once more than needed.</p>
+</div>
+<p>One more change: the two History hooks currently refuse to even call the API if the page doesn't know of a proof. Someone who proved their wallet on the main site would be asked to sign for nothing. So those early checks are removed, and the API's <code>WALLET_NOT_VERIFIED</code> answer decides when to show the verify screen.</p>
+
+<!-- ============================================================ -->
+<h2 id="bugs">11. Three old bugs this fixes (I checked all three in the code)</h2>
+<table>
+  <tr><th>Bug</th><th>What happens today</th><th>Why it matters now</th></tr>
+  <tr><td><code>postApiCall</code> ignores its own settings</td><td>It builds <code>axiosConfig</code> with <code>withCredentials</code>, then calls <code>axios.post(url, formData)</code> without it.</td><td>Email login uses this. With the new login, the browser would throw away the cookies and the user wouldn't be logged in.</td></tr>
+  <tr><td><code>postApi</code> never checks for errors</td><td>A failed Google login is treated as success until something crashes later.</td><td>New <code>postApi</code> checks <code>response.ok</code> and throws the API's message.</td></tr>
+  <tr><td><code>putApi</code> retries with the wrong method</td><td>When it retries, it calls <code>postApi</code>, so a PUT becomes a POST.</td><td>The retry is deleted, <code>apiFetch</code> retries correctly.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="you">12. What changes for you as a developer</h2>
+
+<h3>What happens on localhost after the fix</h3>
+<table>
+  <tr><th>On <code>http://localhost:3002</code> against the stage API</th><th>Works?</th></tr>
+  <tr><td>Logged out pages: home, listing details, search, public seller pages <code>/u/…</code>, activity, stats</td><td>Yes, same as today</td></tr>
+  <tr><td>Logging in, and everything after it: My Domains, watchlist, listing, profile, History</td><td>No. You press login, the API says yes, and you still look logged out</td></tr>
+</table>
+<div class="bad">
+<p style="margin:0"><strong>Why:</strong> the browser sees <code>localhost</code> and <code>apistage.endlessdomains.io</code> as two <em>different sites</em>. The new login cookies are SameSite Lax, so the browser refuses to keep or send them between different sites. Today it works only because our page carries the token itself, which is exactly what the fix removes.</p>
+</div>
+<p>There are two ways to get a working login on your laptop again.</p>
+
+<h3>Option 1 (recommended): a local address that looks like our domain</h3>
+<div class="plain">
+<p><strong>The idea in one line:</strong> instead of opening <code>http://localhost:3002</code>, you open <code>https://local.endlessdomains.io:3002</code>. It's still your own laptop running the same dev server, just under a name that ends in <code>endlessdomains.io</code>.</p>
+<p style="margin:0"><strong>Why that fixes it:</strong> the browser decides "same site or not" by the end of the address. <code>local.endlessdomains.io</code> and <code>apistage.endlessdomains.io</code> both end in <code>endlessdomains.io</code>, so the browser treats them as the <em>same site</em>, and the login cookies flow normally, exactly like on real stage. The marker cookie is readable too, so the first screen is right.</p>
+</div>
+<div class="story">
+<p style="margin:0"><strong>Picture it like this.</strong> The office building (the API) only hands badges to visitors from its own company campus. <code>localhost</code> is a visitor from another town, so no badge. <code>local.endlessdomains.io</code> is you at your own desk, but wearing the company's campus name tag. Same person, same desk, but now the building recognises you.</p>
+</div>
+
+<h4>One time setup</h4>
+<div class="step"><div class="num">1</div><div class="body">
+<h3>Point the new name at your own laptop</h3>
+<p>Open Notepad <strong>as administrator</strong>, open <code>C:\Windows\System32\drivers\etc\hosts</code> and add this line at the end:</p>
+<pre class="code">127.0.0.1   local.endlessdomains.io</pre>
+<p class="muted">This tells your computer "when I type local.endlessdomains.io, don't go to the internet, go to myself". It only affects your laptop.</p>
+</div></div>
+<div class="step"><div class="num">2</div><div class="body">
+<h3>Make a certificate for that name, and run the dev server on https</h3>
+<p>The page must be <strong>https</strong>, because the browser counts http and https as different sites, and the API is https. Install <a href="https://github.com/FiloSottile/mkcert">mkcert</a> once, then:</p>
+<pre class="code">mkcert -install                          <span class="c">// trust mkcert on this laptop (once)</span>
+mkcert local.endlessdomains.io           <span class="c">// makes two files: a .pem and a -key.pem</span>
+next dev -p 3002 --experimental-https \
+  --experimental-https-key ./local.endlessdomains.io-key.pem \
+  --experimental-https-cert ./local.endlessdomains.io.pem</pre>
+<p class="muted">Keep the two .pem files outside git (add them to .gitignore). You can put the command in a <code>dev:https</code> script in package.json so it's one word to run.</p>
+</div></div>
+<div class="step"><div class="num">3</div><div class="body">
+<h3>Tell Next.js to trust the new name in dev</h3>
+<p>Next.js 15 blocks its own dev files (hot reload) when the page is opened under a name other than localhost. One dev only line in <code>next.config.ts</code> allows it:</p>
+<pre class="code">allowedDevOrigins: ['local.endlessdomains.io'],</pre>
+</div></div>
+<div class="step"><div class="num">4</div><div class="body">
+<h3>Use the stage marker name locally</h3>
+<p>You're still talking to the stage API, so in your local env set <code>SESSION_MARKER_COOKIE</code> to the <strong>stage</strong> marker name (the one phase 0 confirms), and keep <code>NEXT_PUBLIC_API_URL</code> pointing at stage as today.</p>
+</div></div>
+<div class="step"><div class="num">5</div><div class="body">
+<h3>Ask for two "allowed site" entries (others do this, once)</h3>
+<table>
+  <tr><th>Who</th><th>What to add</th><th>Without it</th></tr>
+  <tr><td>Backend dev</td><td><code>https://local.endlessdomains.io:3002</code> to the <strong>stage</strong> API's allowed sites (CORS and the cookie login list)</td><td>The API answers 403 "This site may not use the login session."</td></tr>
+  <tr><td>Whoever owns the Google sign in setup</td><td>The same address to the Google client's "Authorized JavaScript origins"</td><td>Google login fails locally (email and wallet login still work)</td></tr>
+</table>
+</div></div>
+
+<h4>After the setup</h4>
+<p>Day to day work is the same as now: same code, same stage data, logged in, hot reload working. You just open <code>https://local.endlessdomains.io:3002</code> instead of <code>localhost:3002</code>. Plain <code>localhost:3002</code> still works for logged out pages if you ever want it.</p>
+<div class="card">
+<p style="margin:0"><strong>Good to know:</strong> the marker cookie is shared by everything ending in endlessdomains.io on stage, so logging in locally also shows you logged in on the real stage marketplace in the same browser, and logging out on one logs out the other. That's expected. Test this setup once right after phase 3; if login sticks, every later phase can be checked in your own browser instead of waiting for stage.</p>
+</div>
+
+<h3>Option 2: run the backend on your own laptop</h3>
+<div class="plain">
+<p><strong>The idea in one line:</strong> run both the marketplace <em>and</em> the API on your laptop, so both are <code>localhost</code>. This is the way the backend dev's doc suggests.</p>
+<p style="margin:0"><strong>Why that fixes it:</strong> <code>localhost:3002</code> (our page) and <code>localhost:&lt;API port&gt;</code> (the API) are the same site, so the login cookies flow. Chrome and Firefox treat <code>localhost</code> as safe even on plain http, so the Secure cookies are accepted without a certificate.</p>
+</div>
+<h4>What it takes</h4>
+<table>
+  <tr><th>Step</th><th>What</th></tr>
+  <tr><td>Get the API running</td><td>Run the backend project (<code>D:\Akshat Endless\backend\backend</code>) on your laptop with <code>ENV=LOCAL</code>. It needs its own database and settings, which the backend dev would have to help set up. Running it is fine under your "no edits outside the frontend" rule, as long as nothing in it is changed.</td></tr>
+  <tr><td>Point the marketplace at it</td><td><code>NEXT_PUBLIC_API_URL</code> = the local API address, <code>SESSION_MARKER_COOKIE=ed_logged_in_local</code>.</td></tr>
+  <tr><td>Browser</td><td>Chrome or Firefox. Safari refuses these cookies on plain http.</td></tr>
+</table>
+<div class="bad">
+<p style="margin:0"><strong>The catches:</strong> you'd see your local database, not stage data, so no real listings, domains or orders unless you fill it yourself. Some features (cart images, for example) only know the TEST, STAGE and PROD values, so they won't work. And it's a whole second project to keep running and updated. You said on 23 Dec you can't run it, so this is here only for completeness.</p>
+</div>
+
+<h3>Side by side</h3>
+<table>
+  <tr><th></th><th>Option 1: local.endlessdomains.io</th><th>Option 2: backend on your laptop</th></tr>
+  <tr><td>Data you see</td><td>Real stage data</td><td>Your own empty local database</td></tr>
+  <tr><td>Setup on your side</td><td>Hosts line, certificate, one config line, one script</td><td>Run and maintain the whole backend</td></tr>
+  <tr><td>Needs from others</td><td>Backend adds one allowed site on stage; Google origin for Google login</td><td>Backend dev helps set up its database and settings</td></tr>
+  <tr><td>Browsers</td><td>All, including Safari (it's https)</td><td>Chrome and Firefox only</td></tr>
+  <tr><td>Wallets, cart, Trails</td><td>Same as stage</td><td>Some features don't work with ENV=LOCAL</td></tr>
+  <tr><td>Recommended?</td><td><strong>Yes</strong></td><td>Only if option 1 is refused</td></tr>
+</table>
+<p class="muted">Two other ideas, not recommended: testing every logged in change only after deploying to stage (always works, but slow), or a dev only switch that keeps the old Bearer login on localhost (keeps the very token code we're removing, and dies when the backend's final release removes the old login).</p>
+
+<h3>Two new settings in <code>next.config.ts</code></h3>
+<pre class="code">sessionApiBase: process.env.NEXT_PUBLIC_API_URL,        <span class="c">// where our API lives</span>
+sessionMarkerCookie: process.env.SESSION_MARKER_COOKIE, <span class="c">// the marker name for this environment</span></pre>
+<p>DevOps has to add <code>SESSION_MARKER_COOKIE</code> to each environment's env file.</p>
+
+<!-- ============================================================ -->
+<h2 id="mohit">12b. Local setup: Mohit sir's version</h2>
+<p class="lede">Mohit sir sent this local setup on 23 Dec 2026, for after the switch. It's the same idea as option 1 above (a local address ending in endlessdomains.io), with exact backend settings and fewer steps on our side. I checked every step against our project and the installed Next.js (15.5.31). Read both versions and decide which parts to keep; nothing in the code depends on this choice yet.</p>
+
+<h3>His steps, as he sent them</h3>
+<div class="card">
+<p><strong>Setup on your machine:</strong></p>
+<p>Add a line to /etc/hosts that points local.endlessdomains.io at 127.0.0.1. Don't create a public DNS record for it; the hosts file is all you need.</p>
+<p>Run the frontend over https. Next has a built in https option for next dev that makes a trusted local certificate for you. Plain http won't work, because Chrome treats http and https as different sites for cookies.</p>
+<p>Open https://local.endlessdomains.io:3000 for webui, or the same name on port 3002 for the marketplace, and point the API base URL at the stage API as you do today.</p>
+<p>The logged in marker cookie is the stage one, named ed_logged_in_ plus the stage ENV value in lowercase, so use the same name stage uses.</p>
+<p><strong>One change on the stage backend first.</strong> On stage only, the backend team adds the exact origins (https://local.endlessdomains.io:3000 and https://local.endlessdomains.io:3002) to both CORS_EXTRA_ORIGINS and SESSION_EXTRA_ORIGINS in the stage secrets. Without CORS_EXTRA_ORIGINS the browser blocks the call; without SESSION_EXTRA_ORIGINS the API answers 403. The CORS list is read only at startup, so the stage API needs a restart after that.</p>
+<p style="margin:0">If you're also logged in on the stage website in the same browser, you'll share that session, which is harmless.</p>
+</div>
+
+<h3>Checked against our setup</h3>
+<table>
+  <tr><th style="width:22%">His step</th><th>What I found</th><th style="width:16%">Verdict</th></tr>
+  <tr><td>Hosts file line, no public DNS</td><td>Correct. <code>/etc/hosts</code> is the Mac and Linux path. On your Windows laptop it's <code>C:\Windows\System32\drivers\etc\hosts</code>, edited in Notepad opened <strong>as administrator</strong>. The line is <code>127.0.0.1&nbsp;&nbsp;&nbsp;local.endlessdomains.io</code>.</td><td><span class="tag new">Right</span> Windows path differs</td></tr>
+  <tr><td>Next's built in https makes a trusted certificate</td><td>Correct, read in Next's own code (<code>next/dist/lib/mkcert.js</code>). <code>--experimental-https</code> downloads mkcert, installs a local certificate authority (Windows asks once to trust it) and makes the certificate. <strong>But</strong> by default the certificate only covers <code>localhost</code>, <code>127.0.0.1</code> and <code>::1</code>. It adds <code>local.endlessdomains.io</code> only when you also pass <code>-H local.endlessdomains.io</code>. Without <code>-H</code>, Chrome shows a certificate warning for the new name.</td><td><span class="tag new">Right</span> needs <code>-H</code></td></tr>
+  <tr><td>Plain http won't work</td><td>Correct. Chrome compares the scheme too ("schemeful same site"), so an http page and the https API are different sites for cookies.</td><td><span class="tag new">Right</span></td></tr>
+  <tr><td>Port 3000 webui, 3002 marketplace, API base URL at stage as today</td><td>Correct. Our <code>npm run dev</code> already uses port 3002 (<code>next dev -p 3002</code>); <code>NEXT_PUBLIC_API_URL</code> stays the stage API.</td><td><span class="tag new">Right</span></td></tr>
+  <tr><td>Marker is the stage one</td><td>Correct. On our side that means one line in your local env file: <code>SESSION_MARKER_COOKIE=</code> the exact stage name (the same value DevOps sets on stage). Our new code reads the name from that setting.</td><td><span class="tag new">Right</span> plus one env line</td></tr>
+  <tr><td>Stage backend: both origins in <code>CORS_EXTRA_ORIGINS</code> and <code>SESSION_EXTRA_ORIGINS</code>, then restart</td><td>Correct and more exact than my option 1 note: it names the two settings and both ports (webui and marketplace), and says the restart is needed. This replaces item 4 in my backend note.</td><td><span class="tag new">Right</span></td></tr>
+  <tr><td>Sharing the stage session in the same browser</td><td>Correct: the marker belongs to the whole endlessdomains.io family on stage, so logging in or out locally does the same on stage in that browser. Harmless.</td><td><span class="tag new">Right</span></td></tr>
+</table>
+
+<h3>Two things his note doesn't mention</h3>
+<table>
+  <tr><th style="width:22%">Item</th><th>Why it matters</th></tr>
+  <tr><td><span class="tag ask">Google login</span></td><td>The Google sign in client must also list <code>https://local.endlessdomains.io:3002</code> (and <code>:3000</code> for webui) in its "Authorized JavaScript origins". Without it, Google login fails locally; email and wallet login still work. Worth asking him who owns that setting.</td></tr>
+  <tr><td><span class="tag ask">.gitignore</span></td><td>The first run of the https option creates a <code>certificates</code> folder in the project and appends <code>certificates</code> to <code>.gitignore</code> by itself (also in Next's code). So git shows <code>.gitignore</code> as changed. That's expected: commit that one line, never the certificates.</td></tr>
+</table>
+
+<h3>His version, as steps on your Windows laptop</h3>
+<div class="step"><div class="num">1</div><div class="body"><p style="margin:6px 0 0">Notepad as administrator → <code>C:\Windows\System32\drivers\etc\hosts</code> → add <code>127.0.0.1&nbsp;&nbsp;&nbsp;local.endlessdomains.io</code> → save.</p></div></div>
+<div class="step"><div class="num">2</div><div class="body"><p style="margin:6px 0 0">In your local env file: <code>SESSION_MARKER_COOKIE=</code> the stage marker name. Keep <code>NEXT_PUBLIC_API_URL</code> on the stage API.</p></div></div>
+<div class="step"><div class="num">3</div><div class="body"><p style="margin:6px 0 0">Run <code>npx next dev -p 3002 --experimental-https -H local.endlessdomains.io</code> (or a <code>dev:https</code> script in package.json with the same command, if you want one word). Accept the Windows prompt to trust the certificate the first time.</p></div></div>
+<div class="step"><div class="num">4</div><div class="body"><p style="margin:6px 0 0">Open <code>https://local.endlessdomains.io:3002</code>. Log in; check DevTools → Application → Cookies: the marker is there and you stay logged in after a reload.</p></div></div>
+<p class="muted">Before step 4 works: the backend team has added both origins to <code>CORS_EXTRA_ORIGINS</code> and <code>SESSION_EXTRA_ORIGINS</code> on stage and restarted the stage API, and DevOps or backend has told you the exact stage marker name.</p>
+
+<h3>His version next to my option 1</h3>
+<table>
+  <tr><th></th><th>Option 1 (my version, above)</th><th>Mohit sir's version</th></tr>
+  <tr><td>Local address</td><td><code>https://local.endlessdomains.io:3002</code></td><td>Same, plus <code>:3000</code> for webui</td></tr>
+  <tr><td>Hosts file</td><td>Windows path given</td><td><code>/etc/hosts</code> (Mac and Linux path); on Windows use the path above</td></tr>
+  <tr><td>Certificate</td><td>Install mkcert yourself, make the files, pass them to <code>next dev</code></td><td>Next makes it (<code>--experimental-https</code>); needs <code>-H local.endlessdomains.io</code> so it covers the name. <strong>Simpler</strong></td></tr>
+  <tr><td><code>allowedDevOrigins</code> in next.config</td><td>Said to add it</td><td>Not mentioned, and <strong>not needed</strong>: Next trusts the name passed with <code>-H</code> automatically, and in 15.5 it only warns anyway. My step was unnecessary</td></tr>
+  <tr><td>Backend change</td><td>"Add the address to the stage API's allowed sites"</td><td>Exact settings (<code>CORS_EXTRA_ORIGINS</code>, <code>SESSION_EXTRA_ORIGINS</code>), both ports, restart. <strong>More exact</strong></td></tr>
+  <tr><td>Marker</td><td>Stage name in <code>SESSION_MARKER_COOKIE</code></td><td>Same</td></tr>
+  <tr><td>Google login origin</td><td>Mentioned</td><td>Not mentioned</td></tr>
+  <tr><td>Shared stage session</td><td>Mentioned</td><td>Mentioned</td></tr>
+  <tr><td>.gitignore line from Next</td><td>Not mentioned (I said to ignore the .pem files yourself)</td><td>Not mentioned; Next adds it by itself</td></tr>
+</table>
+<div class="good">
+<p style="margin:0"><strong>My suggestion, for you to decide:</strong> follow Mohit sir's version, with three additions from the checks above: the Windows hosts path, the <code>-H local.endlessdomains.io</code> flag, and the Google login origin. Then drop the mkcert and <code>allowedDevOrigins</code> steps from option 1. Tell me which parts to keep and I'll tidy section 12 to match.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="release">13. Release, and how to go back</h2>
+
+<div class="bad">
+<p style="margin:0"><strong>Both sites must go live at the same moment.</strong> Today the marketplace and the main website (webui) pass logins to each other through a handoff. The fix deletes that handoff on both sides. If only one site changes, the handoff breaks in the middle and users moving between the sites look logged out. The other frontend dev makes the matching change in webui, and both deploy together.</p>
+</div>
+
+<h3>How the two sites share a login today (checked in the code, 23 Dec)</h3>
+<p>The two sites don't share cookies today. They pass the tokens to each other through the API, like a locker at a front desk:</p>
+<div class="step"><div class="num">1</div><div class="body">
+<p style="margin:6px 0 0"><strong>Leaving a site.</strong> When you click Renew or Transfer on the marketplace, or the main site link in the header, the marketplace sends your access and refresh tokens to the API (<code>/marketplace/redirectauth/redirect</code>, in <code>useMainSiteRedirect</code> and the header's <code>handlePostRedirect</code>). That's dropping your key into a locker at the front desk. The main site does the same in the other direction.</p>
+</div></div>
+<div class="step"><div class="num">2</div><div class="body">
+<p style="margin:6px 0 0"><strong>Arriving at the other site.</strong> When the other site loads, it asks the API (<code>/marketplace/redirectauth/session</code>, in <code>AppContent</code>'s session check), "is there a key in the locker for this browser?" The API hands back <code>access_token</code> and <code>refresh_token</code>, and the site saves them in its own readable cookies. You're logged in there too.</p>
+</div></div>
+
+<h3>How it works after the fix</h3>
+<p>There's no locker any more. The API itself keeps the locked cookies, and both sites simply ask the API "who is this?". Since both sites talk to the same API, they automatically see the same login. Each site deletes its "drop the key in the locker" code, and the session endpoint stops handing out tokens: it only answers <code>{ userId, expiresAt }</code>.</p>
+
+<h3>What breaks if only one site changes</h3>
+<div class="two">
+  <div class="card">
+    <h3>Marketplace new, main site still old</h3>
+    <p>You log in on the main site the old way. Your tokens sit in the main site's own cookies, and the API never set any locked cookies, because the main site doesn't send the new header.</p>
+    <p>You open the marketplace. It asks the API "who is this?", and the API finds no locked cookies. <strong>You look logged out</strong> and have to log in again.</p>
+    <p style="margin:0">Worse: you log out on the marketplace, but the main site still has its old tokens, so <strong>you're still logged in there</strong>. On a shared computer, the next person opens the main site and is inside your account.</p>
+  </div>
+  <div class="card">
+    <h3>Main site new, marketplace still old</h3>
+    <p>You log in on the main site the new way. Only the locked cookies exist, and the main site no longer drops tokens in the locker.</p>
+    <p>You open the marketplace. Its old code asks the session endpoint for tokens, gets none, and <strong>you look logged out</strong>.</p>
+    <p style="margin:0">The Renew and Transfer buttons, which send users from the marketplace to the main site, would land people logged out the same way.</p>
+  </div>
+</div>
+
+<div class="story">
+<p style="margin:0"><strong>A picture.</strong> Two shops in a mall share one membership. Today, when you walk from shop A to shop B, shop A leaves your membership card in a locker at the mall office, and shop B collects it from there. The new way: the mall office holds your card permanently, and both shops just ask the office. If shop A switches to the new way but shop B hasn't, B still checks the locker, A no longer puts anything there, and B doesn't recognise you.</p>
+</div>
+
+<h3>What "together" means in practice</h3>
+<p>Both sites go live in the same release window: on stage for phase 6 and on production for phase 7. If something goes wrong, both go back together too. The backend isn't the problem here, since it accepts both the old and the new login. The issue is only the handoff between the two frontends. That's why the other frontend dev's webui change and your marketplace change share one release date.</p>
+<table>
+  <tr><th>Order</th><th>What</th><th>Status</th></tr>
+  <tr><td>1</td><td>Backend first release (supports both old and new login)</td><td>Done on uat. Must reach production before the websites do.</td></tr>
+  <tr><td>2</td><td>Set <code>SESSION_MARKER_COOKIE</code> for each environment, then deploy both websites together</td><td>Not started</td></tr>
+  <tr><td>3</td><td>Watch login, refresh and logout errors in production</td><td>After 2</td></tr>
+  <tr><td>4</td><td>Final backend release removes the old login and redirect API. Before that, we remove <code>OLD_ACCESS</code> and <code>OLD_REFRESH</code> from our site.</td><td>Later</td></tr>
+</table>
+<div class="good">
+<p style="margin:0"><strong>Going back is safe.</strong> Deploy the previous version of both sites. The backend still accepts the old login, so nothing breaks. Only users who already switched to the new cookies have to log in once more.</p>
+</div>
+<p><strong>Moving existing users over:</strong> a user logged in with the old version keeps working. On their first visit after the release, the page sends their old refresh token once, the API gives them the new locked cookies, and the page deletes the old readable ones. They never see a login screen.</p>
+
+<!-- ============================================================ -->
+<h2 id="watch">14. Risks and questions for backend</h2>
+
+<table>
+  <tr><th>Item</th><th>Why it matters</th></tr>
+  <tr><td><span class="tag new">Answered 23 Dec: yes</span> Does a failed refresh clear the marker?</td><td>If the refresh token is dead but the marker still said <code>1</code>, our page would keep thinking someone is logged in and try to refresh on every 401. The marker belongs to the whole endlessdomains.io family, so only the API can reliably delete it. <strong>The backend dev confirmed the API deletes the marker when a refresh fails.</strong> So the page sees "logged out" on its own, and we don't need any extra guard. Phase 3 still checks it in the browser.</td></tr>
+  <tr><td><span class="tag new">Stage OK, 23 Dec</span> Does the API's CORS answer allow credentials with the exact origin, for both sites?</td><td>
+    <p>Think of the browser as a security guard who phones the API before every call: "do you accept visitors from this address?" Once cookies (badges) are attached, a loose "we accept anyone" (<code>*</code>) answer is refused, so the API must name our exact address and say credentials are allowed. It must also allow the new <code>X-Requested-With</code> header.</p>
+    <p>Checked on stage on 23 Dec, first in DevTools (a <code>watchlist</code> call) and then with a preflight sent as each site to <code>/marketplace/redirectauth/session</code>:</p>
+    <table>
+      <tr><th>Check</th><th>stagemarketplace</th><th>stage (main site)</th></tr>
+      <tr><td>Exact origin named</td><td>yes</td><td>yes</td></tr>
+      <tr><td><code>Access-Control-Allow-Credentials: true</code></td><td>yes</td><td>yes</td></tr>
+      <tr><td><code>X-Requested-With</code> in allowed headers</td><td>yes</td><td>yes</td></tr>
+    </table>
+    <p style="margin:0">Production not checked yet. Before the production release, run the same check against the production API or get a one line yes from the backend dev. This also answers audit item R18 for stage.</p>
+  </td></tr>
+  <tr><td><span class="tag ask">Confirm</span> The exact stage marker name</td><td>Wrong name means everyone looks logged out after reload.</td></tr>
+  <tr><td>Overlaps your Portfolio work</td><td>Your uncommitted changes touch <code>src/core/redux/api.ts</code>, the same file whose base query this rewrites. Commit Portfolio first, then do this on its own branch off uat.</td></tr>
+  <tr><td>Don't break C6</td><td>The startup check must always call <code>markSessionChecked()</code>, or deep links break again.</td></tr>
+  <tr><td>First paint flash</td><td>AuthContext reading the marker in its first state could differ from what the server drew. Starting from the server's <code>initialAuthenticated</code> value is safer.</td></tr>
+  <tr><td>New wording</td><td>"Could not log out. Please try again." is new text, so it goes on a wording page for your approval.</td></tr>
+  <tr><td>Tests</td><td>Two checkout tests mock <code>marketplace-order-client</code>, so run <code>npm test</code> after step 5.</td></tr>
+  <tr><td>Logout can now fail</td><td>On purpose. If the API is unreachable, the user really is still logged in, so we say so instead of pretending.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="test">15. Testing, in plain words</h2>
+<p>All of this is tested on stage with both sites deployed, DevTools Network and Application tabs open.</p>
+<table>
+  <tr><th>Group</th><th>What to check</th></tr>
+  <tr><td><strong>Is it actually safe?</strong></td><td>After login, type <code>document.cookie</code> in the console: you see the marker, but no token. In Application → Cookies, <code>__Host-ed_access</code> and <code>__Host-ed_refresh</code> show HttpOnly, Secure, SameSite Lax. Search the Network tab for Bearer, accessToken, access_token: nothing (except one refresh, and at most one logout, for a user still on old cookies). Calls to other websites carry neither our header nor our cookies.</td></tr>
+  <tr><td><strong>Login and logout</strong></td><td>Email, Google, wallet. Wrong password shows the error, no refresh call. Reload, close and reopen, second tab: still logged in. Logout clears everything and logs out other tabs, Back shows no private data. Block the API and press Logout: an error, not a fake logout. User A logs out, user B logs in: nothing of A shows.</td></tr>
+  <tr><td><strong>Staying logged in</strong></td><td>Active over 15 minutes: one quiet refresh, no popup. A page with many calls after expiry: only one refresh call, all calls succeed. Same with two tabs. Idle 30 minutes: logged out, cookies gone. Two devices: both stay in, logging out one leaves the other. Network off then on: still logged in. Old version logged in, then deploy and reload: still in, old cookies gone. Block the user in admin: next refresh logs them out.</td></tr>
+  <tr><td><strong>Our features</strong></td><td>Move between main site and marketplace both ways, logged in without a new login, logout carries over too. Renew and Transfer links open stage main site logged in. Listing asks for a wallet signature once, not again within 55 minutes. Wallet login then list: no extra signature. Wallet login on main site then History: no signature. Delete <code>ed_wallet_proof</code> then list: asked once, works. Cancel, bulk listing, edit price, buying (cheap domain, real money). Trails purchase survives reload and re login. Watchlist, notifications, photo upload, change password, sign out other sessions. Public <code>/u/…</code> and a details page while logged out. <code>/profile</code> or a listing link while logged out, then log in: back on the same page.</td></tr>
+  <tr><td><strong>Browsers</strong></td><td>Chrome, Safari, Firefox, a phone, and one wallet app browser.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="gloss">16. Word list</h2>
+<dl class="gloss">
+  <dt>Token</dt><dd>A long string the API gives after login that proves who you are on later calls.</dd>
+  <dt>Access token / refresh token</dt><dd>Short life pass for every call (15 min) / longer life pass only for getting a new access token (1 hour).</dd>
+  <dt>Refresh</dt><dd>Swapping the refresh token for a new pair, so the user stays logged in without typing anything.</dd>
+  <dt>Cookie</dt><dd>A small named value the browser stores and sends with requests on its own.</dd>
+  <dt>HttpOnly</dt><dd>A cookie JavaScript can't read. Only the server sees it.</dd>
+  <dt>Secure</dt><dd>A cookie only sent over https.</dd>
+  <dt>SameSite Lax</dt><dd>A cookie not sent with background requests from other websites.</dd>
+  <dt>Bearer header</dt><dd><code>Authorization: Bearer &lt;token&gt;</code>, the old way of sending the token, added by our code.</dd>
+  <dt><code>credentials: 'include'</code></dt><dd>Tells the browser to attach and accept cookies on a call to a different host.</dd>
+  <dt>Marker cookie</dt><dd>Readable cookie with value 1 meaning "probably logged in". For the first screen only, never trusted.</dd>
+  <dt>Session API</dt><dd><code>/marketplace/redirectauth/session</code>, the "who am I?" call.</dd>
+  <dt>XSS (a bad script)</dt><dd>When an attacker gets their JavaScript to run on our page. HttpOnly means that script finds no token to steal.</dd>
+  <dt>CORS and preflight</dt><dd>The browser's permission check before a call to a different host with custom headers or cookies.</dd>
+  <dt>Session lock</dt><dd>Only one tab may change the login at a time, so two tabs never refresh with the same token.</dd>
+  <dt>Handoff</dt><dd>Today's way of passing a login between marketplace and main site by posting tokens. Removed.</dd>
+</dl>
+
+<p class="muted" style="margin-top:48px">Source: <code>SESSION_COOKIE_MARKETPLACE_CHANGES.docx</code> from the backend dev, written against uat <code>dc074cd</code>. Related: <code>marketplace-audit-14dec.html</code> (C3, R18), <code>audit-fixes-explained.html</code> (phase 6 stopgap, C6).</p>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeToggle');
+    btn.addEventListener('click', function () {
+      var root = document.documentElement;
+      var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your portfolio: Endless Score tile when there is no score</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .row { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .new { background:#e7ecff; color:var(--blue); }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .tile { width:212px; border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#fff; }
+  .frame.dark .tile { background:#141415; border-color:#2a2a2e; }
+  .tile .l { font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .tile .v { font-size:26px; font-weight:700; margin:0 0 4px; }
+  .tile .s { font-size:12.5px; color:var(--muted); margin:0; }
+  .tile .s.pos { color:var(--green); }
+  .frame.dark .tile .l, .frame.dark .tile .s { color:#a3a1b5; }
+  .frame.dark .tile .s.pos { color:#3ecf8e; }
+  mark { background:#e7ecff; color:var(--blue); border-radius:4px; padding:0 3px; }
+  .frame.dark mark { background:#1e2340; color:#8f9bff; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+  code { background:var(--soft); border-radius:4px; padding:0 4px; font-size:13px; }
+</style>
+</head>
+<body>
+<h1>Your portfolio: Endless Score tile when there is no score</h1>
+<p class="meta">23 Dec 2026. The "Avg Endless Score" tile on your own portfolio page (<code>/portfolio</code>). <strong>Approved 23 Dec 2026 with "program" (not "programme"), no links; built.</strong></p>
+
+<div class="note"><strong>Why it changes:</strong> the backend now gives your own page its own stats route (<code>/users/me/portfolio/stats</code>), so the score no longer depends on the Public portfolio switch. The old note "Turn on Public portfolio to see your score" is now wrong and the backend's frontend changes doc asks to remove it. When there is no score, the tile should say why, in one of three ways. The wording below is the backend doc's, unchanged except where marked in "To decide".</div>
+
+<h2>The tile today</h2>
+<div class="row">
+  <div><span class="tag old">Now, Public portfolio off</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s">Turn on Public portfolio to see your score</p></div></div>
+  </div>
+  <div><span class="tag old">Now, page on, no score</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s">No score yet</p></div></div>
+  </div>
+  <div><span class="tag old">With a score (unchanged)</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">Gold</p><p class="s pos">Top 12% of sellers</p></div></div>
+  </div>
+</div>
+
+<h2>New: the three messages (light)</h2>
+<p class="why">The value stays "—", never a 0. The note may wrap to two lines on the 212px tile, as the old one did; the tile grows.</p>
+<div class="row">
+  <div><span class="tag new">1. No primary name, or no longer held</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Choose a primary name you own to see your score</mark></p></div></div>
+  </div>
+  <div><span class="tag new">2. Not joined</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Join the reputation programme to see your score</mark></p></div></div>
+  </div>
+  <div><span class="tag new">3. Joined, no score yet</span>
+    <div class="frame"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Your score is being calculated</mark></p></div></div>
+  </div>
+</div>
+
+<h2>New: the three messages (dark)</h2>
+<div class="row">
+  <div class="frame dark"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Choose a primary name you own to see your score</mark></p></div></div>
+  <div class="frame dark"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Join the reputation programme to see your score</mark></p></div></div>
+  <div class="frame dark"><div class="tile"><p class="l">Avg Endless Score</p><p class="v">—</p><p class="s"><mark>Your score is being calculated</mark></p></div></div>
+</div>
+
+<h2>When each message shows</h2>
+<p class="why">The stats route only says the score is empty, not why, so the page asks two more routes, in this order (the backend doc's order: "not joined" is also what the second route says when the primary name is missing or was sold).</p>
+<table>
+<tr><th>Step</th><th>Check</th><th>Tile shows</th></tr>
+<tr><td>0</td><td><code>endlessScore</code> from <code>/users/me/portfolio/stats</code> is there</td><td>The tier and "Top X% of sellers" (unchanged)</td></tr>
+<tr><td>1</td><td><code>GET /reputation/primary-domain</code> gives <code>primaryDomainId</code> null (never chosen, or sold or transferred away)</td><td>Message 1</td></tr>
+<tr><td>2</td><td>Else <code>GET /reputation/opt-in-status</code> gives <code>optedIn</code> false</td><td>Message 2</td></tr>
+<tr><td>3</td><td>Else (joined, the scheduled job hasn't scored the name yet)</td><td>Message 3</td></tr>
+<tr><td>Either check fails to load</td><td>Network error or server error on step 1 or 2</td><td>"No score yet" (existing wording, no new text)</td></tr>
+</table>
+<p class="why" style="margin-top:10px">These checks only run on your own page, and only while the score is empty. The public page (<code>/u/username</code>) keeps "No score yet": a visitor can't see another seller's reputation settings.</p>
+
+<h2>To decide</h2>
+<table>
+<tr><th>Question</th><th>Recommended</th></tr>
+<tr><td>"programme" (the backend doc's British spelling) or "program"? The site doesn't use either word anywhere yet.</td><td>"program", to match the US English used across the site</td></tr>
+<tr><td>Should messages 1 and 2 link somewhere? Choosing a primary name and joining happen on the main Endless Domains site, not in the marketplace (the Profile page already says "Reputation and points live on the main Endless Domains site").</td><td>No link for now: plain text as the backend doc gives it. A link can come later once we know the exact main site page.</td></tr>
+<tr><td>Keep the backend doc's three texts word for word?</td><td>Yes</td></tr>
+</table>
+</body>
+</html>

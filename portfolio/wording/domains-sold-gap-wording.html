@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portfolio: Domains sold tile, why Sold History lists fewer</title>
+<style>
+  :root { --ink:#171429; --muted:#6b6785; --line:#e2e0ec; --soft:#f6f5fb; --blue:#2639ed; --green:#12a05c; }
+  * { box-sizing:border-box; }
+  body { font-family: system-ui, sans-serif; max-width:1100px; margin:0 auto; padding:32px 22px 80px; color:var(--ink); line-height:1.5; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:44px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .meta, .why { color:var(--muted); font-size:14px; }
+  .why { margin:0 0 14px; }
+  .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; border-radius:99px; padding:2px 9px; margin-bottom:8px; }
+  .old { background:#eef0f4; color:#4b5563; } .no { background:#fde8e8; color:#b42318; } .new { background:#e7ecff; color:var(--blue); } .rec { background:#e3f6ec; color:#0b7a45; }
+  .frame { border:1px solid var(--line); border-radius:14px; padding:18px; background:#fff; position:relative; }
+  .frame.dark { background:#000; border-color:#2a2a2e; color:#fff; }
+  .tile { width:212px; border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#fff; }
+  .frame.dark .tile { background:#141415; border-color:#2a2a2e; }
+  .tile .l { font-size:13px; color:var(--muted); margin:0 0 6px; }
+  .tile .v { font-size:26px; font-weight:700; margin:0 0 4px; }
+  .tile .s { font-size:12.5px; color:var(--muted); margin:0; }
+  .tile .s.pos { color:var(--green); }
+  .frame.dark .tile .l, .frame.dark .tile .s { color:#a3a1b5; }
+  .frame.dark .tile .s.pos { color:#3ecf8e; }
+  .i { display:inline-flex; width:14px; height:14px; border-radius:50%; border:1.4px solid currentColor; font-size:9px; font-weight:700; align-items:center; justify-content:center; margin-left:5px; vertical-align:-2px; color:var(--muted); font-style:normal; }
+  .frame.dark .i { color:#a3a1b5; }
+  .tip { width:290px; margin-top:10px; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 20px rgba(23,20,41,.12); padding:10px 12px; font-size:13px; color:var(--ink); }
+  .tip b { display:block; margin-bottom:2px; }
+  .frame.dark .tip { background:#fff; color:#171429; }
+  mark { background:#e7ecff; color:var(--blue); border-radius:4px; padding:0 3px; }
+  .frame.dark mark { background:#1e2340; color:#8f9bff; }
+  .tip mark { background:#e7ecff; color:var(--blue); }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  td, th { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .note { border:2px solid var(--blue); border-radius:10px; padding:12px 16px; background:#f6f7ff; margin:16px 0; font-size:14.5px; }
+  .warn { border:2px solid #d99a00; border-radius:10px; padding:12px 16px; background:#fffaf0; margin:16px 0; font-size:14.5px; }
+  code { background:var(--soft); border-radius:4px; padding:0 4px; font-size:13px; }
+</style>
+</head>
+<body>
+<h1>Portfolio: Domains sold tile, why Sold History lists fewer</h1>
+<p class="meta">23 Dec 2026, updated the same day with the four causes and endings 3A to 3C. The "Domains sold" tile on both portfolio pages (<code>/portfolio</code> and <code>/u/username</code>). <strong>Approved 23 Dec 2026: option 3, ending 3A, on both pages; built.</strong></p>
+
+<div class="note"><strong>Why:</strong> the tile now shows the backend's sale count (15 for akshatrag), while the Sold History tab lists each name once (10). Without a word of explanation, a seller can read that as missing sales. The idea is to say on the tile why the two differ. Both numbers are already on the page, so nothing new is asked from the backend.</div>
+
+<h2>Where the 5 come from (akshatrag, stage)</h2>
+<table>
+<tr><th>Name</th><th>What happened</th><th>Why that sale isn't in Sold History</th></tr>
+<tr><td>westbengal.og</td><td>Sold 12 Nov, came back, sold again 7 Dec</td><td>The list shows each name once, with its latest sale</td></tr>
+<tr><td>weiwuxianlanwangji.og</td><td>Sold 12 Nov, came back, sold again 1 Dec</td><td>Same</td></tr>
+<tr><td>tawhidabdullah.og</td><td>Sold 12 Nov and 3 Dec, back in the wallet now</td><td>A name you hold again isn't a sold name (2 sales)</td></tr>
+<tr><td>guruprasad.bnb</td><td>Sold 3 Dec, back in the wallet now</td><td>Same</td></tr>
+</table>
+<p class="why" style="margin-top:8px">For akshatrag, every missing sale is of a name that came back, then was either sold again or kept.</p>
+
+<h2>Why "came back" can't be promised for every seller</h2>
+<p class="why">Checked in the backend code (uat, 23 Dec 2026). The two numbers come from different tables:</p>
+<table>
+<tr><th>Number</th><th>Where it comes from</th></tr>
+<tr><td>Tile (15)</td><td>Every sale in the transactions table whose seller is one of the wallets linked to the account <strong>right now</strong></td></tr>
+<tr><td>Sold History (10)</td><td>The "sold" records in the listing history saved <strong>under the account</strong>, the latest one per name, minus any name in the wallet right now</td></tr>
+</table>
+<p class="why" style="margin-top:10px">So the gap can have four causes, and the page can't tell them apart:</p>
+<table>
+<tr><th>#</th><th>Cause</th><th>Example</th></tr>
+<tr><td>1</td><td>The name came back to the seller: sold again (only the latest sale is listed) or held again</td><td>All 5 of akshatrag's</td></tr>
+<tr><td>2</td><td>Wallet sync delay: just after a sale the wallet table still shows the name as held, so the list leaves it out until the next sync</td><td>A gap of 1 for a few minutes after a sale</td></tr>
+<tr><td>3</td><td>Wallet and account don't line up: the tile counts by wallet, the list by account</td><td>A name listed from another account whose wallet is now linked here</td></tr>
+<tr><td>4</td><td>A sale with no "sold" record in the listing history</td><td>Older sales from before that table existed</td></tr>
+</table>
+<div class="warn"><strong>So:</strong> any text that names the reason ("came back to you") is right for akshatrag but can be wrong for another seller. The recommended texts below only say what the list does, which is true whatever the cause.</div>
+
+<h2>The tile today</h2>
+<div class="row">
+  <div><span class="tag old">Now</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month</p></div></div>
+  </div>
+</div>
+
+<h2>Option 1: your idea (replaces "+8 this month")</h2>
+<div class="row">
+  <div><span class="tag no">1a, not recommended</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s"><mark>5 came back to you</mark></p></div></div>
+  </div>
+  <div><span class="tag no">1b, not recommended (wraps to two lines)</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s"><mark>10 names, 5 came back to you</mark></p></div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:10px">Names a reason that is only one of four possible causes (see above), doesn't say what it has to do with the number, and loses the monthly figure.</p>
+
+<h2>Option 2: point at the list (replaces "+8 this month")</h2>
+<div class="row">
+  <div><span class="tag new">2</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s"><mark>10 names in Sold History</mark></p></div></div>
+  </div>
+</div>
+<p class="why" style="margin-top:10px">Always true, whatever the reason for the gap, and the same words on both pages. Loses the monthly figure and doesn't say why.</p>
+
+<h2>Option 3: keep "+8 this month", explain on hover (recommended)</h2>
+<p class="why">A small info icon after the line. Hovering it, or tabbing to it with the keyboard, opens the same light hover card the Total volume tile uses for "Volume by coin". On a phone, a tap opens it. Two endings to choose from.</p>
+
+<h2>Ending 3A: what the list does, nothing more (recommended)</h2>
+<div class="row">
+  <div><span class="tag rec">3A, light</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b><mark>15 sales in all</mark></b><mark>Sold History shows each name once, with its latest sale, so it lists 10.</mark></div>
+    </div>
+  </div>
+  <div><span class="tag rec">3A, dark</span>
+    <div class="frame dark"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b><mark>15 sales in all</mark></b><mark>Sold History shows each name once, with its latest sale, so it lists 10.</mark></div>
+    </div>
+  </div>
+</div>
+<p class="why" style="margin-top:10px">True for every cause. The same words on both pages, since it doesn't say "you".</p>
+
+<h2>Ending 3B: with a hint</h2>
+<div class="row">
+  <div><span class="tag new">3B, light, own page</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b><mark>15 sales in all</mark></b><mark>Sold History shows each name once, with its latest sale, so it lists 10.</mark> <mark>A name you sold more than once, or hold again, is counted once or not at all.</mark></div>
+    </div>
+  </div>
+  <div><span class="tag new">3B, dark, own page</span>
+    <div class="frame dark"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b><mark>15 sales in all</mark></b><mark>Sold History shows each name once, with its latest sale, so it lists 10.</mark> <mark>A name you sold more than once, or hold again, is counted once or not at all.</mark></div>
+    </div>
+  </div>
+</div>
+<p class="why" style="margin-top:14px">Public page (a visitor reads "the seller" instead of "you"):</p>
+<div class="row">
+  <div><div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b><mark>15 sales in all</mark></b><mark>Sold History shows each name once, with its latest sale, so it lists 10.</mark> <mark>A name the seller sold more than once, or holds again, is counted once or not at all.</mark></div>
+    </div></div>
+</div>
+<p class="why" style="margin-top:10px">Also true in every case: it says what happens to a name sold twice or held again, without claiming that explains the whole gap. Longer, and the public page needs its own version.</p>
+
+<h2>Ending 3C: names the reason (not recommended)</h2>
+<div class="row">
+  <div><span class="tag no">3C, light, own page</span>
+    <div class="frame"><div class="tile"><p class="l">Domains sold</p><p class="v">15</p><p class="s pos">+8 this month<i class="i">i</i></p></div>
+      <div class="tip"><b>15 sales in all</b>Sold History shows each name once, with its latest sale, so it lists 10. The other 5 sales are of names that came back to you.</div>
+    </div>
+  </div>
+</div>
+<p class="why" style="margin-top:10px">The first version of this page. Right for akshatrag, but wrong when the gap comes from causes 2, 3 or 4.</p>
+
+<h2>When it shows (any option)</h2>
+<table>
+<tr><th>Situation</th><th>Tile</th></tr>
+<tr><td>Sales count is higher than the Sold History count (akshatrag: 15 and 10)</td><td>The chosen option</td></tr>
+<tr><td>The two are equal, or Sold History is higher</td><td>As today: the number and "+8 this month" or "All time", no icon, no extra line</td></tr>
+<tr><td>The Sold History count hasn't loaded or failed</td><td>As today</td></tr>
+</table>
+
+<h2>To decide</h2>
+<table>
+<tr><th>Question</th><th>Recommended</th></tr>
+<tr><td>Option 1, 2 or 3?</td><td>3</td></tr>
+<tr><td>For option 3: ending 3A (what the list does), 3B (with the hint) or 3C (names the reason)?</td><td>3A: true whatever the cause, and the same words on both pages</td></tr>
+<tr><td>Show it on both pages?</td><td>Yes (3B would need "the seller" on the public page)</td></tr>
+</table>
+</body>
+</html>

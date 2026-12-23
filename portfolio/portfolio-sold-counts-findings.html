@@ -103,6 +103,17 @@
 <p>10 listed plus 5 hidden makes 15. The money agrees with the stats: Polygon 1.8 USDT0, BNB 0.25 USDT, Ethereum 0.1 USDC and Arbitrum 0.1 USDT0, about 2.25 USD in all.</p>
 <p><strong>The 12th wallet name</strong> is <code>agarwals.bnb</code>. It is in the wallet (the own page lists it) but not on the public list, because the public list only includes a held name when the backend has a listing record for it, and this name appears never to have been listed on the marketplace.</p>
 
+<h2>Decision (23 Dec 2026)</h2>
+<div class="tldr"><strong>Chosen: C6, the public endpoints let the logged in owner through.</strong> Applies to the own page (<code>/portfolio</code>) only; the public page (<code>/users/public/:username</code> routes seen by anyone else) is unchanged and still answers "not found" to strangers while the switch is off.<br><br>
+On <code>/portfolio</code>, these come from the public endpoints, sent with the owner's login, whatever the switch says:
+<ol style="margin:6px 0 0">
+<li><strong>Sales history:</strong> Sold History tab, its count, the Domains sold tile and "this month", from <code>/users/public/:username/domains?status=SOLD</code>.</li>
+<li><strong>Endless Score:</strong> the score tile, from <code>/users/public/:username/stats</code> (today it says "Turn on Public portfolio to see your score" while the switch is off).</li>
+<li><strong>Held names:</strong> the All and Listing lists and the Total domains tile, from <code>/users/public/:username/domains</code>, so both pages show the same list.</li>
+</ol>
+<strong>Asked of the backend at the same time:</strong> the public domains list should include held names that were never listed on the marketplace, so it shows all 12 (today 11, without agarwals.bnb). Then held matches the wallet total on both pages.<br><br>
+<strong>Until the backend change is live</strong> the own page can only use these endpoints while the switch is on. Before building, the frontend checks that every own page action (Delist, Renew, View Details, the heart) still has the fields it needs on rows from the public list.</div>
+
 <h2>4. The choices for the own page's sold list</h2>
 <p>Every route the backend has today that could give the own page its sold names, plus a backend change. Checked against the uat code.</p>
 <table>
@@ -165,16 +176,16 @@
   <tr><td>1</td><td>Which number is the correct "sold" count for a seller: every sale (15) or names sold (10)?</td><td>I1. Decides what every sold tile should show.</td><td></td></tr>
   <tr><td>2</td><td>Can the public domains list show every sale as its own row, so it matches stats domainsSold and soldThisMonth?</td><td>I1, I2, I4, I5 (B2).</td><td></td></tr>
   <tr><td>3</td><td>Is <code>my-domains?status=SOLD</code> meant to drop names after the wallet sync? Can a logged in endpoint give a seller all their past sales, across all their wallets, without the public page being on?</td><td>Problem 1 and choice C4 (B1, B5).</td><td></td></tr>
-  <tr><td>3A</td><td>Can the public portfolio endpoints (<code>/users/public/:username/domains</code> and <code>/stats</code>) answer the logged in owner even while their page is off (C6)? Or can you add a logged in copy for the owner, for example <code>/users/me/portfolio/domains</code> (C7)?</td><td>Lets the own and public pages use the same endpoint and match, switch on or off (section 4C).</td><td></td></tr>
+  <tr><td>3A</td><td><strong>Request (decided):</strong> can <code>/users/public/:username/domains</code> and <code>/users/public/:username/stats</code> answer when the request carries the logged in owner's token, even while their page is off (C6)? Strangers keep getting "not found". If not, a logged in copy for the owner (C7, for example <code>/users/me/portfolio/domains</code> and <code>/stats</code>) works too.</td><td>The own page takes sales history, the score and held names from these, so both pages match, switch on or off (Decision box).</td><td></td></tr>
   <tr><td>4</td><td>Until then, is <code>marketplacev2/history/get-all</code> (SOLD) safe to use for the own page's Sold History, knowing it covers only the signed in wallet?</td><td>Choice C2.</td><td></td></tr>
-  <tr><td>5</td><td>Is it intended that held names never listed on the marketplace are left off the public domains list, while stats totalDomains counts them?</td><td>I3 (B3).</td><td></td></tr>
+  <tr><td>5</td><td><strong>Request (decided):</strong> can the public domains list include held names that were never listed on the marketplace, so it shows every name in the wallet (12, not 11) and matches stats totalDomains?</td><td>I3 (B3). The own page will take its held names from this list.</td><td></td></tr>
   <tr><td>6</td><td>Can the API guide state which fields count sales and which count names?</td><td>So nobody reads them the wrong way again (B4).</td><td></td></tr>
 </table>
 
 <h2>6B. Plan for 23 Dec</h2>
 <table>
   <tr><th>Step</th><th>What</th></tr>
-  <tr><td>1</td><td>Ask the backend developer the questions in 6A and fill in the Answer column.</td></tr>
+  <tr><td>1</td><td>Ask the backend developer the questions in 6A and fill in the Answer column. Questions 3A and 5 are now requests (Decision box).</td></tr>
   <tr><td>2</td><td>Check choice C2 with real data on a wallet signed in session (does History SOLD return the 15 sales with names, prices and dates).</td></tr>
   <tr><td>3</td><td>Pick the own page's source (section 4; C6 or C7 if both pages must match) from the answers; then decide F2 and F4 wording on a wording page if needed.</td></tr>
   <tr><td>4</td><td>Build, test both themes and widths with the public page on and off, commit on the portfolio branch and open the PR into uat.</td></tr>

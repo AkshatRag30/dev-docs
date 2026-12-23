@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure session cookies (C3): progress</title>
+<style>
+  :root { --ink: #171429; --muted: #6b6785; --line: #e2e0ec; --soft: #f6f5fb; --accent: #2639ed; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 32px 22px 80px; color: var(--ink); line-height: 1.55; }
+  h1 { font-size: 27px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { margin: 0; font-size: 17px; }
+  h4 { margin: 14px 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .meta { color: var(--muted); font-size: 14px; }
+  code { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+  .phase { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
+  .phase-head { display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 14px; }
+  .tag { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 9px; margin-left: auto; white-space: nowrap; }
+  .tag.done { background: #e7f6ee; color: #12a05c; }
+  .tag.wait { background: #fdf3e0; color: #976301; }
+  .tag.todo { background: #eef0f4; color: #4b5563; }
+  .plain { background: #f6f7ff; border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; font-size: 14.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  ul li, ol li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<h1>Secure session cookies (C3): progress</h1>
+<p class="meta">Plan: <code>dev-docs/code-review/session-cookies-plan.md</code>. Explainer: <code>session-cookies-explained.html</code>. Source: the backend dev's <code>SESSION_COOKIE_MARKETPLACE_CHANGES.docx</code> (written against uat dc074cd). Branch <code>session-cookies-fix</code> from <code>origin/uat</code> 82d189f. Phases 0 to 5 committed 52f32ad on 23 Dec (local, not pushed); the main working copy is on this branch.</p>
+
+<h2>Phases</h2>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">0</span><h3>Branch, questions, notes for others</h3><span class="tag done">Done 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · no code changed · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li>Branch <code>session-cookies-fix</code> created from <code>origin/uat</code> at 82d189f (fetched 23 Dec) with <code>--no-track</code>, as a git worktree in the Claude scratchpad (<code>scratchpad/scf</code>), with <code>node_modules</code> linked to the main copy's. The main working copy stays on <code>portfolio</code>, untouched.</li>
+    <li>Notes for others: <code>session-cookies-notes-for-others.md</code>, three messages ready to paste (DevOps, the webui frontend dev, backend), plus an optional backend line for the local setup.</li>
+    <li>This progress page.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>All plan questions answered 23 Dec: branch <code>session-cookies-fix</code>; the other frontend dev does webui; the user can't run the backend locally, so phases 1 to 5 are checked by tsc, lint, tests and the token search only; keep the unused files and the <code>/redirect</code> page and strip only their token lines; drop the "Your session will expire soon" popup (the idle popup stays); keep the text "Could not log out. Please try again."</li>
+    <li>Backend answered 23 Dec: a failed refresh deletes the marker, so no guard on our side.</li>
+    <li>No wording page: both wording items were approved directly in chat on 23 Dec.</li>
+    <li>uat moved from dc074cd (the doc's commit) to 82d189f (Portfolio PR #253). Checked: the merge only changed <code>api-endpoint.enum.ts</code> (new reputation paths), <code>publicPortfolio.ts</code>, the new <code>reputation.ts</code> and portfolio types. None of the doc's line numbers point into those, so the doc's line numbers still hold. The new reputation calls go through <code>myApi</code>, so they pick up the new base query in phase 2 with no extra work.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>Stage CORS (23 Dec): preflight to <code>/marketplace/redirectauth/session</code> as <code>https://stagemarketplace.endlessdomains.io</code> and as <code>https://stage.endlessdomains.io</code>: both return the exact origin, <code>Access-Control-Allow-Credentials: true</code> and <code>X-Requested-With</code> in the allowed headers. Production not checked.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> nothing in the app has changed yet. We made a separate workspace for this fix, wrote the messages for DevOps, the main site developer and backend, and confirmed that the stage API already accepts the new kind of login from both sites.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Stage CORS for both sites</td><td>Automated (curl preflight)</td><td>Claude</td><td>apistage</td><td>Pass</td><td>Production not checked</td></tr>
+    <tr><td>Doc line numbers still valid on 82d189f</td><td>Manual, git diff dc074cd..82d189f</td><td>Claude</td><td>origin/uat</td><td>Pass</td><td>None</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">1</span><h3>The new session layer (nothing wired yet)</h3><span class="tag done">Committed 52f32ad, 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · branch session-cookies-fix · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/core/services/session-cookies.ts</code>: marker name from the <code>sessionMarkerCookie</code> setting (default <code>ed_logged_in</code>), the old cookie names, <code>hasLoginCookie</code> for the page server and middleware. Code as in doc §10.</li>
+    <li><code>src/core/services/session.service.ts</code>: <code>apiFetch</code>, <code>checkSession</code>, <code>finishLogin</code>, <code>logoutSession</code>, <code>logoutWhenIdle</code>, <code>looksLoggedIn</code>, <code>getSession</code>, <code>onSessionChange</code>, <code>withSessionLock</code>, <code>canUseSession</code>, <code>isOwnApi</code>, <code>mayRefresh</code>. Code as in doc §10, plus a header comment.</li>
+    <li><code>src/core/services/api-client.ts</code>: axios for our own API with the header, cookies and one retry after a refresh. Code as in doc §10.</li>
+    <li><code>src/lib/wallet-proof.ts</code>: <code>saveWalletProof</code>, <code>clearWalletProof</code>, <code>isWalletVerificationFresh</code> (doc step 5).</li>
+    <li><code>next.config.ts</code> env: <code>sessionApiBase</code> (= <code>NEXT_PUBLIC_API_URL</code>) and <code>sessionMarkerCookie</code> (= <code>SESSION_MARKER_COOKIE</code>). <code>.env-cmdrc.example</code>: the new key in each block (prod <code>ed_logged_in</code>).</li>
+    <li>Tests (new, the doc ships none): <code>session.service.test.ts</code> (25), <code>session-cookies.test.ts</code> (4), <code>wallet-proof.test.ts</code> (7). They build a small fake browser (window, localStorage, <code>navigator.locks</code>, cookie jar, mocked fetch) because vitest runs in plain Node.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>The doc's code is copied as written, so its review by the backend dev still applies; only comments were added.</li>
+    <li>Nothing imports the new files yet, so the site behaves exactly as before after this phase.</li>
+    <li><code>NEXT_PUBLIC_API_URL</code> already includes <code>/api/v1</code> (the existing <code>GetCheckSession</code> is built the same way), so <code>API_BASE + '/marketplace/redirectauth/session'</code> hits the same URL the app uses today.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 49 files, 630 tests pass (36 new).</li>
+    <li><code>npx tsc --noEmit</code>: clean. <code>eslint</code> on every new or changed file: clean.</li>
+    <li>What the tests prove: no marker means no API call; the session call sends <code>X-Requested-With: ed-web</code>, <code>credentials: include</code> and never an Authorization header; 401 → one refresh → ask again; refresh refused → logged out; a network error or 502 throws instead of logging out; five checks at once make one request; an old login sends its old refresh token once and the old cookies are deleted; first check is not an "account change", a new user is; logout throws when the API doesn't confirm; idle logout with the API down finishes on the next check; <code>apiFetch</code> strips a leftover Authorization header, retries once after a refresh, never refreshes after a wrong password or when nobody looks logged in; no session use on the page server; the marker name comes from the setting and another name is ignored; the wallet hint is per user, per address, any letter case, and expires after 55 minutes.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> we added the new "login brain" files next to the old code, without connecting them to anything yet. Automated tests pretend to be a browser and an API and check every rule the new login depends on. The site works exactly as before until the next phases plug these files in.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Session layer rules (36 tests)</td><td>Automated, vitest</td><td>Claude</td><td>Node, fake browser and API</td><td>Pass</td><td>Not a real browser or the real API; that's phase 6 on stage</td></tr>
+    <tr><td>Whole test suite</td><td>Automated, vitest</td><td>Claude</td><td>Node</td><td>Pass, 630 of 630</td><td>None</td></tr>
+    <tr><td>Type check and lint</td><td>Automated</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>None</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">2</span><h3>The API pipes</h3><span class="tag done">Committed 52f32ad, 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · branch session-cookies-fix · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>api.service.ts</code> rewritten: the global axios interceptor and the shared <code>headers</code> variable are gone; <code>getApi</code> (our API), <code>postApi</code>, <code>putApi</code>, <code>deleteApi</code>, <code>deleteBulkApi</code> use <code>apiFetch</code> through one <code>readJson</code> helper (error answers and network failures still go through <code>ErrorHandler</code>, so callers still get the API's message thrown); <code>getApi</code> for Unstoppable Domains stays plain <code>fetch</code> with no login header; <code>postApiCall</code>, <code>putApiCall</code>, <code>getApiUnAuth</code>, <code>getCryptoAddress</code>, <code>analyzeDomain</code> use <code>apiClient</code>; <code>logoutUserApi</code>, <code>postRefreshToken</code> and <code>axiosInstance</code> deleted. Unused <code>cookie</code> parameter of <code>getApi</code> and the <code>credentials</code> parameter of <code>postApiCall</code> removed (the two callers that passed <code>"include"</code> updated).</li>
+    <li><code>error.service.ts</code>: the 401 case no longer refreshes; it shows the API's message. The "refresh failed, go to /login" branch, which could no longer run, removed.</li>
+    <li><code>src/core/redux/api.ts</code>: the doc's <code>rawBaseQuery</code> + <code>baseQueryWithSession</code> (credentials include, the header except on the three public seller calls, one refresh and retry on 401, change password under the session lock).</li>
+    <li><code>callBackend</code> and the profile <code>request</code> helper use <code>apiFetch</code>, each with an optional <code>renewsSession</code>.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Checked every caller before changing behaviour: <code>postApi</code> now throws on an error answer (the doc's fix). Its callers (Google login, wallet login through <code>connectWallet</code>, Solana wallet link in <code>useLinkWallet</code>) all already catch a thrown message, so they show the same error as before; <code>useLinkWallet</code>'s stale comment updated.</li>
+    <li>Found while checking: the deleted global interceptor was adding the user's token to <code>domain-self-item</code>'s request to an outside estimate API. That leak ends with this change. The component is used by no page and has an API key written in its code; noted, not touched (outside this task).</li>
+    <li>Change password: our endpoint is really called <code>changePassword</code> (checked in <code>userProfile.ts</code>). A wrong current password is a 401, so the new base query asks the session once and sends the request a second time before showing the error. Harmless, but the backend may count two attempts. Left as the doc wrote it; question for the backend dev below.</li>
+    <li>uat's new reputation calls (Portfolio PR #253) go through <code>myApi</code>, so they use the new base query with no extra work.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul><li><code>npx vitest run</code>: 630 of 630. tsc: only errors left were the callers phase 3 rewrites.</li></ul>
+  <p class="plain"><b>In plain words:</b> every "pipe" the site uses to talk to our API now sends the new login (a header plus the locked cookies) instead of a token, and retries once after a quiet refresh. Calls to other websites never get our login any more.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Whole test suite</td><td>Automated, vitest</td><td>Claude</td><td>Node</td><td>Pass, 630</td><td>No test covers these helpers against the real API</td></tr>
+    <tr><td>Caller check for <code>postApi</code>, <code>postApiCall</code>, removed functions</td><td>Manual, code search</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>Real behaviour on stage in phase 6</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">3</span><h3>Login, startup, refresh, logout</h3><span class="tag done">Committed 52f32ad, 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · branch session-cookies-fix · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li>Email (<code>auth-component</code>), Google (<code>google-signup</code>) and wallet (<code>wallet-signup</code>) login: token saving and the <code>token_expired</code> line removed; only the login API call is wrapped in <code>withSessionLock</code> (never the wallet popup); <code>await finishLogin()</code> before <code>login()</code>; wallet login also saves the wallet proof hint.</li>
+    <li><code>pages/_app.tsx</code>: first view from <code>hasLoginCookie</code> on the server (cookies parsed by cookies-next from the request) and <code>looksLoggedIn()</code> on a browser page change; the once a minute token timer that reloaded the page deleted.</li>
+    <li><code>middleware.js</code> (/profile guard) and <code>pages/register</code>: <code>hasLoginCookie</code>.</li>
+    <li><code>AppContent</code>: the doc's <code>handleCheckSession</code> (checkSession with a 10 second timeout; logged in → <code>restoreSession</code>, nobody → <code>endSession</code>, network problem → keep the first view) and it always ends with <code>markSessionChecked()</code>, so the C6 deep link fix still holds.</li>
+    <li><code>AuthContext</code>: <code>endSession</code>; listens to <code>onSessionChange</code> (logged in state follows other tabs and the main site, the wallet hint is cleared on logout, all cached API data is reset when the account changes); <code>logout()</code> waits for the API and shows "Could not log out. Please try again." when it fails (approved 23 Dec), keeps <code>sessionStorage.clear()</code>.</li>
+    <li>Old header (<code>src/component/header</code>, still used by the shared page layout): <code>handleLogout</code> is just <code>logout()</code>. The design system header and its 22 Dec account menu already call <code>logout()</code>, unchanged.</li>
+    <li><code>AutoLogoutHandler</code> rewritten: token expiry code, the "Your session will expire soon" popup (dropped by the user, 23 Dec) and the wallet listener gone; the doc's quiet refresh added (checks the session 2 seconds after the access token ends, on focus and when the tab becomes visible); idle and away rules unchanged except they now run only when someone looks logged in, and idle logout uses <code>logoutWhenIdle()</code>.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Plan §3 item 2 turned out not to be needed: AuthContext already starts from the server's <code>initialAuthenticated</code> and reads the cookie only in an effect after the page has loaded, so there's no first render mismatch. Kept that pattern with <code>looksLoggedIn()</code>, as the doc says.</li>
+    <li>Fixed on the way (doc asked for it): the idle code ran for logged out visitors too, so a logged out tab left open for 30 minutes got the "inactive" alert and was sent to /login.</li>
+    <li>Not changed on purpose: after a password change the Security tab logs the user out (like the main site). The doc's test list says "this browser stays logged in after change password"; that line doesn't apply to our product and is marked in the stage checklist.</li>
+    <li>No failed refresh guard: the backend deletes the marker when a refresh fails (answered 23 Dec).</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul><li>tsc clean, 630 tests pass, eslint 0 errors; one new warning (unused catch variable in AuthContext) fixed; the other warnings in these files were already there.</li></ul>
+  <p class="plain"><b>In plain words:</b> logging in now just confirms the API's locked cookies arrived; the site knows who you are by asking the API; refresh happens quietly in the background with no popup; and logging out waits for the API and tells you honestly if it didn't work.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Type check, tests, lint</td><td>Automated</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>No browser check possible before stage (user can't run the backend locally)</td></tr>
+    <tr><td>Login, reload, tabs, logout, idle</td><td>Manual</td><td>User</td><td>Stage, both sites</td><td>Pending (phase 6)</td><td>Needs both sites deployed</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">4</span><h3>Wallet proof</h3><span class="tag done">Committed 52f32ad, 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · branch session-cookies-fix · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>marketplace-order-client.ts</code>: the token refreshed event, the token claims and time helpers, <code>hasFreshWalletVerification</code> and the old <code>isWalletVerificationFresh</code> removed; <code>isWalletVerificationFresh</code> now comes from <code>src/lib/wallet-proof.ts</code> and is re exported, so History, delist and bulk listing keep their import; <code>ensureWalletVerified</code> uses it.</li>
+    <li><code>proveWallet</code>: both prove-wallet calls send <code>renewsSession: true</code>, no longer read <code>result</code> (it would have crashed: the new answer has no tokens), and save the proof hint.</li>
+    <li><code>callBackend</code>: clears the hint when the API answers <code>WALLET_NOT_VERIFIED</code>.</li>
+    <li>History: the early proof checks removed in <code>useHistoryActivities</code> (the API's <code>WALLET_NOT_VERIFIED</code> already shows the verify screen) and <code>useHistorySummary</code> (that answer now means "not ready", not an error, in both of its requests).</li>
+    <li><code>signOutOtherSessions</code>: one call with <code>renewsSession: true</code>, no token saving.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul><li>The hint is per user and per wallet and lasts 55 minutes (the API keeps a proof for 60). At worst a user signs once more than needed, for example right after moving over from the main site.</li></ul>
+  <h4>Checks</h4>
+  <ul><li>tsc clean; 630 tests pass (the wallet hint has its own 7 tests from phase 1; the order client tests still pass).</li></ul>
+  <p class="plain"><b>In plain words:</b> the site used to read "this wallet was proved at 3:10" out of the token. It can't read the token now, so it remembers the last proof itself, as a hint. The API still has the final say.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Wallet hint rules</td><td>Automated, vitest</td><td>Claude</td><td>Node</td><td>Pass</td><td>Real wallets in phase 6</td></tr>
+    <tr><td>Listing, delist, bulk, History with real wallets</td><td>Manual</td><td>User</td><td>Stage</td><td>Pending (phase 6)</td><td>Real money on stage: cheap domain</td></tr>
+  </table>
+</div>
+
+<div class="phase">
+  <div class="phase-head"><span class="num">5</span><h3>Remove the handoff and every leftover</h3><span class="tag done">Committed 52f32ad, 23 Dec</span></div>
+  <p class="meta">23 Dec 2026 · branch session-cookies-fix · nothing committed</p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>src/core/redux/apicall.ts</code> deleted (the token handoff itself; not one of the files the user asked to keep); <code>authApi</code> removed from <code>store.ts</code> and <code>AuthContext</code>.</li>
+    <li>Old header: <code>handlePostRedirect</code>, <code>usePostRedirectMutation</code>, <code>jwtDecode</code> and the token imports removed; the three main site links (Domains, Parked Domains, Domain Appraisal) are plain links that just close the mobile menu.</li>
+    <li><code>useMainSiteRedirect</code>: only <code>window.open</code> left, the <code>source</code> argument dropped (Renew and Transfer hooks updated), stage main site address fixed to <code>https://stage.endlessdomains.io</code> (no www).</li>
+    <li><code>pages/redirect</code>: kept as a page (user, 23 Dec); its token lines were all of its logic, so it now only renders its heading.</li>
+    <li>Hooks: <code>useWatchlist</code>, <code>useWatchlistCount</code>, <code>useTrailsPendingCheckouts</code> use <code>looksLoggedIn()</code>; <code>useTrailsTracker</code> spots a login by <code>getSession()?.userId</code>, clears its ref while nobody is logged in, and listens to session changes so it runs right after the startup check.</li>
+    <li><code>Cookie_Key.ACCESS_TOKEN</code> and <code>REFRESH_TOKEN</code> deleted (the enum is now empty, with a comment).</li>
+    <li>Kept unused files (user, 23 Dec: strip only token lines): <code>domain-item/page.tsx</code>, <code>BuyNowModal.tsx</code> (token checks → <code>looksLoggedIn()</code>), <code>UserDropdownModal.tsx</code> (the two cookie deletes removed; <code>logout()</code> ends the login), <code>redux/watchlist.ts</code> (user id from the session instead of the token). <code>src/_archive</code> untouched (excluded from tsc). <code>src/types/ReturnSessionDto .ts</code> kept (a type only).</li>
+    <li>Unused endpoint names removed: <code>REDIRECT_API</code>, <code>REFRESH_TOKEN_API</code>, <code>LOGOUT_COOKIES</code>, <code>MAIN_SITE_REDIRECT</code>, <code>REFRESH_TOKEN_NEW</code>, and the <code>GetAuthRedirectToMainSite</code> constant. <code>SESSION_API</code> / <code>GetCheckSession</code> kept (still imported by two redux files).</li>
+    <li><code>cookies.service.ts</code>: the stopgap comment rewritten.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li><code>useTrailsTracker</code> also listens to session changes (a small addition to the doc): for a user who is already logged in, the startup check doesn't change <code>authenticated</code> (true stays true), so without it the purchase list would wait for the next page change.</li>
+    <li><code>jwt-decode</code> stays in <code>package.json</code> for now: nothing imports it any more, but <code>npm uninstall</code> in this worktree would change the <code>node_modules</code> it shares with the main copy and could disturb the user's running dev server. One line for the user: <code>npm uninstall jwt-decode</code> on this branch.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li>tsc clean <b>with the token names deleted</b>, which proves no code reads a token cookie any more.</li>
+    <li>Token search (<code>git grep -nE "ACCESS_TOKEN|REFRESH_TOKEN|access_token|refresh_token|Bearer|jwtDecode|jwt-decode" -- src pages middleware.js package.json ':!src/_archive'</code>) finds only: <code>jwt-decode</code> in package.json (above); Google's own sign in token in <code>google-signup</code> (<code>response.access_token</code>, sent to our API to log in, not ours); <code>ReturnSessionDto .ts</code> (kept type); <code>session-cookies.ts</code> and <code>session.service.ts</code> (the old names used to move users over, and the one Bearer for the old refresh token).</li>
+    <li>CLAUDE.md §8 greps: only the already listed violations (historyApi, CreateFileFromUrl, WatchlistEntry, mapOwnPortfolio); nothing new.</li>
+    <li>630 tests pass; eslint 0 errors; the only new warning (an unused eslint-disable in the redirect page) removed.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> the old "pass the token to the main site" code is gone; the main site links are ordinary links, because both sites now read the same locked cookies from the API. The compiler confirms nothing in the site reads a token any more.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>No code reads a token (tsc with names deleted)</td><td>Automated</td><td>Claude</td><td>Worktree</td><td>Pass</td><td>None</td></tr>
+    <tr><td>Token search</td><td>Automated, git grep</td><td>Claude</td><td>Worktree</td><td>Pass (only expected hits)</td><td>None</td></tr>
+    <tr><td>Moving between sites, Renew, Transfer</td><td>Manual</td><td>User</td><td>Stage, both sites</td><td>Pending (phase 6)</td><td>Needs the webui change too</td></tr>
+  </table>
+</div>
+
+<!-- NEXT PHASE -->
+
+<div class="phase">
+  <div class="phase-head"><span class="num">6</span><h3>Stage QA with both sites</h3><span class="tag todo">Checklist ready; needs both sites deployed on stage</span></div>
+  <p class="meta">Before starting: marketplace from <code>session-cookies-fix</code> and webui with its matching change both on stage; <code>SESSION_MARKER_COOKIE</code> set to the exact stage name. DevTools Network and Application tabs open. Fill the Result column.</p>
+  <table>
+    <tr><th>#</th><th>Check</th><th>Expected</th><th>Result</th></tr>
+    <tr><th colspan="4">Is it actually safe?</th></tr>
+    <tr><td>1</td><td>Log in, type <code>document.cookie</code> in the console</td><td>The marker shows, no token</td><td></td></tr>
+    <tr><td>2</td><td>Application → Cookies for the API host</td><td><code>__Host-ed_access</code> and <code>__Host-ed_refresh</code>: HttpOnly, Secure, SameSite Lax</td><td></td></tr>
+    <tr><td>3</td><td>Search the Network tab for Bearer, accessToken, access_token on every page</td><td>Nothing (except one refresh, and at most one logout, for a user still on old cookies)</td><td></td></tr>
+    <tr><td>4</td><td>Calls to other websites (RPCs, Trails, Reown, cryptologos)</td><td>No <code>X-Requested-With: ed-web</code>, no our cookies</td><td></td></tr>
+    <tr><th colspan="4">Login and logout</th></tr>
+    <tr><td>5</td><td>Log in with email, with Google, with a wallet</td><td>Logged in, toast, lands on the right page</td><td></td></tr>
+    <tr><td>6</td><td>Wrong password</td><td>Error message, no refresh call</td><td></td></tr>
+    <tr><td>7</td><td>Reload; close and reopen the tab; open a second tab</td><td>Logged in everywhere, no logged out flash</td><td></td></tr>
+    <tr><td>8</td><td>Log out (account menu, confirm)</td><td>Both cookies and the marker gone, other tabs log out, Back shows no private data</td><td></td></tr>
+    <tr><td>9</td><td>Block the API in DevTools, press Log out</td><td>"Could not log out. Please try again.", still logged in</td><td></td></tr>
+    <tr><td>10</td><td>Log in as A, log out, log in as B in the same tab</td><td>Nothing of A shown</td><td></td></tr>
+    <tr><th colspan="4">Staying logged in</th></tr>
+    <tr><td>11</td><td>Stay active more than 15 minutes</td><td>One quiet refresh call, no popup, no logout</td><td></td></tr>
+    <tr><td>12</td><td>Open a page with many calls after the access token expired</td><td>Only one refresh call, all calls succeed</td><td></td></tr>
+    <tr><td>13</td><td>Same with two tabs open</td><td>Neither tab logs out</td><td></td></tr>
+    <tr><td>14</td><td>Idle 30 minutes</td><td>Logged out, cookies gone too</td><td></td></tr>
+    <tr><td>15</td><td>Leave a logged out tab open 30 minutes</td><td>No "inactive" alert, no jump to /login (fixed in phase 3)</td><td></td></tr>
+    <tr><td>16</td><td>Wait past the refresh token's hour (or delete the refresh cookie in DevTools), reload</td><td>Marker gone, logged out, no repeated refresh calls</td><td></td></tr>
+    <tr><td>17</td><td>Second device: log in on both, log out on one</td><td>The other keeps working</td><td></td></tr>
+    <tr><td>18</td><td>Network off for a moment, then on</td><td>Not logged out</td><td></td></tr>
+    <tr><td>19</td><td>Log in on the old version, deploy this one, reload</td><td>Still logged in, old <code>access_token</code> / <code>refresh_token</code> cookies gone</td><td></td></tr>
+    <tr><td>20</td><td>Block the user in the admin panel</td><td>Next refresh logs them out</td><td></td></tr>
+    <tr><th colspan="4">This site</th></tr>
+    <tr><td>21</td><td>Log in on the main site, open the marketplace, and the other way round; log out on one, open the other</td><td>Logged in without a new login; logout carries over</td><td></td></tr>
+    <tr><td>22</td><td>Renew and Transfer on My Domains</td><td>Open <code>https://stage.endlessdomains.io</code>, logged in</td><td></td></tr>
+    <tr><td>23</td><td>Header main site links (Domains, Parked Domains, Domain Appraisal) on pages with the old layout</td><td>Open the main site, logged in</td><td></td></tr>
+    <tr><td>24</td><td>Email login, then create a listing; another listing within 55 minutes</td><td>Wallet signature asked once, not again</td><td></td></tr>
+    <tr><td>25</td><td>Wallet login, then list</td><td>No extra proof signature</td><td></td></tr>
+    <tr><td>26</td><td>Wallet login on the main site, then History on the marketplace</td><td>Loads, or asks to verify once (no endless loading, no error)</td><td></td></tr>
+    <tr><td>27</td><td>Delete <code>ed_wallet_proof</code> from Local Storage, then list</td><td>Proof asked once, listing works</td><td></td></tr>
+    <tr><td>28</td><td>Cancel, bulk listing, edit price, buying (cheap domain, real money)</td><td>All work</td><td></td></tr>
+    <tr><td>29</td><td>Start a Trails purchase, reload, log out and log in again</td><td>The purchase shows up again</td><td></td></tr>
+    <tr><td>30</td><td>Watchlist, notifications, profile photo upload</td><td>Work</td><td></td></tr>
+    <tr><td>31</td><td>Change password</td><td><b>Our product logs you out after a change (like the main site), on purpose.</b> The doc's "stays logged in" line doesn't apply. Check: success toast, then /login, new password works</td><td></td></tr>
+    <tr><td>32</td><td>Change password with a wrong current password</td><td>Error under the field (note: the request is sent twice, see the backend question)</td><td></td></tr>
+    <tr><td>33</td><td>Public <code>/u/…</code> and a listing details page while logged out</td><td>Both work</td><td></td></tr>
+    <tr><td>34</td><td><code>/profile</code> and a listing link while logged out, then log in</td><td>Back on the same page (C6)</td><td></td></tr>
+    <tr><td>35</td><td>Register page while logged in</td><td>Sends you to the homepage</td><td></td></tr>
+    <tr><td>36</td><td>CSP Report Only console during all of the above</td><td>No new reports</td><td></td></tr>
+    <tr><th colspan="4">Browsers</th></tr>
+    <tr><td>37</td><td>Login, reload, refresh, logout in Chrome, Safari, Firefox, a phone, one wallet app browser</td><td>All pass</td><td></td></tr>
+  </table>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">7</span><h3>Production</h3><span class="tag todo">Not started (after phase 6 passes)</span></div>
+  <ol>
+    <li>Backend first release live in production; production CORS confirmed for both sites (same check as stage, or a yes from backend).</li>
+    <li>DevOps sets <code>SESSION_MARKER_COOKIE=ed_logged_in</code> for the production marketplace and main site.</li>
+    <li>Both sites deploy in the same window; watch login, refresh and logout errors for the first hours.</li>
+    <li>Way back: deploy the previous version of both sites together. The backend still accepts the old login; users already on the new cookies log in once more.</li>
+  </ol>
+</div>
+<div class="phase">
+  <div class="phase-head"><span class="num">8</span><h3>Final cleanup (OLD_ACCESS, OLD_REFRESH)</h3><span class="tag todo">Not started (waits for the backend's final release date)</span></div>
+  <ol>
+    <li>Before the backend's final release (which removes the old login and the redirect API): remove <code>OLD_ACCESS</code>, <code>OLD_REFRESH</code> and the old refresh token fallback from <code>session-cookies.ts</code> and <code>session.service.ts</code>.</li>
+    <li><code>npm uninstall jwt-decode</code> if not done earlier.</li>
+    <li>Update the audit page (C3 fixed, R18 checked), this page, CLAUDE.md if a rule changed, and memory.</li>
+  </ol>
+</div>
+
+<h2>Still needed from others</h2>
+<table>
+  <tr><th>Who</th><th>What</th><th>Sent</th><th>Answered</th></tr>
+  <tr><td>Backend</td><td>Exact stage marker name</td><td>No</td><td>No</td></tr>
+  <tr><td>Backend</td><td>Production CORS same as stage</td><td>No</td><td>No</td></tr>
+  <tr><td>Backend</td><td>Change password with a wrong current password is sent twice (retry after the session check): does that count as two failed attempts?</td><td>No</td><td>No</td></tr>
+  <tr><td>User</td><td><code>npm uninstall jwt-decode</code> on this branch (kept to protect the shared node_modules)</td><td>n/a</td><td>No</td></tr>
+  <tr><td>User</td><td>Push <code>session-cookies-fix</code> when ready (committed 52f32ad on 23 Dec, local only)</td><td>n/a</td><td>No</td></tr>
+  <tr><td>Backend</td><td>Failed refresh deletes the marker</td><td>Yes</td><td>Yes, 23 Dec</td></tr>
+  <tr><td>DevOps</td><td><code>SESSION_MARKER_COOKIE</code> per environment, joint release</td><td>No</td><td>No</td></tr>
+  <tr><td>webui frontend dev</td><td>Matching change, shared release date</td><td>No</td><td>No</td></tr>
+</table>
+</body>
+</html>
