@@ -36,7 +36,7 @@ Ready to paste. Written 23 Dec 2026 with the plan `session-cookies-plan.md`. Non
 ## 3. Backend
 
 > Hi, thanks for the session cookie doc and for confirming that a failed refresh deletes the marker. A few small things before we finish the marketplace side:
-> 1. What is the exact marker cookie name on stage (the API's ENV value in lowercase after `ed_logged_in_`)?
+> 1. On stage the marker cookie is named `ed_logged_in` (seen in the Set-Cookie of /auth/logout), the same as production, instead of `ed_logged_in_<env>`. Since stage and production share .endlessdomains.io, a stage login also sets production's marker in that browser. Is that intended, or is stage's ENV value not one of the non production names?
 > 2. On stage, CORS already returns the exact origin, `Access-Control-Allow-Credentials: true` and allows `X-Requested-With`, for both `https://stagemarketplace.endlessdomains.io` and `https://stage.endlessdomains.io` (checked 23 Dec). Is production set up the same way for both production sites?
 > 3. Following the doc, a 401 from our API triggers one session check and one retry. Change password answers a wrong current password with 401, so that request is sent twice before the error shows. Does the API count that as two failed attempts (for lockouts or alerts)? If yes, we can skip the retry for that one call.
 

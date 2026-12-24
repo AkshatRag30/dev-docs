@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R15: our package security check, explained from the basics</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --soft: #f3f4fe; --text: #111111; --muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd; --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef; --code-bg: #0f1020; --code-text: #e8e9ff; --code-dim: #8d90b8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+      --code-bg: #0b0b12; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+    --code-bg: #0b0b12; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 18px 96px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 19px; margin: 32px 0 8px; }
+  h4 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lede, .muted { color: var(--muted); }
+  code { font-size: 13.5px; background: var(--soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .plain { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .story { background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .bad { background: var(--bad-soft); border-left: 4px solid var(--bad); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; margin: 12px 0 8px; }
+  pre.code .c { color: var(--code-dim); }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; white-space: nowrap; }
+  .tag.crit { background: var(--bad-soft); color: var(--bad); }
+  .tag.high { background: var(--warn-soft); color: var(--warn); }
+  .tag.mod { background: var(--accent-soft); color: var(--accent); }
+  .tag.low { background: var(--soft); color: var(--muted); }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
+  .groups .card { margin: 0; }
+  .groups .card h4 { margin-top: 0; }
+  .step { display: flex; gap: 14px; margin: 18px 0; }
+  .step .num { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step .body { flex: 1; }
+  .step .body h3 { margin: 4px 0 6px; }
+  dl.gloss dt { font-weight: 700; margin-top: 12px; }
+  dl.gloss dd { margin: 2px 0 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <p class="eyebrow">Audit item R15 · explainer for Akshat · 24 Dec 2026</p>
+    <h1>R15: our package security check, explained from the basics</h1>
+    <p class="lede">What R15 is, what we already did on 21 Dec, what a fresh check found today, why the big number is less scary than it looks, and a safe step by step way to fix it. You don't need to know anything about npm or security first.</p>
+  </div>
+  <button class="toggle" id="themeToggle" type="button">Theme</button>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#one">The whole thing in one minute</a></li>
+    <li><a href="#basics">The basics: packages and security holes</a></li>
+    <li><a href="#history">What we already did (21 Dec)</a></li>
+    <li><a href="#today">Today's check, in numbers</a></li>
+    <li><a href="#groups">Sorting the findings into five groups</a></li>
+    <li><a href="#unused">Group 1: packages we don't use at all</a></li>
+    <li><a href="#devtools">Groups 2 and 3: test and build tools</a></li>
+    <li><a href="#wallet">Group 4: the wallet libraries</a></li>
+    <li><a href="#nofix">Group 5: no fix exists yet</a></li>
+    <li><a href="#critical">Every critical finding, one by one</a></li>
+    <li><a href="#approach">How to fix it, step by step</a></li>
+    <li><a href="#notes">Practical notes</a></li>
+    <li><a href="#data">The raw data</a></li>
+    <li><a href="#gloss">Word list</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="one">1. The whole thing in one minute</h2>
+
+<div class="plain">
+<p><strong>What R15 says:</strong> nobody ever checked whether the ready made code libraries our site uses have known security holes.</p>
+<p><strong>What we did on 21 Dec:</strong> we ran the check for the first time and fixed the worst holes (in Next.js and sharp, including three that could let an attacker run code on our server through a crafted image). A wider "fix everything" attempt broke the wallet connection, so we undid it.</p>
+<p><strong>What today's check says:</strong> 172 findings are still open. But when you sort them:</p>
+<p>• A big share comes from <strong>5 packages we installed once and never use</strong>. Deleting them is the easiest, safest win.<br>
+• Some are only in <strong>tools on your laptop</strong> (the test runner, the code checker), never on the live site.<br>
+• The rest are mostly in the <strong>wallet libraries</strong>, which need a careful, tested upgrade of their own.<br>
+• One has <strong>no fix yet</strong>; we can only wait for its makers.</p>
+<p style="margin:0"><strong>The plan:</strong> fix it in small steps, each one built and clicked through before the next, and then make the check a monthly habit so it never piles up again.</p>
+</div>
+
+<div class="story">
+<p style="margin:0"><strong>An everyday picture.</strong> Our site is like a house built partly from ready made parts: windows, locks, pipes, wiring, bought from different makers. Every now and then a maker announces "the lock we sold in 2023 can be opened with a hairpin". R15 says: nobody in our house ever reads those announcements. Today's check is us finally reading them all. Some of the faulty parts turn out to be in a box in the garage we never even installed (easy: throw the box away). Some are in the builder's own tools, not in the house. And some are in the front door lock, which we must replace carefully so the door still closes.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="basics">2. The basics: packages and security holes</h2>
+
+<h3>What is a package?</h3>
+<p>A <strong>package</strong> is ready made code someone else wrote that we reuse instead of writing it ourselves: Next.js (the site's engine), wagmi (wallet connection), axios (calling APIs), and so on. They're listed in <code>package.json</code> and downloaded into the <code>node_modules</code> folder.</p>
+
+<h3>Direct and indirect packages</h3>
+<p>We picked about 60 packages ourselves; those are <strong>direct</strong>. But each of them uses other packages, which use others again. Those are <strong>indirect</strong> (also called "transitive"). In total our site pulls in <strong>2,255</strong> packages, almost all of them indirect. A hole can sit deep down in a package we've never heard of.</p>
+<div class="story">
+<p style="margin:0">Like buying a ready made kitchen: you chose the kitchen (direct), but it came with hinges, screws and a tap from other makers (indirect). If the tap maker announces a fault, your kitchen has it too, even though you never chose that tap.</p>
+</div>
+
+<h3>What is a security hole (an "advisory")?</h3>
+<p>When someone finds a flaw in a package, it's published in a public list with a name, how bad it is, and which version fixes it. That published note is an <strong>advisory</strong>. Anyone can read it, attackers included, which is why old versions with known holes are risky.</p>
+
+<h3>What does <code>npm audit</code> do?</h3>
+<p>It compares every one of our 2,255 packages, and its exact version, with the public list and reports every match. One report line per affected package is a <strong>finding</strong>.</p>
+
+<h3>How bad is each finding?</h3>
+<table>
+  <tr><th>Level</th><th>Meaning in plain words</th></tr>
+  <tr><td><span class="tag crit">Critical</span></td><td>Could be very serious if it can be reached: running code on a machine, stealing keys.</td></tr>
+  <tr><td><span class="tag high">High</span></td><td>Serious, for example leaking data or crashing something on purpose.</td></tr>
+  <tr><td><span class="tag mod">Moderate</span></td><td>Needs unusual conditions or does limited damage.</td></tr>
+  <tr><td><span class="tag low">Low</span></td><td>Small or hard to use.</td></tr>
+</table>
+<div class="plain">
+<p style="margin:0"><strong>Important:</strong> the level describes the flaw itself, not <em>our</em> risk. A critical hole in a part we never install, or in a tool that only runs on your laptop, or in a feature we never call, is not a critical risk for our users. That's why sorting the findings (section 5) matters more than the raw count.</p>
+</div>
+
+<h3>What is a "major" upgrade?</h3>
+<p>Package versions look like <code>5.7.2</code>: <strong>major.minor.patch</strong>. A patch or minor bump (5.7.2 → 5.8.0) promises nothing breaks. A <strong>major</strong> bump (2.x → 3.x) means the makers changed things and our code may need changes too. npm calls the safe kind a "semver compatible fix".</p>
+
+<h3>Shipped packages and dev tools</h3>
+<p><strong>Shipped</strong> (production) packages end up in the live site or its server. <strong>Dev</strong> packages are tools used only while building or testing on a developer's laptop: the test runner, the code checker. A hole in a dev tool can't reach our users.</p>
+
+<!-- ============================================================ -->
+<h2 id="history">3. What we already did (21 Dec)</h2>
+
+<p>R15 was part of phase 1 of the audit fixes, on the <code>nextjs-upgrade</code> branch, merged into uat later (PR #252).</p>
+<table>
+  <tr><th>When</th><th class="n">Critical</th><th class="n">High</th><th class="n">Moderate</th><th class="n">Low</th><th class="n">Total</th></tr>
+  <tr><td>uat before phase 1</td><td class="n">14</td><td class="n">80</td><td class="n">62</td><td class="n">20</td><td class="n">176</td></tr>
+  <tr><td>After the Next.js and sharp upgrade</td><td class="n">13</td><td class="n">79</td><td class="n">63</td><td class="n">20</td><td class="n">175</td></tr>
+  <tr><td>With "fix everything" too (rejected)</td><td class="n">10</td><td class="n">62</td><td class="n">61</td><td class="n">18</td><td class="n">151</td></tr>
+</table>
+<div class="good">
+<p style="margin:0"><strong>What that upgrade fixed:</strong> Next.js had 37 advisories, including <strong>three critical "run code on our server" holes</strong> in its image optimizer (through crafted SVG and AVIF files). sharp (the picture tool) had three high ones. Both are clean now. The count only dropped by one because npm counts <em>packages</em>, not advisories: Next.js was one line in the list with 37 problems behind it.</p>
+</div>
+<div class="bad">
+<p style="margin:0"><strong>Why "fix everything" was undone:</strong> <code>npm audit fix</code> changed 401 packages at once, including the wallet library AppKit. The new AppKit brought its own newer copy of the wallet core (<code>@wagmi/core</code>), so the site ended up with <strong>two different copies</strong> of the same core, and the wallet setup in <code>_app.tsx</code> no longer matched. That breaks the type check and very likely real wallet connections. So it was rolled back and noted as "needs its own careful wallet upgrade".</p>
+</div>
+<div class="story">
+<p style="margin:0">Picture replacing a car's radio, and the new radio needs a different plug, so the old wiring no longer fits. You don't keep the new radio and hope; you put the old one back and plan the rewiring properly.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="today">4. Today's check, in numbers</h2>
+
+<p>Run on 24 Dec on today's packages (the same as uat, 2,255 packages):</p>
+<table>
+  <tr><th></th><th class="n">Critical</th><th class="n">High</th><th class="n">Moderate</th><th class="n">Low</th><th class="n">Total</th></tr>
+  <tr><td>All packages</td><td class="n">13</td><td class="n">85</td><td class="n">54</td><td class="n">20</td><td class="n">172</td></tr>
+  <tr><td>Shipped packages only (no dev tools)</td><td class="n">10</td><td class="n">83</td><td class="n">52</td><td class="n">20</td><td class="n">165</td></tr>
+</table>
+<p class="muted">The total moved from 175 to 172 since 21 Dec without us changing anything, because the public list itself changes every day (new advisories are added, old ones are corrected). That's exactly why a one time check isn't enough (step 5 of the approach).</p>
+
+<h3>How npm says each one could be fixed</h3>
+<table>
+  <tr><th>Fix path npm suggests</th><th class="n">Findings</th><th>What it really means</th></tr>
+  <tr><td>A compatible update</td><td class="n">86</td><td>Safe kind on paper, but this is what <code>npm audit fix</code> did on 21 Dec, and some of it reaches the wallet libraries. Needs picking, not a blanket run.</td></tr>
+  <tr><td>Change <code>0xtrails</code> to 0.17.1 (major)</td><td class="n">32</td><td>A <strong>downgrade</strong>: we're on 0.20.0. Not a real fix (section 8).</td></tr>
+  <tr><td>Change <code>web3</code> to 4.16 (major)</td><td class="n">19</td><td>We don't use <code>web3</code> at all: removing it is better than upgrading it.</td></tr>
+  <tr><td>Change <code>@walletconnect/web3-provider</code> (major)</td><td class="n">11</td><td>Unused too: remove.</td></tr>
+  <tr><td><code>ethers</code> to 5.8.0</td><td class="n">8</td><td>A small, compatible bump of our version 5.7.2.</td></tr>
+  <tr><td><code>wagmi</code> 3 (major)</td><td class="n">6</td><td>Big wallet upgrade, separate project.</td></tr>
+  <tr><td><code>next-pwa</code> (major)</td><td class="n">5</td><td>Unused: remove.</td></tr>
+  <tr><td><code>cookies-next</code> 6 (major)</td><td class="n">2</td><td>Low risk, can wait.</td></tr>
+  <tr><td><code>next</code> 16 (major)</td><td class="n">2</td><td>Needs React 19, separate project.</td></tr>
+  <tr><td>No fix exists</td><td class="n">1</td><td>Wait for the makers.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="groups">5. Sorting the findings into five groups</h2>
+
+<div class="groups">
+  <div class="card"><h4>1. Packages we never use</h4><p style="margin:0">5 packages nobody imports. Cause many findings, including several critical ones. <strong>Fix: delete them.</strong> Easiest, safest.</p></div>
+  <div class="card"><h4>2. Test tools</h4><p style="margin:0">The test runner on your laptop. Never reaches users. <strong>Fix: one compatible update.</strong></p></div>
+  <div class="card"><h4>3. Build tools</h4><p style="margin:0">The code checker and env loader, run while building. Not on the live site. <strong>Fix: update when convenient.</strong></p></div>
+  <div class="card"><h4>4. Wallet libraries</h4><p style="margin:0">AppKit, wagmi, viem, Trails, ethers. Most of the high ones. <strong>Fix: a careful, tested upgrade of its own.</strong></p></div>
+  <div class="card"><h4>5. No fix yet</h4><p style="margin:0">One finding nobody has fixed. <strong>Fix: wait, re-check monthly.</strong></p></div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="unused">6. Group 1: packages we don't use at all</h2>
+
+<p>I searched the whole code (<code>src</code>, <code>pages</code>, <code>middleware.js</code>, <code>next.config.ts</code>) for every place a package is loaded. These five are listed in <code>package.json</code> but <strong>no file loads them</strong>:</p>
+<table>
+  <tr><th>Package</th><th>Our version</th><th>What it was for</th><th>Used by our code?</th></tr>
+  <tr><td><code>web3</code></td><td>1.10.4</td><td>An old way to talk to Ethereum, replaced long ago by ethers and wagmi.</td><td>No</td></tr>
+  <tr><td><code>@walletconnect/web3-provider</code></td><td>1.8.0</td><td>The old WalletConnect v1 connector, retired by WalletConnect itself; AppKit replaced it.</td><td>No</td></tr>
+  <tr><td><code>@web3modal/wagmi</code></td><td>4.x</td><td>The old name of AppKit, before it was renamed.</td><td>No</td></tr>
+  <tr><td><code>next-pwa</code></td><td>5.6.0</td><td>Makes the site installable as an app. <code>next.config.ts</code> doesn't load it, so it does nothing today.</td><td>No</td></tr>
+  <tr><td><code>verbose</code></td><td>0.2.3</td><td>An old small library, probably added by mistake or for a test.</td><td>No</td></tr>
+</table>
+<p class="muted">The only text match, "web3modal" inside <code>contentSecurityPolicy.ts</code>, is a website address in the allowed list, not a package being loaded.</p>
+
+<h3>Which serious findings they bring in</h3>
+<table>
+  <tr><th>Finding</th><th>Brought in by</th></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>tar</code></td><td>only <code>web3</code></td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>proxy-addr</code></td><td>only <code>web3</code></td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>request</code></td><td>only <code>web3</code>, <code>@walletconnect/web3-provider</code>, <code>verbose</code></td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>xmlhttprequest</code></td><td>only <code>verbose</code></td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>engine.io-client</code></td><td><code>verbose</code>, and also the AppKit wagmi adapter (that copy stays until the wallet upgrade)</td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>elliptic</code></td><td><code>web3</code>, <code>@walletconnect/web3-provider</code>, and also <code>ethers</code> (that copy stays, see section 8)</td></tr>
+  <tr><td><span class="tag crit">Critical</span> <code>form-data</code></td><td><code>@walletconnect/web3-provider</code>, and also <code>axios</code> (fixed by updating axios, step 3)</td></tr>
+  <tr><td>About 35 more high, moderate and low findings</td><td>the 19 behind <code>web3</code>, 11 behind the old WalletConnect provider, 5 behind <code>next-pwa</code>, plus some behind the other two</td></tr>
+</table>
+<div class="good">
+<p style="margin:0"><strong>In plain words:</strong> four of the critical findings disappear completely, and three more lose part of their reach, just by deleting five packages nobody uses. Deleting code we don't run can't break a feature, so this is the safest big win available. We still build and click through afterwards, to be sure nothing loaded them in a hidden way.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="devtools">7. Groups 2 and 3: test and build tools</h2>
+
+<h3>Group 2: the test runner</h3>
+<p><code>vitest</code> (the tool that runs our 630 tests), and <code>vite</code> and <code>tinypool</code> inside it, have critical findings. They describe things like "if the test runner's web interface is open on a network, someone could read files". That only matters on the machine running the tests, and only when that interface is open, which we never do. <strong>None of it is shipped to users.</strong> npm has a compatible update for <code>vitest</code>; after it, we just run the tests again.</p>
+
+<h3>Group 3: build time tools</h3>
+<p>The critical <code>cross-spawn</code> finding ("command injection on Windows") comes through <code>eslint</code> (our code checker) and <code>env-cmd</code> (loads env files). Both run while building or checking code, never on the live site, and the flaw needs an attacker to control the command being run. Low real risk; updated when convenient.</p>
+
+<div class="plain">
+<p style="margin:0">That's why "shipped only" (165) is lower than "all" (172), and why even 165 overstates it: many shipped findings are in code that only runs at build time or on the server side of a library we only use in the browser.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="wallet">8. Group 4: the wallet libraries (the real work)</h2>
+
+<p>Most of the high findings live in the libraries that connect wallets and talk to blockchains:</p>
+<table>
+  <tr><th>Library</th><th>Our version</th><th>What it does for us</th></tr>
+  <tr><td><code>@reown/appkit</code> + its wagmi and Solana adapters</td><td>1.6.x / 1.8.x</td><td>The "Connect wallet" window (MetaMask, Phantom, WalletConnect...).</td></tr>
+  <tr><td><code>wagmi</code></td><td>2.19.5</td><td>Keeps track of the connected wallet, network, signing.</td></tr>
+  <tr><td><code>viem</code></td><td>2.57.16</td><td>Talks to the blockchains underneath wagmi.</td></tr>
+  <tr><td><code>0xtrails</code> + <code>@0xtrails/adapter-wagmi</code></td><td>0.20.0</td><td>"Pay with any token" checkout.</td></tr>
+  <tr><td><code>ethers</code></td><td>5.7.2</td><td>Older blockchain library used by listing, buying and the order code.</td></tr>
+</table>
+
+<div class="bad">
+<p style="margin:0"><strong>Why these can't just be "fixed":</strong> they depend on each other's exact versions. Updating one alone is what broke things on 21 Dec (AppKit brought a second copy of the wagmi core). They have to move together, at versions that match, and then every wallet flow has to be tested on stage with real wallets. That's a task of its own, not part of a quick fix.</p>
+</div>
+
+<h3>The critical <code>elliptic</code> finding, explained</h3>
+<p><code>elliptic</code> is the maths library ethers v5 uses for signatures. Its critical advisory is about <strong>signing with a raw private key</strong>: a malformed message could leak the key.</p>
+<div class="good">
+<p style="margin:0"><strong>Does that affect us?</strong> I searched our code for any place that creates a wallet from a private key or mnemonic (<code>new Wallet(</code>, <code>privateKey</code>, <code>fromMnemonic</code>): there is none. Every signature on our site is made <strong>inside the user's own wallet app</strong> (MetaMask, Phantom...), which never hands its key to our page. So the real risk to us is low. It should still be updated, through the ethers bump and later the wallet upgrade, but it isn't an emergency.</p>
+</div>
+<p class="muted">We're already on the newest <code>elliptic</code> (6.6.1). The finding stays because the flaw is reported for that version too; the long term answer is moving off ethers v5's signing code, part of the wallet upgrade.</p>
+
+<h3>The Trails "downgrade" suggestion, explained</h3>
+<p>For 32 findings, npm suggests changing <code>0xtrails</code> to <strong>0.17.1</strong>. We're on <strong>0.20.0</strong>. So npm is suggesting going <em>back</em> to an older Trails, just because that old version happens to pull in fewer flagged parts. That would lose the Trails features we built on (every chain support) and isn't a real fix. The real fix is <strong>Trails publishing a version with updated parts</strong>; we watch for it and update then.</p>
+
+<h3>Our own copy of axios</h3>
+<p>We use <code>axios</code> 1.18.0 directly, and it's flagged (fixed from 1.21.2). npm only offers a fix "through Trails" because Trails also has its own copy, but <strong>our own copy</strong> can simply be updated to a fixed 1.2x version, a compatible bump. Trails' copy waits for Trails.</p>
+
+<!-- ============================================================ -->
+<h2 id="nofix">9. Group 5: no fix exists yet</h2>
+<p>The Trails wagmi adapter (<code>@0xtrails/adapter-wagmi</code>) is flagged for every version (npm shows the range as "*"), and no fixed version exists anywhere. Nothing we can install fixes it today. We note it and re-check monthly; when Trails publishes a fix, we update.</p>
+
+<!-- ============================================================ -->
+<h2 id="critical">10. Every critical finding, one by one</h2>
+<table>
+  <tr><th>Package</th><th>The flaw, in plain words</th><th>Where it comes from</th><th>Real risk to us</th><th>Fixed by</th></tr>
+  <tr><td><code>tar</code></td><td>A crafted archive file can crash a program or write files where it shouldn't.</td><td><code>web3</code> (unused)</td><td>None in use</td><td>Step 1 (remove)</td></tr>
+  <tr><td><code>proxy-addr</code></td><td>A server can be fooled about a visitor's IP address.</td><td><code>web3</code> (unused)</td><td>None in use</td><td>Step 1</td></tr>
+  <tr><td><code>request</code></td><td>Can be tricked into calling addresses it shouldn't (server side request forgery); retired library.</td><td><code>web3</code>, old WalletConnect provider, <code>verbose</code> (all unused)</td><td>None in use</td><td>Step 1</td></tr>
+  <tr><td><code>xmlhttprequest</code></td><td>Can run commands or read files on a server.</td><td><code>verbose</code> (unused)</td><td>None in use</td><td>Step 1</td></tr>
+  <tr><td><code>engine.io-client</code></td><td>Unsafe defaults could let someone listen in on a connection.</td><td><code>verbose</code> (unused), AppKit wagmi adapter</td><td>Low</td><td>Step 1 (part), step 4 (rest)</td></tr>
+  <tr><td><code>form-data</code></td><td>Weak randomness and header injection when uploading forms.</td><td>Old WalletConnect provider (unused), <code>axios</code></td><td>Low</td><td>Steps 1 and 3</td></tr>
+  <tr><td><code>elliptic</code> (and <code>@ethersproject/signing-key</code>, <code>ethers</code>)</td><td>Signing with a raw private key could leak it.</td><td><code>web3</code>, old WalletConnect provider (unused), <code>ethers</code> v5</td><td>Low: we never sign with a raw key</td><td>Steps 1, 3 and 4</td></tr>
+  <tr><td><code>cross-spawn</code></td><td>Command injection on Windows when starting other programs.</td><td><code>eslint</code>, <code>env-cmd</code> (build tools)</td><td>Low, not on the site</td><td>When convenient</td></tr>
+  <tr><td><code>vitest</code>, <code>vite</code>, <code>tinypool</code></td><td>The test runner's network interface could expose files or run code.</td><td>Test tools</td><td>None for users</td><td>Step 2</td></tr>
+</table>
+<p class="muted">That's all 13 critical findings: 4 disappear with step 1 alone, 3 more lose their unused sources, 3 are test tools (step 2), 1 is a build tool, and the <code>ethers</code> / <code>elliptic</code> chain is low risk and handled by steps 3 and 4.</p>
+
+<!-- ============================================================ -->
+<h2 id="approach">11. How to fix it, step by step</h2>
+<p>Small steps on their own branch, each one built and clicked through by you before the next, exactly like the audit fixes. Never a blanket <code>npm audit fix</code>.</p>
+
+<div class="step"><div class="num">1</div><div class="body">
+<h3>Remove the five unused packages</h3>
+<p><code>npm uninstall web3 @walletconnect/web3-provider @web3modal/wagmi next-pwa verbose</code>, then re-run <code>npm audit</code> and record the new numbers (expected: a big drop, four critical ones gone).</p>
+<p class="muted">Check: type check, tests, then your build and a click through (homepage, a listing, connect MetaMask and Phantom, buy, list, Trails). Risk: very low, since nothing loads them.</p>
+</div></div>
+
+<div class="step"><div class="num">2</div><div class="body">
+<h3>Update the test tools</h3>
+<p>The compatible <code>vitest</code> update. Run the 630 tests.</p>
+<p class="muted">Risk: none for users; at worst a test needs a small change.</p>
+</div></div>
+
+<div class="step"><div class="num">3</div><div class="body">
+<h3>Targeted safe updates outside the wallet stack, one at a time</h3>
+<p>For example our own <code>axios</code> (1.18.0 → a fixed 1.2x), <code>ethers</code> 5.7.2 → 5.8.0, the build tools. After each: type check, tests, re-audit.</p>
+<p class="muted">Risk: low; each is a compatible bump, done singly so any problem points at one package.</p>
+</div></div>
+
+<div class="step"><div class="num">4</div><div class="body">
+<h3>A separate, planned wallet upgrade</h3>
+<p>AppKit, its adapters, wagmi and viem together, at versions that match each other, so there's never a second copy of the wallet core. Then full wallet testing on stage: MetaMask, Phantom, WalletConnect, listing, bulk listing, delist, buying with USDT and with Trails, take control, wallet linking on Profile.</p>
+<p class="muted">Risk: medium, which is why it gets its own plan and stage testing. This is the part that broke on 21 Dec.</p>
+</div></div>
+
+<div class="step"><div class="num">5</div><div class="body">
+<h3>Make the check a habit, so R15 can't come back</h3>
+<p>R15's real complaint is "nobody checks". So: a monthly <code>npm audit</code>, written into the progress log, or a report only step in the Bitbucket pipeline that prints the numbers on every build without blocking it. Items waiting on others (Trails, the Trails adapter) are re-checked at the same time.</p>
+<p class="muted">The list changes daily (175 became 172 in three days with no change from us), so a one time check goes stale fast.</p>
+</div></div>
+
+<div class="card">
+<p style="margin:0"><strong>Out of scope (separate projects, as decided on 21 Dec):</strong> Next.js 16 (needs React 19, which affects wagmi, AppKit and more) and wagmi 3 (a major rewrite). <code>cookies-next</code> 6 is a major bump with only low findings and can wait.</p>
+</div>
+
+<h3>What success looks like</h3>
+<table>
+  <tr><th>After</th><th>Expected result</th></tr>
+  <tr><td>Step 1</td><td>4 critical findings gone, about 35 others gone; nothing on the site changes.</td></tr>
+  <tr><td>Step 2</td><td>The test tool criticals gone; "all" and "shipped only" counts get close.</td></tr>
+  <tr><td>Step 3</td><td>Our own axios and ethers clean; the remaining findings sit almost only in the wallet stack and Trails.</td></tr>
+  <tr><td>Step 4</td><td>Most high findings gone; the wallet connects exactly as before on every chain.</td></tr>
+  <tr><td>Step 5</td><td>A recorded number every month; new advisories noticed within weeks, not years.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="notes">12. Practical notes</h2>
+<table>
+  <tr><th>Note</th><th>Why</th></tr>
+  <tr><td>Do these steps in your own working copy</td><td>Installing or removing packages rewrites <code>node_modules</code>. A Claude scratchpad copy shares your <code>node_modules</code> through a link, so changing it there would change it under your running dev server too.</td></tr>
+  <tr><td>Every step changes <code>package.json</code> and <code>package-lock.json</code></td><td>Commit both together, one commit per step, so any step can be undone on its own.</td></tr>
+  <tr><td>You run the build</td><td>Project rule: Claude never runs <code>next build</code> or the dev server. Each step ends with your build and click through.</td></tr>
+  <tr><td>Own branch from uat</td><td>Keeps this apart from the session cookie work (<code>session-cookies-fix</code>), which also changes <code>package.json</code> (the <code>jwt-decode</code> removal). Whichever merges second just takes both changes.</td></tr>
+  <tr><td>Server Node version</td><td>sharp 0.35 (from phase 1) needs Node 20.9 or newer: stage runs 20.18.0 (confirmed 22 Dec), production still to confirm with DevOps.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="data">13. The raw data</h2>
+<p class="muted">From <code>npm audit --json</code> on 24 Dec 2026, today's lockfile (uat plus the session cookie branch, same packages), 2,255 packages (1,840 shipped, 247 dev, 206 optional, 107 peer).</p>
+
+<h3>Our direct packages that are flagged</h3>
+<table>
+  <tr><th>Package</th><th>Level</th><th>Flagged versions</th><th>npm's suggested fix</th><th>Note</th></tr>
+  <tr><td><code>ethers</code></td><td><span class="tag crit">Critical</span></td><td>5.0.0 to 5.8.0</td><td>ethers 5.8.0</td><td>via elliptic; we never sign with a raw key</td></tr>
+  <tr><td><code>vitest</code></td><td><span class="tag crit">Critical</span></td><td>up to 4.1.10</td><td>compatible update</td><td>dev only</td></tr>
+  <tr><td><code>0xtrails</code></td><td><span class="tag high">High</span></td><td>0.16.0 and up</td><td>0.17.1 (a downgrade)</td><td>wait for Trails</td></tr>
+  <tr><td><code>@0xtrails/adapter-wagmi</code></td><td><span class="tag high">High</span></td><td>every version</td><td>none</td><td>no fix exists</td></tr>
+  <tr><td><code>@ethersproject/providers</code></td><td><span class="tag high">High</span></td><td>up to 5.8.0</td><td>ethers 5.8.0</td><td>with ethers</td></tr>
+  <tr><td><code>@reown/appkit</code></td><td><span class="tag high">High</span></td><td>every version</td><td>through Trails</td><td>wallet upgrade</td></tr>
+  <tr><td><code>@reown/appkit-adapter-solana</code></td><td><span class="tag high">High</span></td><td>every version</td><td>compatible update</td><td>wallet upgrade</td></tr>
+  <tr><td><code>@reown/appkit-adapter-wagmi</code></td><td><span class="tag high">High</span></td><td>every version</td><td>compatible update</td><td>wallet upgrade (broke on 21 Dec)</td></tr>
+  <tr><td><code>@web3modal/wagmi</code></td><td><span class="tag high">High</span></td><td>3.5.3 and up</td><td>compatible update</td><td><strong>unused: remove</strong></td></tr>
+  <tr><td><code>axios</code></td><td><span class="tag high">High</span></td><td>1.0.0 to 1.21.1</td><td>through Trails</td><td>our own copy: update directly</td></tr>
+  <tr><td><code>next-pwa</code></td><td><span class="tag high">High</span></td><td>2.1.0 and up</td><td>2.0.2 (a downgrade)</td><td><strong>unused: remove</strong></td></tr>
+  <tr><td><code>postcss</code></td><td><span class="tag high">High</span></td><td>up to 8.5.22</td><td>through Next 16</td><td>dev; the copy inside Next</td></tr>
+  <tr><td><code>viem</code></td><td><span class="tag high">High</span></td><td>older builds</td><td>through Trails</td><td>wallet upgrade</td></tr>
+  <tr><td><code>web3</code></td><td><span class="tag high">High</span></td><td>1.x to 3.x</td><td>web3 4 (major)</td><td><strong>unused: remove</strong></td></tr>
+  <tr><td><code>@walletconnect/web3-provider</code></td><td><span class="tag mod">Moderate</span></td><td>every version</td><td>1.3.1 (a downgrade)</td><td><strong>unused: remove</strong></td></tr>
+  <tr><td><code>next</code></td><td><span class="tag mod">Moderate</span></td><td>up to 16.3 previews</td><td>Next 16 (major)</td><td>the PostCSS copy inside Next; separate project</td></tr>
+  <tr><td><code>uuid</code></td><td><span class="tag mod">Moderate</span></td><td>below 11.1.1</td><td>through the old WalletConnect provider</td><td>check after step 1</td></tr>
+  <tr><td><code>wagmi</code></td><td><span class="tag mod">Moderate</span></td><td>older builds</td><td>wagmi 3 (major)</td><td>wallet upgrade, later</td></tr>
+  <tr><td><code>cookies-next</code></td><td><span class="tag low">Low</span></td><td>up to 4.2.1</td><td>6.2.0 (major)</td><td>can wait</td></tr>
+</table>
+<p class="muted"><code>verbose</code> isn't flagged itself; it's listed because the critical <code>request</code>, <code>xmlhttprequest</code> and <code>engine.io-client</code> come through it.</p>
+
+<!-- ============================================================ -->
+<h2 id="gloss">14. Word list</h2>
+<dl class="gloss">
+  <dt>Package</dt><dd>Ready made code by someone else that our site reuses.</dd>
+  <dt>Direct / indirect package</dt><dd>One we chose in package.json / one that came along inside another package.</dd>
+  <dt>node_modules</dt><dd>The folder where all 2,255 packages are downloaded.</dd>
+  <dt>package-lock.json</dt><dd>The exact list of every package version installed, so every machine gets the same ones.</dd>
+  <dt>Advisory</dt><dd>A public note saying "this version of this package has this flaw, fixed in that version".</dd>
+  <dt>npm audit</dt><dd>The command that checks our packages against all advisories.</dd>
+  <dt>Finding</dt><dd>One package npm reports as affected (it can have several advisories behind it).</dd>
+  <dt>Critical / high / moderate / low</dt><dd>How bad the flaw is in general, not how risky it is for us.</dd>
+  <dt>Major / minor / patch</dt><dd>The three numbers of a version. A major bump may break things; minor and patch shouldn't.</dd>
+  <dt>Compatible fix (semver)</dt><dd>A fix that only needs a minor or patch bump.</dd>
+  <dt>Shipped (production) / dev package</dt><dd>Ends up on the live site or its server / only used on a developer's laptop for building or testing.</dd>
+  <dt>Wallet stack</dt><dd>AppKit, wagmi, viem, Trails and ethers: the libraries that connect wallets and talk to blockchains.</dd>
+  <dt>Two copies of the wagmi core</dt><dd>What broke on 21 Dec: two versions of the same library side by side, so the wallet setup no longer matched.</dd>
+  <dt>Private key</dt><dd>The secret that controls a wallet. Ours never touch it; it stays inside the user's wallet app.</dd>
+</dl>
+
+<p class="muted" style="margin-top:48px">Related: <code>marketplace-audit-14dec.html</code> (R15 row), <code>audit-fixes-progress.html</code> (phase 1, 21 Dec numbers), <code>audit-fixes-explained.html</code> (phase 1 explained). Not started yet: a phased R15 plan with prompts, when you decide.</p>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeToggle');
+    btn.addEventListener('click', function () {
+      var root = document.documentElement;
+      var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

@@ -157,7 +157,40 @@
     <button class="toggle" id="toggle" type="button">Toggle theme</button>
   </header>
 
-  <nav class="toc"><a href="#review">Code review fixes</a><a href="#public6">Public API · phase 6</a><a href="#public5">Public API · phase 5</a><a href="#public4">Public API · phase 4</a><a href="#public3">Public API · phase 3</a><a href="#public2">Public API · phase 2</a><a href="#public1">Public API · phase 1</a><a href="#public0">Public API · phase 0</a><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+  <nav class="toc"><a href="#mohit24">Mohit review 24 Dec</a><a href="#review">Code review fixes</a><a href="#public6">Public API · phase 6</a><a href="#public5">Public API · phase 5</a><a href="#public4">Public API · phase 4</a><a href="#public3">Public API · phase 3</a><a href="#public2">Public API · phase 2</a><a href="#public1">Public API · phase 1</a><a href="#public0">Public API · phase 0</a><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+
+  <h2 id="mohit24">Mohit sir's review fixes · 24 Dec 2026</h2>
+  <div class="card">
+    <p><b>Done:</b> Mohit sir's three Portfolio points and the three UI pass points, each checked against the code first (all six real), built on branch <code>portfolio</code> after the user's decisions. Uncommitted; the user tests on localhost:3002.</p>
+    <h4>Built</h4>
+    <ol>
+      <li><b>Red edge had no key</b> (<code>PortfolioDomainList.tsx</code>, <code>LEGEND.all</code>): All holds sold names since the backend's status=ALL, but its legend showed only Not for sale and For sale. All now shows a red Sold chip too, the same chip Sold History uses (option A).</li>
+      <li><b>Est. value is wrong</b> (<code>mapPublicPortfolio.ts</code>): the backend's <code>estimatedValueUsd</code> is no longer read, so <code>appraisalUsd</code> and <code>modelEstimateUsd</code> are empty. Every Portfolio row shows "–" on both <code>/portfolio</code> and <code>/u/username</code>; grid cards drop their "Est. value" line (they already hide it when empty). My Domains' own Est. value is untouched (Mohit sir meant Portfolio).</li>
+      <li><b>"Offer Receive" renamed "Offers Received"</b> (<code>labels.ts</code>), the user's choice; two code comments follow. The tab is still Coming soon.</li>
+      <li><b>Grey background stopped halfway down a phone</b> (<code>MainLayout.module.scss</code>): <code>.shell</code> is now at least one screen tall (100vh, the large viewport on mobile) and a column flex, with <code>.body</code> taking the spare height, so the footer stripe sits at the bottom. Fixes every short page and empty state, not only the "isn't available" card.</li>
+      <li><b>Pale grey disabled charcoal button in dark</b> (<code>Primarybutton.module.scss</code>): the light <code>.charcoal</code> ring (#d9d6d6) came after <code>.disabled</code> with the same weight, so it showed through the 50% fill, and the 25% white text nearly vanished. A dark only rule now gives a dark ring (<code>--color-border-strong</code>), a solid dimmed fill (<code>--color-bg-surface-active</code>) and tertiary text. Covers Portfolio's Make Offer and My Domains' Sold. Light mode unchanged.</li>
+      <li><b>My Domains columns at 1280 and 1440</b>: the column list sat in 8 places; the 1040 to 1439 copies had dropped Price's 80px floor (Price ~51px at 1280, "Pri…", coin over "USDT") and the loading skeleton had no such rule at all. New shared <code>my-domains/listings/_columns.scss</code> holds two values used by the row, the header and the skeleton: 1280 to 1439: cells pad 8px a side instead of 12px and floors are 142 / 72 / 112 / 88 / 72 / 126 (612px), so each column keeps the same content room; a row gets about 643px at 1280 with a scrollbar. 1440 and up floors 200 / 80 / 120 / 96 / 104 / 134 (734px; about 743px at 1440 with a scrollbar, where the old 784px pushed Delist out). <b>Second try (same day):</b> the first 1280 tier (floors 660px, 12px padding) still pushed Delist 17px out in the user's test; it assumed 671px of room and missed the table card's own padding.</li>
+    </ol>
+    <h4>Decisions</h4>
+    <ul>
+      <li>Legend: option A, add Sold (user). Est. value: Portfolio only; cards hide the line (user). Tab name: "Offers Received" (user, so no wording page). Background: main layout, every page (user). Columns: lower floors and one shared value (user).</li>
+      <li>The dark charcoal rule is wrapped in <code>:where()</code> so it weighs three selector parts: it beats the light charcoal rules but not BulkSelectButton's own dark "Select" chip (Figma 172:31413). That chip's disabled text is pinned to <code>--color-text-disabled</code> so it looks exactly as before.</li>
+      <li>Domain's floor shrinks at both tiers (180 to 150, 250 to 200), so long names ellipsize a little sooner; the full name stays in the Tooltip.</li>
+      <li>Noticed, not changed: <code>domainsForTab</code> in <code>filterPortfolio.ts</code> still drops sold names from All, unlike the backend. Not on the live path.</li>
+    </ul>
+    <p><b>In plain words:</b> the red edge is now explained, Portfolio stops showing a value we can't trust, the offers tab reads properly, short pages fill the screen, the disabled dark button is a proper dark button, and the My Domains columns fit at 1280 and at 1440 with a scrollbar, from one list that can't drift.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Portfolio helper tests (mapper test updated for the empty estimate)</td><td>Automated (vitest)</td><td>Claude</td><td>Local</td><td>Pass: 4 files, 56 tests</td></tr>
+      <tr><td>Changed stylesheets compile; compiled grid values identical in row, header and skeleton at both tiers</td><td>Automated (Sass compile, no next build)</td><td>Claude</td><td>Local</td><td>Pass</td></tr>
+      <tr><td>eslint on changed TS files; tsc for portfolio and my-domains</td><td>Automated</td><td>Claude</td><td>Local</td><td>Pass: clean</td></tr>
+      <tr><td>All tab legend shows Sold; rows show "–" for Est. value; cards have no Est. value line; tab reads "Offers Received"</td><td>Manual</td><td>Akshat</td><td>localhost:3002, light and dark, 390 / 834 / 1440</td><td>Pending</td></tr>
+      <tr><td>"Isn't available" card on a tall phone: grey reaches the bottom; other pages' footer stripe looks right</td><td>Manual</td><td>Akshat</td><td>localhost:3002, light and dark, 390 / 834 / 1440</td><td>Pending</td></tr>
+      <tr><td>Disabled Make Offer (Portfolio) and Sold (My Domains card) in dark; bulk Select chip unchanged; light unchanged</td><td>Manual</td><td>Akshat</td><td>localhost:3002, both themes</td><td>Pending</td></tr>
+      <tr><td>My Domains list view at 1280, 1440 with a visible scrollbar, 1470: Price shows "Price" and the coin clear of "USDT", Delist inside the row, header lines up with rows</td><td>Manual + console measure</td><td>Akshat</td><td>localhost:3002, dark, DevTools responsive, Desktop type</td><td>Pass: at 1280 row 643, columns total 643 (158 / 72 / 112 / 88 / 87 / 126); user confirmed it works</td></tr>
+      <tr><td>First try at 1280 (floors 660px)</td><td>Manual</td><td>Akshat</td><td>localhost:3002, dark, DevTools responsive, Desktop type</td><td>Fail: Delist 17px past the row; fixed by the 8px padding tier, retest passed</td></tr>
+    </table></div>
+  </div>
 
   <h2 id="review">Code review fixes · 16 Dec 2026</h2>
   <div class="card">

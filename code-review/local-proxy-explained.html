@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logging in on localhost with the new cookies: the local proxy, explained</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<style>
+  :root {
+    --bg: #f9f9f9; --surface: #ffffff; --soft: #f3f4fe; --text: #111111; --muted: #5b5b66; --border: #e6e6e6;
+    --accent: #2639ED; --accent-soft: #e9ebfd; --ok: #12805c; --ok-soft: #e4f5ee; --warn: #b4540a; --warn-soft: #fdf1e4;
+    --bad: #c4314b; --bad-soft: #fdecef; --code-bg: #0f1020; --code-text: #e8e9ff; --code-dim: #8d90b8;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+      --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+      --code-bg: #0b0b12; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000; --surface: #141415; --soft: #1d1d1f; --text: #ffffff; --muted: rgba(255,255,255,0.7); --border: rgba(255,255,255,0.13);
+    --accent: #7f8cff; --accent-soft: #1d2150; --ok: #4fd1a0; --ok-soft: #173229; --warn: #f5a35c; --warn-soft: #3a2614; --bad: #ff7d93; --bad-soft: #3a1c24;
+    --code-bg: #0b0b12; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Satoshi", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 18px 96px; }
+  header.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; }
+  h2 { font-size: 26px; margin: 64px 0 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+  h3 { font-size: 19px; margin: 32px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede, .muted { color: var(--muted); }
+  code { font-size: 13.5px; background: var(--soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  .toggle { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav.toc { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
+  nav.toc ol { margin: 0; padding-left: 20px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .plain { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .story { background: var(--warn-soft); border-left: 4px solid var(--warn); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .good { background: var(--ok-soft); border-left: 4px solid var(--ok); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  .bad { background: var(--bad-soft); border-left: 4px solid var(--bad); border-radius: 8px; padding: 12px 16px; margin: 16px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  pre.code { background: var(--code-bg); color: var(--code-text); border-radius: 12px; padding: 14px 16px; font-size: 13px; line-height: 1.55; overflow-x: auto; margin: 12px 0 8px; }
+  pre.code .c { color: var(--code-dim); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; font-size: 14px; }
+  .flow span.box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; }
+  .flow span.box.hot { border-color: var(--bad); background: var(--bad-soft); }
+  .flow span.box.safe { border-color: var(--ok); background: var(--ok-soft); }
+  .flow span.arrow { color: var(--muted); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+  .two .card h3 { margin-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 6px; white-space: nowrap; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.ask { background: var(--warn-soft); color: var(--warn); }
+  .tag.no { background: var(--bad-soft); color: var(--bad); }
+  .step { display: flex; gap: 14px; margin: 18px 0; }
+  .step .num { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .step .body { flex: 1; }
+  .step .body h3 { margin: 4px 0 6px; }
+  dl.gloss dt { font-weight: 700; margin-top: 12px; }
+  dl.gloss dd { margin: 2px 0 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div>
+    <p class="eyebrow">Session cookies (C3) · local setup · explainer for Akshat · 24 Dec 2026</p>
+    <h1>Logging in on localhost with the new cookies: the local proxy, explained</h1>
+    <p class="lede">What Smriti and Guru did on the main website's <code>winter-dark-merge</code> branch so login works on localhost again, why it works, whether it's safe, and exactly what we'd have to do to copy it into the marketplace.</p>
+    <p class="lede"><strong>Update 24 Dec:</strong> you decided to build it and copy Smriti's session change. Both are built on <code>session-cookies-fix</code> (not committed yet); log in the progress page. For the marketplace, use <code>LOCAL_API_PROXY_ORIGIN=https://stagemarketplace.endlessdomains.io</code>: the backend treats it exactly like <code>https://stage.endlessdomains.io</code> (both only appear in its allowed lists), and it's the site we're standing in for.</p>
+  </div>
+  <button class="toggle" id="themeToggle" type="button">Theme</button>
+</header>
+
+<nav class="toc">
+  <ol>
+    <li style="list-style:none;margin-left:-20px"><a href="#start"><strong>0. Start here: the simplest possible explanation</strong></a></li>
+    <li><a href="#one">The whole thing in one minute</a></li>
+    <li><a href="#problem">The problem again, in one picture</a></li>
+    <li><a href="#idea">The idea: a messenger on your own laptop</a></li>
+    <li><a href="#who">Who did what on winter-dark-merge</a></li>
+    <li><a href="#guru">Guru's proxy, piece by piece</a></li>
+    <li><a href="#smriti">Smriti's fix from today</a></li>
+    <li><a href="#safe">Is it safe?</a></li>
+    <li><a href="#us">What it takes for the marketplace</a></li>
+    <li><a href="#catch">The one catch only we have</a></li>
+    <li><a href="#run">How you'd run it afterwards</a></li>
+    <li><a href="#compare">Compared with the other two local options</a></li>
+    <li><a href="#decide">What you need to decide</a></li>
+    <li><a href="#gloss">Word list</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="start" style="border-top:none;margin-top:32px">0. Start here: the simplest possible explanation</h2>
+<p class="lede">Read only this section if you like. Everything below it is detail. No word here is used before it's explained.</p>
+
+<h3>Step 1. Three things are involved</h3>
+<table>
+  <tr><th>Thing</th><th>Where it is</th><th>What it does</th></tr>
+  <tr><td><strong>Your browser</strong> (Chrome)</td><td>Your laptop</td><td>Shows the marketplace page. It also keeps cookies, the small notes websites leave in it.</td></tr>
+  <tr><td><strong>Your dev server</strong></td><td>Your laptop. It's the thing running in your terminal after you type <code>npm run dev</code></td><td>Builds the marketplace pages and hands them to your browser at <code>http://localhost:3002</code>.</td></tr>
+  <tr><td><strong>The stage API</strong></td><td>A computer on the internet, <code>apistage.endlessdomains.io</code></td><td>Knows the users, domains, listings. Checks passwords. Gives out the login cookies.</td></tr>
+</table>
+<div class="plain">
+<p style="margin:0"><strong>"localhost"</strong> just means "this same laptop". So <code>http://localhost:3002</code> means "the program on my own laptop listening on door number 3002", and that program is your dev server.</p>
+</div>
+
+<h3>Step 2. How it worked before the cookie change</h3>
+<div class="flow">
+  <span class="box">Browser</span><span class="arrow">→ asks the dev server for the page →</span><span class="box">Dev server (your laptop)</span>
+</div>
+<div class="flow">
+  <span class="box">Browser</span><span class="arrow">→ asks for data directly, carrying the token →</span><span class="box">Stage API (internet)</span>
+</div>
+<p>The page carried the login token itself, in every request. Nothing about "which site am I" mattered. So logging in on localhost worked.</p>
+
+<h3>Step 3. What the cookie change broke on localhost</h3>
+<p>Now the page doesn't carry a token any more. Instead, the stage API gives the browser <strong>locked login cookies</strong>, and the browser is supposed to bring them back on every request.</p>
+<p>But the browser has a rule: <strong>"I only keep these cookies when the page and the API belong to the same website family."</strong></p>
+<table>
+  <tr><th>Page address</th><th>API address</th><th>Same family?</th><th>Login</th></tr>
+  <tr><td><code>stagemarketplace.endlessdomains.io</code> (real stage)</td><td><code>apistage.endlessdomains.io</code></td><td>Yes, both end in <strong>endlessdomains.io</strong></td><td><span class="tag ok">Works</span></td></tr>
+  <tr><td><code>localhost:3002</code> (your laptop)</td><td><code>apistage.endlessdomains.io</code></td><td>No: localhost vs endlessdomains.io</td><td><span class="tag no">Cookies thrown away</span></td></tr>
+</table>
+<div class="story">
+<p style="margin:0"><strong>Like a club stamp.</strong> A club stamps your hand, and the stamp only counts at doors of that same club. Your page is standing at the door of a different building (localhost), so the stamp doesn't count there, and you look "not logged in".</p>
+</div>
+
+<h3>Step 4. The fix: let the dev server do the talking</h3>
+<p>Your dev server isn't only able to hand out pages. Next.js lets it also run <strong>small pieces of code on your laptop</strong> when a special address is called. Any file inside the <code>pages/api/</code> folder becomes such an address.</p>
+<p>We added exactly one file there: <code>pages/api/v1/[...path].ts</code>. The <code>[...path]</code> in the name means "every address that starts with <code>/api/v1/</code>". Its job is to be a <strong>messenger</strong>:</p>
+<div class="step"><div class="num">1</div><div class="body"><p style="margin:6px 0 0">Your page wants to log in. Instead of calling <code>apistage.endlessdomains.io</code>, it now calls <strong><code>localhost:3002/api/v1/auth/login</code></strong>, which is <em>your own dev server</em>.</p></div></div>
+<div class="step"><div class="num">2</div><div class="body"><p style="margin:6px 0 0">The messenger file (running inside your dev server, on your laptop) takes that request and <strong>sends the very same request to the stage API</strong> over the internet. It tells the API "I'm coming from stagemarketplace", which the API already trusts.</p></div></div>
+<div class="step"><div class="num">3</div><div class="body"><p style="margin:6px 0 0">The stage API checks the password and answers with the login cookies, <strong>to the messenger</strong>.</p></div></div>
+<div class="step"><div class="num">4</div><div class="body"><p style="margin:6px 0 0">The messenger rubs out the "this cookie belongs to endlessdomains.io" label and hands the answer and cookies back to your browser.</p></div></div>
+<div class="step"><div class="num">5</div><div class="body"><p style="margin:6px 0 0">Your browser sees: page from <code>localhost:3002</code>, cookies from <code>localhost:3002</code>. <strong>Same family.</strong> It keeps them. You're logged in.</p></div></div>
+
+<div class="flow">
+  <span class="box">Browser</span><span class="arrow">→ localhost:3002/api/v1/... →</span>
+  <span class="box safe">Dev server + messenger file (your laptop)</span><span class="arrow">→ same request →</span>
+  <span class="box">Stage API (internet)</span>
+</div>
+<div class="flow">
+  <span class="box">Browser keeps the cookies</span><span class="arrow">← cookies, now labelled localhost ←</span>
+  <span class="box safe">Messenger</span><span class="arrow">← answer + cookies ←</span>
+  <span class="box">Stage API</span>
+</div>
+
+<div class="story">
+<p style="margin:0"><strong>Back to the club stamp.</strong> You don't walk to the club yourself any more. You ask a friend who's a member (the messenger) to go in for you. The club happily stamps your friend; your friend comes back and stamps <em>your own front door</em>. Now the stamp is on your building, so it counts where you are.</p>
+</div>
+
+<h3>Step 5. So where is this "local server"?</h3>
+<div class="good">
+<p><strong>It's your dev server.</strong> The same <code>npm run dev</code> that's been running in your terminal all along. There's no new program to start and nothing new to install.</p>
+<p style="margin:0">The messenger is one file inside it: <code>pages/api/v1/[...path].ts</code>. That's why the <code>[api-proxy] ... cookies from the API</code> lines show up <strong>in that same terminal</strong>: the messenger's code runs there.</p>
+</div>
+
+<h3>Step 6. What turns it on</h3>
+<p>Two lines in your <code>.env.local</code> (a private settings file on your laptop, never committed):</p>
+<pre class="code">LOCAL_API_PROXY_ORIGIN=https://stagemarketplace.endlessdomains.io   <span class="c">// "turn the messenger on, and introduce yourself as stagemarketplace"</span>
+SESSION_MARKER_COOKIE=ed_logged_in                                  <span class="c">// the name of the "someone is logged in" note on stage</span></pre>
+<p>When the dev server starts and sees the first line, <code>next.config.ts</code> tells the page: "call your own <code>localhost:3002/api/v1</code> instead of the stage API". Without that line, nothing changes: the page calls the stage API directly, as before.</p>
+
+<h3>Step 7. What happens on stage and production</h3>
+<p>There's no <code>npm run dev</code> there. They run a finished, built copy of the site, and the messenger is switched off in a built copy. So the page talks to the API directly, exactly as designed. There, page and API are already the same family (<code>endlessdomains.io</code>), so no messenger is needed. If anyone calls <code>/api/v1/...</code> on stage, the messenger just answers "not found".</p>
+
+<h3>Step 8. Quick questions</h3>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>Is it a new server I have to run?</td><td>No. It's inside your normal <code>npm run dev</code>.</td></tr>
+  <tr><td>Is the data fake?</td><td>No. Every call goes to the real stage API, so you see real stage data.</td></tr>
+  <tr><td>Does it make the site slower?</td><td>Only on your laptop, and only a tiny bit (one extra hop inside your own machine).</td></tr>
+  <tr><td>Can it reach users?</td><td>No. It only exists when <code>npm run dev</code> runs with that setting.</td></tr>
+  <tr><td>Why did Mohit sir's line alone not work before?</td><td>Because the messenger file didn't exist in the marketplace yet. The line is only the on switch; we had to add the messenger (copied from the main website) for the switch to have something to turn on.</td></tr>
+  <tr><td>Why can't the main website see my local login?</td><td>Because on your laptop the cookies are labelled "localhost", not "endlessdomains.io". Moving between the two sites with one login can only be tested on real stage.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="one">1. The whole thing in one minute</h2>
+<div class="plain">
+<p><strong>The problem:</strong> after the session cookie change, logging in on <code>http://localhost:3002</code> doesn't stick, because the browser won't keep the stage API's login cookies for a page on localhost (they're "different sites").</p>
+<p><strong>The trick Guru built (on the main website):</strong> the page stops talking to the stage API directly. It talks only to <strong>its own dev server</strong> (your <code>npm run dev</code>, see section 0), and that dev server quietly passes every call on to the stage API and brings the answer back. To the browser, everything now comes from localhost, so it keeps the cookies.</p>
+<p><strong>Smriti added</strong> a helpful log line (shows which cookies the API sent, without their secret values) and a small safety change in the session code.</p>
+<p><strong>For us:</strong> it fits our code well. About 5 small pieces to copy and adjust, including one catch that only the marketplace has. After that, you'd just add two lines to <code>.env.local</code>, run <code>npm run dev</code> as always, and log in on <code>http://localhost:3002</code>. No hosts file, no certificate, no backend change.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="problem">2. The problem again, in one picture</h2>
+<div class="flow">
+  <span class="box">Your page on <code>localhost:3002</code></span><span class="arrow">→ login call →</span>
+  <span class="box"><code>apistage.endlessdomains.io</code></span><span class="arrow">→ "OK, here are your cookies" →</span>
+  <span class="box hot">Browser: "different site, I'm throwing these away"</span>
+</div>
+<p>The login cookies are SameSite Lax (section 2 of the session cookies explainer). The browser compares where the page lives (<code>localhost</code>) with where the cookies come from (<code>endlessdomains.io</code>). They don't match, so the cookies are refused, and our code says "The browser did not keep the login cookies."</p>
+<p class="muted">On real stage this never happens, because <code>stagemarketplace.endlessdomains.io</code> and <code>apistage.endlessdomains.io</code> both end in endlessdomains.io: same site.</p>
+
+<!-- ============================================================ -->
+<h2 id="idea">3. The idea: a messenger on your own laptop</h2>
+<div class="flow">
+  <span class="box">Your page on <code>localhost:3002</code></span><span class="arrow">→</span>
+  <span class="box safe">Your own dev server, <code>localhost:3002/api/v1/...</code></span><span class="arrow">→ passes it on →</span>
+  <span class="box"><code>apistage.endlessdomains.io</code></span>
+</div>
+<div class="flow">
+  <span class="box"><code>apistage</code> answers with cookies</span><span class="arrow">→</span>
+  <span class="box safe">Your dev server hands them back as localhost cookies</span><span class="arrow">→</span>
+  <span class="box safe">Browser: "same site, I'll keep these"</span>
+</div>
+<div class="story">
+<p style="margin:0"><strong>Picture it like this.</strong> A shop only gives loyalty cards to people from its own town. You live in another town, so the shop refuses you. Solution: you hire a <strong>messenger who lives in the shop's town</strong>. You hand your request to the messenger at your own door; the messenger walks to the shop, introduces themselves as a local (the shop is happy), collects the card and brings it back to you. You never deal with the shop directly, so the "other town" rule never comes up. The messenger is the <strong>proxy</strong>; it lives on your own laptop, inside your dev server.</p>
+</div>
+<div class="plain">
+<p style="margin:0"><strong>Why the API accepts it without any backend change:</strong> the rule "only our sites may use the login" is checked from the <em>origin</em> the request says it comes from. The messenger says it comes from <code>https://stage.endlessdomains.io</code> (that's the value of <code>LOCAL_API_PROXY_ORIGIN</code>), which is already on the API's allowed list. And a call from one server to another has no browser in between, so the browser's cross site rules don't apply on that leg at all.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="who">4. Who did what on <code>winter-dark-merge</code></h2>
+<p>The branch is in the main website (webui) repository, pushed to Bitbucket. I read it without checking anything out. The three commits that matter:</p>
+<table>
+  <tr><th>When</th><th>Who</th><th>Commit</th><th>What, in plain words</th></tr>
+  <tr><td>23 Dec, 18:00</td><td>Smriti</td><td><code>a5efebb8</code> "session and cookies upgradation"</td><td>The same session cookie change we made, on the main website, from the same backend doc. Same file names as ours: <code>session.service.ts</code>, <code>session-cookies.ts</code>, <code>api-client.ts</code>.</td></tr>
+  <tr><td>24 Dec, 10:58</td><td>Guru</td><td><code>ad1ca6a3</code> "add local API proxy so login works on localhost with the stage API"</td><td>The messenger (section 5). This is what made it work, and what <code>LOCAL_API_PROXY_ORIGIN</code> turns on.</td></tr>
+  <tr><td>24 Dec, 12:40</td><td>Smriti</td><td><code>029dabfc</code> "login cookie set fix"</td><td>A log line that names the cookies the API sends, and a small change in the session code (section 6).</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="guru">5. Guru's proxy, piece by piece</h2>
+<p>Four files, 124 lines, with tests.</p>
+
+<div class="step"><div class="num">1</div><div class="body">
+<h3>The switch, in <code>next.config.js</code></h3>
+<p>If the server is a <strong>dev server</strong> (<code>NODE_ENV</code> is development) <strong>and</strong> <code>LOCAL_API_PROXY_ORIGIN</code> is set, the site's API address is replaced by the site's own address (<code>http://localhost:3000</code> on webui). Otherwise nothing changes. So on stage and production, which are never dev servers, it can't switch on.</p>
+</div></div>
+
+<div class="step"><div class="num">2</div><div class="body">
+<h3>The messenger, <code>pages/api/v1/[...path].ts</code></h3>
+<p>A Next.js API route that catches every <code>/api/v1/...</code> call made to the local server, and sends the same call (same path, same method, same body) on to the real API host. When the answer comes back, it passes it through to the page unchanged, except for the cookies (step 4). If the setting is off, it just answers 404.</p>
+</div></div>
+
+<div class="step"><div class="num">3</div><div class="body">
+<h3>Introducing itself as stage, <code>toApiHeaders</code></h3>
+<p>For calls that come from <strong>our own page</strong>, it sets the origin (and referer) to <code>https://stage.endlessdomains.io</code>, so the API allows the login. It also removes the "this came via localhost" headers Next adds, so the API doesn't see localhost as the visitor's address.</p>
+</div></div>
+
+<div class="step"><div class="num">4</div><div class="body">
+<h3>Making the cookies local, <code>toLocalCookies</code></h3>
+<p>The API's marker cookie says "I belong to <code>.endlessdomains.io</code>". A page on localhost can't store a cookie for another domain, so the messenger just <strong>removes that domain part</strong>; the cookie then belongs to localhost. The <code>__Host-</code> login cookies have no domain part anyway, so they pass through as they are.</p>
+</div></div>
+
+<div class="card">
+<p style="margin:0"><strong>Tests Guru wrote:</strong> it's only on for a dev server with the setting; our own page's calls get the stage origin; another website's calls never do; only the cookie domain is removed, nothing else.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="smriti">6. Smriti's fix from today</h2>
+
+<h3>a. A log line in the terminal</h3>
+<p>Every time the API sends cookies through the messenger, the dev server terminal prints their <strong>names and settings, never their values</strong>, for example:</p>
+<pre class="code">[api-proxy] POST /api/v1/auth/login 201 cookies from the API: ['ed_logged_in_xxx (Max-Age, Domain=.endlessdomains.io, Secure, SameSite=Lax)', ...]</pre>
+<div class="good">
+<p style="margin:0"><strong>Why that's handy for us:</strong> it shows the <strong>exact stage marker name</strong> the first time you log in. That's the one value we still don't know (it's <code>ed_logged_in_</code> plus the stage API's ENV value, which only lives in the stage secrets). It's safe to paste into a chat because no secret is printed.</p>
+</div>
+
+<h3>b. A small change in the session code</h3>
+<p>Before: the session check first looks at the readable marker cookie; if the marker isn't there (or has a different name than expected), it says "nobody's logged in" without even asking the API.</p>
+<p>After her change: <strong>once the page already knows someone is logged in</strong> (right after login, for example), it always asks the API, even if it can't find the marker. The marker then only decides the very first screen of a page load.</p>
+<div class="story">
+<p style="margin:0"><strong>Why she needed it:</strong> if the marker name in your settings is wrong, or the browser can't read it, the old code logged you out a moment after a successful login, which looked like "login doesn't work". With her change, the login holds for that page visit. <strong>But</strong> after a reload the page starts fresh, knows no session yet, and relies on the marker again, so the <strong>correct marker name is still needed</strong>. Her change is a safety net, not a replacement for the right name.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="safe">7. Is it safe?</h2>
+<table>
+  <tr><th>Worry</th><th>Answer</th></tr>
+  <tr><td>Could it switch on in production?</td><td>No. It needs a <strong>dev server</strong> and the setting. Stage and production run a built site, never a dev server; there the route answers 404.</td></tr>
+  <tr><td>Could someone use it to call another website through our server?</td><td>No. The host it forwards to is fixed (our API address from the settings). Only the path comes from the request.</td></tr>
+  <tr><td>Could another website open in the same browser borrow the "I'm stage" introduction?</td><td>No. The stage origin is only added for calls from our own page (it checks the request's own origin or the browser's same origin flag). A call from any other site keeps its real origin, and the API refuses it.</td></tr>
+  <tr><td>Does the log leak secrets?</td><td>No. Cookie names and settings only, never values.</td></tr>
+  <tr><td>Does it change anything for real users?</td><td>No. It's a local developer tool. The live site's code paths are untouched when the setting is absent.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="us">8. What it takes for the marketplace</h2>
+<p>Our setup is very close to the main website's: our API address also ends in <code>/api/v1</code>, and we have no <code>pages/api</code> folder yet, so the messenger's route has a free slot. Every API call in our code (RTK, <code>apiFetch</code>, <code>apiClient</code>, <code>callBackend</code>) reads one of two settings, <code>BASE_URL</code> and <code>sessionApiBase</code>, so switching those two moves every call through the messenger at once.</p>
+<table>
+  <tr><th>#</th><th>Change</th><th>In plain words</th></tr>
+  <tr><td>1</td><td>Add <code>pages/api/v1/[...path].ts</code> and <code>src/helpers/local/localApiProxy.ts</code></td><td>Copy Guru's messenger. Adjust it to read our <code>NEXT_PUBLIC_API_URL</code> and use our port <strong>3002</strong> (webui uses 3000).</td></tr>
+  <tr><td>2</td><td><code>next.config.ts</code>: in dev with the setting, point <code>BASE_URL</code> and <code>sessionApiBase</code> at <code>http://localhost:3002/api/v1</code></td><td>The switch.</td></tr>
+  <tr><td>3</td><td>Fix <code>useMainSiteRedirect</code> (section 9)</td><td>The one catch only we have.</td></tr>
+  <tr><td>4</td><td>Tests</td><td>Their tests use Jest; ours use Vitest. Same checks, rewritten.</td></tr>
+  <tr><td>5</td><td><span class="tag ask">Optional</span> Smriti's session code change</td><td>Keeps both sites' session code identical and is more forgiving. A small step away from the backend doc's exact code. The right marker name is still needed either way.</td></tr>
+</table>
+<p class="muted">Where it would go: on <code>session-cookies-fix</code>, as its own commit, so it can be left out or reverted on its own. Our layering rules: <code>localApiProxy.ts</code> holds small pure functions (headers in, headers out), which fits <code>src/helpers</code>; the route itself lives under <code>pages/api</code>, which is where Next.js expects it.</p>
+
+<!-- ============================================================ -->
+<h2 id="catch">9. The one catch only we have</h2>
+<div class="bad">
+<p><strong>Renew and Transfer would open the wrong main site locally.</strong> Our <code>useMainSiteRedirect</code> decides "send the user to the stage main site or the production one" by checking whether our API address contains the word <code>apistage</code>.</p>
+<p style="margin:0">With the messenger on, our API address becomes <code>http://localhost:3002/api/v1</code>, which doesn't contain <code>apistage</code>, so the code would think we're on production and open <code>www.endlessdomains.io</code> instead of <code>stage.endlessdomains.io</code>. Only in local testing, but confusing.</p>
+</div>
+<div class="good">
+<p style="margin:0"><strong>The fix:</strong> keep a separate "is this the stage API" value in <code>next.config.ts</code>, worked out from the real <code>NEXT_PUBLIC_API_URL</code> before the switch, and let <code>useMainSiteRedirect</code> read that instead. Small, and it also makes the code clearer. The main website doesn't have this code, which is why their commits don't need it.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="run">10. How you'd run it afterwards</h2>
+<div class="step"><div class="num">1</div><div class="body">
+<h3>Two lines in <code>.env.local</code></h3>
+<pre class="code">LOCAL_API_PROXY_ORIGIN=https://stagemarketplace.endlessdomains.io
+SESSION_MARKER_COOKIE=ed_logged_in_&lt;stage value&gt;   <span class="c">// the exact name; the terminal log shows it on your first login</span></pre>
+<p class="muted">Keep <code>NEXT_PUBLIC_API_URL</code> on the stage API, as today. <code>https://stage.endlessdomains.io</code> (what Mohit sir gave, from the main website's setup) works the same; the backend lists both and reads the origin nowhere else.</p>
+</div></div>
+<div class="step"><div class="num">2</div><div class="body">
+<h3>Run the dev server as always</h3>
+<p><code>npm run dev</code>, then open <strong>http://localhost:3002</strong>. Plain http, plain localhost.</p>
+</div></div>
+<div class="step"><div class="num">3</div><div class="body">
+<h3>Log in and check</h3>
+<p>Log in with email or a wallet. In the terminal you'll see the <code>[api-proxy]</code> line with the cookie names. In DevTools → Application → Cookies for <code>localhost</code>: the marker and the two <code>__Host-</code> cookies. Reload: still logged in (if the marker name matches).</p>
+</div></div>
+<div class="card">
+<p style="margin:0"><strong>Google login:</strong> likely still needs <code>http://localhost:3002</code> as an allowed origin in the Google client (it may already be there, since localhost worked before). Email and wallet login don't depend on it.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="compare">11. Compared with the other two local options</h2>
+<table>
+  <tr><th></th><th>Local proxy (Guru)</th><th>local.endlessdomains.io over https (Mohit sir's note, my option 1)</th><th>Backend on your laptop (option 2)</th></tr>
+  <tr><td>Address you open</td><td><code>http://localhost:3002</code></td><td><code>https://local.endlessdomains.io:3002</code></td><td><code>http://localhost:3002</code></td></tr>
+  <tr><td>Hosts file</td><td>No</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Certificate / https</td><td>No</td><td>Yes</td><td>No</td></tr>
+  <tr><td>Backend change on stage</td><td><strong>No</strong></td><td>Yes (two settings + restart; not done yet, the API answered 500 today)</td><td>No, but the whole backend runs locally</td></tr>
+  <tr><td>Code change in our repo</td><td>Yes, about 5 small pieces</td><td>No</td><td>No</td></tr>
+  <tr><td>Data you see</td><td>Real stage data</td><td>Real stage data</td><td>Empty local database</td></tr>
+  <tr><td>Already proven working</td><td><strong>Yes, on the main website</strong></td><td>Not tried</td><td>Not tried</td></tr>
+  <tr><td>Recommended</td><td><span class="tag ok">Yes</span></td><td>Fallback</td><td><span class="tag no">No</span></td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="decide">12. What you need to decide</h2>
+<table>
+  <tr><th>#</th><th>Question</th><th>My suggestion</th></tr>
+  <tr><td>1</td><td>Build the local proxy on <code>session-cookies-fix</code> (items 1 to 4 in section 8), as its own commit?</td><td>Yes. It's proven on the main website, needs no backend change, and lets you test every phase in your own browser instead of waiting for stage.</td></tr>
+  <tr><td>2</td><td>Also copy Smriti's session code change (item 5)?</td><td>Yes, so both sites' session code stays the same and a marker problem can't log you out mid visit. It's small and has tests on her side.</td></tr>
+  <tr><td>3</td><td>Update the explainer and plan so the local proxy is the main local setup, and the https and local backend options become fallbacks?</td><td>Yes, after it works for you.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="gloss">13. Word list</h2>
+<dl class="gloss">
+  <dt>Proxy (the messenger)</dt><dd>A small piece of the local dev server that receives our page's API calls and passes them on to the real API, then brings the answers back.</dd>
+  <dt>Dev server</dt><dd>What <code>npm run dev</code> starts on your laptop. Stage and production run a built site, never a dev server.</dd>
+  <dt>API route</dt><dd>A file under <code>pages/api</code> that Next.js runs on the server when that address is called. The messenger is one.</dd>
+  <dt>Origin</dt><dd>The "I come from this site" label on a request. The API's login rules check it.</dd>
+  <dt><code>LOCAL_API_PROXY_ORIGIN</code></dt><dd>The setting that turns the messenger on, and the origin it introduces itself with (<code>https://stage.endlessdomains.io</code>).</dd>
+  <dt>Same site / different site</dt><dd>Whether two addresses end in the same main domain. Lax cookies only travel between same site addresses.</dd>
+  <dt>Cookie domain</dt><dd>The part of a cookie saying which addresses it belongs to. The messenger removes it, so the cookie belongs to localhost.</dd>
+  <dt>Marker cookie</dt><dd>The readable "someone is probably logged in" cookie, named <code>ed_logged_in_&lt;stage value&gt;</code> on stage.</dd>
+  <dt><code>winter-dark-merge</code></dt><dd>The main website's branch where Smriti and Guru did this work.</dd>
+</dl>
+
+<p class="muted" style="margin-top:48px">Sources, read on 24 Dec without checking anything out: webui <code>origin/winter-dark-merge</code> commits <code>a5efebb8</code>, <code>ad1ca6a3</code>, <code>029dabfc</code>; our <code>next.config.ts</code>, <code>src/constants/BaseUrl.ts</code>, <code>src/hooks/my-domains/useMainSiteRedirect.ts</code>, the session layer on <code>session-cookies-fix</code>. Related: <code>session-cookies-explained.html</code> (sections 2, 6, 12, 12b), <code>session-cookies-plan.md</code>.</p>
+
+</div>
+<script>
+  (function () {
+    var btn = document.getElementById('themeToggle');
+    btn.addEventListener('click', function () {
+      var root = document.documentElement;
+      var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+    });
+  })();
+</script>
+</body>
+</html>

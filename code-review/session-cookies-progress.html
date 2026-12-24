@@ -30,7 +30,7 @@
 </head>
 <body>
 <h1>Secure session cookies (C3): progress</h1>
-<p class="meta">Plan: <code>dev-docs/code-review/session-cookies-plan.md</code>. Explainer: <code>session-cookies-explained.html</code>. Source: the backend dev's <code>SESSION_COOKIE_MARKETPLACE_CHANGES.docx</code> (written against uat dc074cd). Branch <code>session-cookies-fix</code> from <code>origin/uat</code> 82d189f. Phases 0 to 5 committed 52f32ad on 23 Dec (local, not pushed); the main working copy is on this branch.</p>
+<p class="meta">Plan: <code>dev-docs/code-review/session-cookies-plan.md</code>. Explainer: <code>session-cookies-explained.html</code>. Source: the backend dev's <code>SESSION_COOKIE_MARKETPLACE_CHANGES.docx</code> (written against uat dc074cd). Branch <code>session-cookies-fix</code> from <code>origin/uat</code> 82d189f. Phases 0 to 5 committed 52f32ad on 23 Dec, local proxy 7acb7a4 on 24 Dec; both pushed to origin/session-cookies-fix on 24 Dec. The main working copy is on this branch.</p>
 
 <h2>Phases</h2>
 
@@ -217,6 +217,40 @@
   </table>
 </div>
 
+<div class="phase">
+  <div class="phase-head"><span class="num">L</span><h3>Local API proxy, so login works on localhost (24 Dec, user request)</h3><span class="tag done">Committed 7acb7a4, 24 Dec; user logged in locally</span></div>
+  <p class="meta">24 Dec 2026 · branch session-cookies-fix · committed 7acb7a4 (local, not pushed) · explained in <code>local-proxy-explained.html</code></p>
+  <h4>Built</h4>
+  <ul>
+    <li><code>pages/api/v1/[...path].ts</code>: the dev only messenger, copied from the main website (webui <code>winter-dark-merge</code>, Guru's <code>ad1ca6a3</code> and Smriti's <code>029dabfc</code>). Forwards our page's <code>/api/v1/...</code> calls to the API host in <code>NEXT_PUBLIC_API_URL</code>, sets the allowed origin for our own page's calls, drops the cookie domain so the cookies belong to localhost, and logs cookie names (never values) in the terminal. Answers 404 unless <code>LOCAL_API_PROXY_ORIGIN</code> is set on a dev server.</li>
+    <li><code>src/helpers/local/localApiProxy.ts</code>: the pure parts (<code>getProxyOrigin</code>, <code>isOwnPageCall</code>, <code>toApiHeaders</code>, <code>toApiPath</code>, <code>toLocalCookies</code>, <code>describeCookies</code>).</li>
+    <li><code>next.config.ts</code>: with the setting on a dev server, <code>BASE_URL</code> and <code>sessionApiBase</code> become <code>http://localhost:3002/api/v1</code> (port from <code>PORT</code>, else 3002); new <code>apiIsStage</code> value worked out from the real API address.</li>
+    <li><code>useMainSiteRedirect</code>: reads <code>apiIsStage</code> instead of looking for "apistage" in <code>baseUrl</code>, so Renew and Transfer still open the stage main site when the proxy makes <code>baseUrl</code> localhost.</li>
+    <li><code>session.service.ts</code>: Smriti's change copied exactly (once the page holds a session it keeps asking the API even without a readable marker; <code>apiFetch</code> refreshes when there's a session or a marker). Our file now matches webui's line for line apart from wrapping.</li>
+    <li>Tests: <code>localApiProxy.test.ts</code> (7, ported from Guru's Jest tests plus our own for the path mapping and another localhost port) and Smriti's 2 session tests.</li>
+  </ul>
+  <h4>Decisions</h4>
+  <ul>
+    <li>Built and Smriti's change copied on the user's decision (24 Dec), after reading the three webui commits.</li>
+    <li>Differences from webui, all forced by our code: our API setting is <code>NEXT_PUBLIC_API_URL</code> (webui: <code>API_DOMAIN_URL</code>); port 3002; <code>getProxyOrigin</code> takes the settings as an argument so the helper stays pure (layering rule 3); <code>toApiPath</code> maps our <code>/api/v1</code> onto the API base path; the <code>apiIsStage</code> fix (webui has no such redirect code).</li>
+    <li>Origin: <code>https://stagemarketplace.endlessdomains.io</code> recommended for the marketplace. Checked in the backend: both it and <code>https://stage.endlessdomains.io</code> appear only in the allowed lists and nothing else reads the origin, so both behave the same.</li>
+    <li>Smriti's change only touched <code>session.service.ts</code>; webui's <code>api-client.ts</code> still uses the plain marker check, so ours does too, to keep both sites the same.</li>
+    <li>The correct marker name is still needed: after a reload the page holds no session yet and relies on the marker.</li>
+  </ul>
+  <h4>Checks</h4>
+  <ul>
+    <li><code>npx vitest run</code>: 50 files, 639 tests pass (9 new). <code>tsc --noEmit</code> clean. eslint on every changed file clean. Helper layering grep clean.</li>
+  </ul>
+  <p class="plain"><b>In plain words:</b> on your laptop only, the site now sends its API calls to its own little messenger, which passes them on to the stage API and hands the login cookies back as localhost cookies. So you can log in on http://localhost:3002 again, with no hosts file, certificate or backend change. On stage and production nothing changes.</p>
+  <h4>Testing</h4>
+  <table>
+    <tr><th>What</th><th>Type</th><th>Who</th><th>Environment</th><th>Result</th><th>Gaps</th></tr>
+    <tr><td>Proxy rules and Smriti's session cases</td><td>Automated, vitest</td><td>Claude</td><td>Node</td><td>Pass</td><td>Not a real browser</td></tr>
+    <tr><td>Login on http://localhost:3002 through the proxy</td><td>Manual</td><td>User</td><td>Local dev server against stage, <code>LOCAL_API_PROXY_ORIGIN=https://stagemarketplace.endlessdomains.io</code>, <code>SESSION_MARKER_COOKIE=ed_logged_in</code></td><td>Pass, 24 Dec</td><td>Reload, second tab, logout, wallet login and the rest of the list still to run</td></tr>
+    <tr><td>Renew / Transfer open the stage main site locally</td><td>Manual</td><td>User</td><td>Local</td><td>Pending</td><td>None</td></tr>
+  </table>
+</div>
+
 <!-- NEXT PHASE -->
 
 <div class="phase">
@@ -289,11 +323,12 @@
 <h2>Still needed from others</h2>
 <table>
   <tr><th>Who</th><th>What</th><th>Sent</th><th>Answered</th></tr>
-  <tr><td>Backend</td><td>Exact stage marker name</td><td>No</td><td>No</td></tr>
+  <tr><td>Backend</td><td>Exact stage marker name</td><td>n/a</td><td>Found 24 Dec: stage sends <code>ed_logged_in</code> (Set-Cookie of a logged out /auth/logout), the production name, not <code>ed_logged_in_&lt;env&gt;</code></td></tr>
+  <tr><td>Backend</td><td>Stage uses the production marker name: intended? (stage and production share .endlessdomains.io)</td><td>No</td><td>No</td></tr>
   <tr><td>Backend</td><td>Production CORS same as stage</td><td>No</td><td>No</td></tr>
   <tr><td>Backend</td><td>Change password with a wrong current password is sent twice (retry after the session check): does that count as two failed attempts?</td><td>No</td><td>No</td></tr>
   <tr><td>User</td><td><code>npm uninstall jwt-decode</code> on this branch (kept to protect the shared node_modules)</td><td>n/a</td><td>No</td></tr>
-  <tr><td>User</td><td>Push <code>session-cookies-fix</code> when ready (committed 52f32ad on 23 Dec, local only)</td><td>n/a</td><td>No</td></tr>
+  <tr><td>User</td><td>Push <code>session-cookies-fix</code></td><td>n/a</td><td>Done 24 Dec (52f32ad, 7acb7a4)</td></tr>
   <tr><td>Backend</td><td>Failed refresh deletes the marker</td><td>Yes</td><td>Yes, 23 Dec</td></tr>
   <tr><td>DevOps</td><td><code>SESSION_MARKER_COOKIE</code> per environment, joint release</td><td>No</td><td>No</td></tr>
   <tr><td>webui frontend dev</td><td>Matching change, shared release date</td><td>No</td><td>No</td></tr>
