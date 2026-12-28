@@ -157,11 +157,42 @@
     <button class="toggle" id="toggle" type="button">Toggle theme</button>
   </header>
 
-  <nav class="toc"><a href="#mohit24">Mohit review 24 Dec</a><a href="#review">Code review fixes</a><a href="#public6">Public API · phase 6</a><a href="#public5">Public API · phase 5</a><a href="#public4">Public API · phase 4</a><a href="#public3">Public API · phase 3</a><a href="#public2">Public API · phase 2</a><a href="#public1">Public API · phase 1</a><a href="#public0">Public API · phase 0</a><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+  <nav class="toc"><a href="#receipt24">Receipt PDF 24 Dec</a><a href="#mohit24">Mohit review 24 Dec</a><a href="#review">Code review fixes</a><a href="#public6">Public API · phase 6</a><a href="#public5">Public API · phase 5</a><a href="#public4">Public API · phase 4</a><a href="#public3">Public API · phase 3</a><a href="#public2">Public API · phase 2</a><a href="#public1">Public API · phase 1</a><a href="#public0">Public API · phase 0</a><a href="#status">Status</a><a href="#decisions">Decisions</a><a href="#phase9">Phase 9</a><a href="#phase8">Phase 8</a><a href="#phase7">Phase 7</a><a href="#phase6">Phase 6</a><a href="#phase4">Phases 4 and 5</a><a href="#phase3">Phase 3</a><a href="#phase2">Phase 2</a><a href="#phase1">Phase 1</a><a href="#answers">Waiting on</a></nav>
+
+  <h2 id="receipt24">Receipt PDF fix · 24 Dec 2026</h2>
+  <div class="card">
+    <p><b>Done:</b> "Download receipt" on <code>/receipt/[orderHash]</code> saved a PDF with page 1 blank under the order header and both cards pushed to page 2, with the mobile bottom nav and a grey shadow down the left edge on every page. Reported by the user from prod (so not caused by the review fixes), reproduced on localhost:3002. Not a Portfolio item; logged here because it went out on branch <code>portfolio</code>. Committed 65fbd42 and pushed. The theme toggle part was added after the first retest.</p>
+    <h4>Built (print only; the screen is unchanged)</h4>
+    <ol>
+      <li><b>Main layout</b> (<code>MainLayout.module.scss</code>): in print, <code>.shell</code> and <code>.body</code> are plain block flow (no flex, no one screen minimum height), the off canvas menu and its scrim are hidden, and <code>.main</code> drops the bottom nav's reserved space.</li>
+      <li><b>Bottom nav</b> (<code>MobileBottomNav.module.scss</code>): hidden in print; fixed bars repeat on every printed page.</li>
+      <li><b>Receipt cards</b> (<code>pages/receipt/receipt.module.scss</code>): the Receipt and What happened cards stack as blocks instead of a grid, 16px apart.</li>
+      <li><b>Glass card</b> (<code>GlassCard.module.scss</code>): each card stays whole on a page when it fits (<code>break-inside: avoid</code>); the frosted blur and shadow are dropped in print.</li>
+      <li><b>Theme toggle</b> (<code>ThemeToggle.module.scss</code>): hidden in print, as a control means nothing on paper (user's choice).</li>
+    </ol>
+    <h4>Decisions</h4>
+    <ul>
+      <li>Chrome's own date, title and URL lines stay (user's choice). They come from the print dialog's "Headers and footers" box, not the page, so anyone can untick them; the page could hide them with zero <code>@page</code> margins but then nobody could turn them back on.</li>
+      <li>The shared fixes (main layout, glass card, bottom nav, toggle) also help any other page that's printed, such as <code>/details/[orderId]</code>.</li>
+    </ul>
+    <h4>Why it happened</h4>
+    <p>The page was built for the screen; its print rules only hid the breadcrumb, buttons and What next. When printing, Chrome lays the page out at paper width (the phone and tablet layout). The two cards sat in a grid, inside a flex row, with a <code>backdrop-filter</code> blur, about 900px tall together, while page 1 had about 850px free under the header. Chrome treated the grid as one block it couldn't split, so it moved it whole to page 2. Which of the three (grid, flex row, blur) is the trigger wasn't isolated: all three were changed together and the result is right. The nav and the shadow printed because fixed elements print on every page and no rule hid them.</p>
+    <p><b>In plain words:</b> a downloaded receipt is now one clean page: the order header, the receipt and the timeline, with no blank page, no bottom nav, no grey edge and no toggle.</p>
+    <div class="tablecard"><table>
+      <tr><th>Check</th><th>Kind</th><th>Who</th><th>Environment</th><th>Result</th></tr>
+      <tr><td>Receipt PDF before the fix (prod order, 24 Dec)</td><td>Manual</td><td>Akshat</td><td>marketplace.endlessdomains.io, Chrome Save as PDF</td><td>Fail: page 1 blank under the header, cards on page 2, bottom nav and left shadow on both pages</td></tr>
+      <tr><td>Same bug locally (agarwals.bnb receipt)</td><td>Manual</td><td>Akshat</td><td>localhost:3002, stage, light</td><td>Fail: the same 2 page result</td></tr>
+      <tr><td>Receipt PDF after the fix</td><td>Manual</td><td>Akshat</td><td>localhost:3002, stage, light</td><td>Pass: 1 page, header, Receipt and What happened together; no bottom nav or shadow</td></tr>
+      <tr><td>Theme toggle hidden in print</td><td>Manual</td><td>Akshat</td><td>localhost:3002</td><td>Pending: one reprint to see only the logo in the top bar</td></tr>
+      <tr><td>Changed stylesheets compile</td><td>Automated (Sass compile, no next build)</td><td>Claude</td><td>Local</td><td>Pass: all 5</td></tr>
+      <tr><td>Headless Chrome print to reproduce</td><td>Automated</td><td>Claude</td><td>localhost:3002</td><td>Gap: the receipt needs a login, so the headless browser reached the login page; the user printed instead</td></tr>
+      <tr><td>Dark theme print, <code>/details/[orderId]</code> print</td><td>Not run</td><td>Not done</td><td>n/a</td><td>Gap: print rules don't change colours; worth one print each</td></tr>
+    </table></div>
+  </div>
 
   <h2 id="mohit24">Mohit sir's review fixes · 24 Dec 2026</h2>
   <div class="card">
-    <p><b>Done:</b> Mohit sir's three Portfolio points and the three UI pass points, each checked against the code first (all six real), built on branch <code>portfolio</code> after the user's decisions. Uncommitted; the user tests on localhost:3002.</p>
+    <p><b>Done:</b> Mohit sir's three Portfolio points and the three UI pass points, each checked against the code first (all six real), built on branch <code>portfolio</code> after the user's decisions. Committed 4116c82 and pushed to origin/portfolio.</p>
     <h4>Built</h4>
     <ol>
       <li><b>Red edge had no key</b> (<code>PortfolioDomainList.tsx</code>, <code>LEGEND.all</code>): All holds sold names since the backend's status=ALL, but its legend showed only Not for sale and For sale. All now shows a red Sold chip too, the same chip Sold History uses (option A).</li>
