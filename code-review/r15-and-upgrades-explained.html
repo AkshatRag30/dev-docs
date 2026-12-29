@@ -115,6 +115,7 @@ section h3 { margin-top: 18px; }
     <li><a href="#branches">12. How the three branches fit</a></li>
     <li><a href="#left">13. What's left</a></li>
     <li><a href="#files">14. Where everything is written</a></li>
+    <li><a href="#standup">15. Tomorrow's standup</a></li>
   </ol>
 </nav>
 
@@ -473,6 +474,52 @@ section h3 { margin-top: 18px; }
       <tr><td><code>r15-and-upgrades-explained.html</code></td><td>This page</td></tr>
     </tbody>
   </table></div>
+</section>
+
+<!-- 15 -->
+<section id="standup">
+  <span class="num">15</span>
+  <h2>What to say in tomorrow's standup (30 Dec)</h2>
+  <p>Read it as it is, or use only the short version. Outcomes only, no process.</p>
+
+  <div class="callout info">
+    <p><b>30 second version</b></p>
+    <p>"R15, the dependency audit, is done: security warnings went from 172 to 82 and all 13 critical ones are gone. As Mohit sir asked, I've also upgraded wagmi 3 with AppKit 2 and Next.js 16 on two separate branches, both building and pushed. Today I'm opening the wagmi 3 PR into uat; once it's on stage I'll test buying, Trails and take control, then do the Next 16 PR."</p>
+  </div>
+
+  <h3>Standup – 30 Dec 2026</h3>
+
+  <p><b>R15 dependency audit (pushed, branch <code>fix/r15-dependencies</code>)</b></p>
+  <p>• Removed five unused packages (web3, the old WalletConnect v1 provider, web3modal, next-pwa, verbose); installed packages went from 2,255 to 1,227.<br>
+  • Updated vitest, vite, axios, ethers (5.8.0) and cross-spawn.<br>
+  • Security warnings 172 → 82, critical 13 → 0.<br>
+  • The wallet code now uses one copy of the wagmi core, so the 21 Dec wallet break can't come back.</p>
+
+  <p><b>wagmi 3 + AppKit 2 (pushed, branch <code>fix/wagmi3-appkit2</code>)</b></p>
+  <p>• wagmi 3.7.12 and AppKit 2.0.0; Trails stays on 0.20, which already supports wagmi 3.<br>
+  • Still exactly one wagmi core; build, 594 tests and local wallet checks pass.<br>
+  • Fixed a new server log error from the Base wallet by reconnecting the wallet only in the browser (<code>ssr: true</code>).<br>
+  • Warnings 82 → 71.</p>
+
+  <p><b>Next.js 16 (pushed, branch <code>fix/next16</code>)</b></p>
+  <p>• Next 16.5.3, now building with Turbopack; build and sitemap pass.<br>
+  • Lint moved out of the build into its own <code>npm run lint</code>; 84 old lines flagged by the new React Hooks rules are warnings for now.<br>
+  • Removed an empty PostCSS config that blocked Turbopack.<br>
+  • Warnings 82 → 79; the middleware rename waits for the session cookies PR.</p>
+
+  <p><b>Today</b></p>
+  <p>• Open the wagmi 3 PR into uat (it already includes R15).<br>
+  • After it's on stage: test USDT buy, Trails buy, take control and wallet connect after a refresh.<br>
+  • Then update the Next 16 branch on top of uat and open its PR.</p>
+
+  <p><b>Needs from others</b></p>
+  <p>• A review of the wagmi 3 PR (wallet flows).<br>
+  • The session cookies PR merged, so <code>middleware.js</code> can be renamed for Next 16.</p>
+
+  <p><b>If someone asks</b></p>
+  <p>• <i>Why not one big PR?</i> Stage comes from uat; one upgrade at a time means a break points at one change.<br>
+  • <i>Why are there still 71 to 79 warnings?</i> They sit inside Trails' and Reown's own packages and in ethers 5; only those vendors, or an ethers 6 project, can clear them. None are critical.<br>
+  • <i>Anything risky?</i> The wallet upgrade touches every wallet flow, which is why it goes alone and is tested on stage first.</p>
 </section>
 
 </main>
