@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trails BNB Chain aborts, 25 Dec 2026: incident report</title>
+<script>
+  try {
+    var saved = localStorage.getItem('dmplan-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; }
+h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.oneline { background: var(--accent-soft); border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.oneline b { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; }
+.callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.bad { background: var(--bad-soft); } .callout.bad b:first-child { color: var(--bad); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.mono, .mono { font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 100%; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; font-size: 14px; }
+.step b { display: block; font-family: var(--font-display); font-size: 16px; margin-bottom: 4px; }
+.step.ok { border-color: var(--ok); } .step.bad { border-color: var(--bad); } .step.warn { border-color: var(--warn); }
+.step .tag { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.step.ok .tag { color: var(--ok); } .step.bad .tag { color: var(--bad); } .step.warn .tag { color: var(--warn); }
+pre.email { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; max-width: 100%; overflow-wrap: anywhere; margin: 0; }
+.screen { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.screen .when { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.screen .head { font-family: var(--font-display); font-size: 18px; margin-top: 2px; }
+.screen .sub { color: var(--muted); margin-top: 2px; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } .flow { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .flow { grid-template-columns: 1fr; } .themebtn { position: static; margin-top: 16px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Incident report · Trails checkout · production</p>
+  <h1>Two paid Trails purchases on BNB Chain marked aborted, money stuck on Polygon</h1>
+  <p class="lede">On 25 Dec 2026 a buyer paid 38.12 USDT on BNB Chain for two domains through "Pay with any token". Trails refused to forward the payments, then moved them anyway almost three hours later, and the money now sits in two Trails addresses on Polygon. The buyer got neither the domains nor a refund. This report covers what happened, what our site showed the buyer, a bug we found on the History page, and what we are asking Trails.</p>
+  <div class="meta">
+    <span class="chip">Investigated 28 Dec 2026</span>
+    <span class="chip">0xtrails 0.20.0 · RELAY provider</span>
+    <span class="chip">Origin BNB Chain (56) · destination Polygon (137)</span>
+    <span class="chip bad">Buyer funds not returned yet</span>
+    <span class="chip">No code changed</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#summary">1. Summary</a></li>
+    <li><a href="#timeline">2. Timeline</a></li>
+    <li><a href="#money">3. Where the money went</a></li>
+    <li><a href="#cause">4. Why Trails refused</a></li>
+    <li><a href="#ours">5. Is it our code?</a></li>
+    <li><a href="#screens">6. What the buyer saw</a></li>
+    <li><a href="#history">7. History page bug</a></li>
+    <li><a href="#email">8. Email to Trails</a></li>
+    <li><a href="#next">9. Decisions and next steps</a></li>
+    <li><a href="#method">10. How we checked</a></li>
+    <li><a href="#plain">11. In plain words</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="summary">
+  <span class="num">01</span>
+  <h2>Summary</h2>
+  <div class="oneline"><b>In one line</b>Trails' relayer aborted two paid intents over a "missing" fee that Trails' own quote had already included, then executed them hours later without updating their status, and the last step on Polygon never ran.</div>
+  <div class="flow" role="list">
+    <div class="step ok" role="listitem"><span class="tag">Worked</span><b>1. Deposit</b>The buyer's USDT reached the Trails holding address on BNB Chain.</div>
+    <div class="step bad" role="listitem"><span class="tag">Refused</span><b>2. Relayer</b>About 15 seconds later Trails aborted both intents: "missing required fee payment".</div>
+    <div class="step warn" role="listitem"><span class="tag">Ran anyway, late</span><b>3. Bridge</b>2 h 44 min later the BNB side ran after all; Relay delivered 30 and 8 USDT0 on Polygon.</div>
+    <div class="step bad" role="listitem"><span class="tag">Never ran</span><b>4. Purchase</b>The Seaport fill that buys the domain never ran. 38 USDT0 is still sitting there.</div>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Did the buyer pay?</td><td>Yes. 30.0789 and 8.0459 USDT, both confirmed on BNB Chain.</td></tr>
+      <tr><td>Did they get the domains?</td><td>No. The destination calls on Polygon never ran.</td></tr>
+      <tr><td>Were they refunded?</td><td>No. Trails' receipts show no refund transaction.</td></tr>
+      <tr><td>Where is the money now?</td><td>30 USDT0 at <code>0x3b52b083f2632cddd422476d2add3f57b5dcac73</code> and 8 USDT0 at <code>0x75ef68698dd119df6cc1368e0f751f036738fc58</code>, both Trails destination intent addresses on Polygon (checked 28 Dec).</td></tr>
+      <tr><td>What does Trails say?</td><td>Both intents are still ABORTED on both sides, which doesn't match the chain.</td></tr>
+      <tr><td>Did our code cause it?</td><td>No. Fees, relaying and bridging are handled entirely by Trails (see section 5).</td></tr>
+      <tr><td>Did we find a bug of our own?</td><td>Yes, a display bug: the History page tells the buyer these payments will finish "within a few minutes", three days later (section 7).</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="timeline">
+  <span class="num">02</span>
+  <h2>Timeline</h2>
+  <p>Times are from the chain and the Trails API. India time is UTC plus 5:30.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>When (UTC)</th><th>India time</th><th>What happened</th></tr></thead>
+    <tbody>
+      <tr><td>24 Dec</td><td></td><td>Two other Trails purchases completed normally (as stated in the draft email; not rechecked).</td></tr>
+      <tr><td>25 Dec 06:27:25</td><td>11:57 AM</td><td>Intent 1 quoted (30 USDT0 on Polygon, paid from BNB Chain USDT).</td></tr>
+      <tr><td>06:27:41</td><td>11:57 AM</td><td>Buyer's deposit of 30.0789 USDT confirmed on BNB Chain (block 141360472).</td></tr>
+      <tr><td>06:27:42</td><td>11:57 AM</td><td>Trails aborts intent 1: "refusing to dispatch: missing required fee payment".</td></tr>
+      <tr><td>06:32:18</td><td>12:02 PM</td><td>Intent 2 quoted (8 USDT0). Deposit of 8.0459 USDT confirmed (block 141361122).</td></tr>
+      <tr><td>06:32:34</td><td>12:02 PM</td><td>Trails aborts intent 2 with the same error.</td></tr>
+      <tr><td>about 06:50</td><td>12:20 PM</td><td>The buyer bought <b>00000.og</b> for 10 USDT on Polygon, shown on their History page. It looks like they gave up on Trails and paid directly.</td></tr>
+      <tr><td>09:11:30</td><td>2:41 PM</td><td>Intent 1's BNB side executes anyway: fee to Trails, 30.06 USDT to Relay's depository.</td></tr>
+      <tr><td>09:16:33</td><td>2:46 PM</td><td>Intent 2's BNB side executes anyway: fee to Trails, 8.03 USDT to Relay's depository.</td></tr>
+      <tr><td>shortly after</td><td></td><td>Relay delivers 30 and 8 USDT0 to the Trails destination intent addresses on Polygon. Relay marks both as success.</td></tr>
+      <tr><td>12:27 and 12:32</td><td>5:57 and 6:02 PM</td><td>The intents' timed refund unlock passes (the point after which the owner can recover funds through Trails' recovery path).</td></tr>
+      <tr><td>28 Dec</td><td></td><td>Both Polygon addresses still hold exactly 30 and 8 USDT0. The buyer's History page still says the payments are in progress.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="money">
+  <span class="num">03</span>
+  <h2>Where the money went</h2>
+  <p>Every hop, with the transaction that proves it.</p>
+  <h3>Intent 1 (30 USDT)</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Step</th><th>Detail</th><th>Transaction or address</th></tr></thead>
+    <tbody>
+      <tr><td>Intent</td><td>Trace <span class="mono">01a2abe2-43ce-7591-bfa2-f62edabcebb1</span></td><td class="mono">0x2fad85f74cfd6ef8029fe88288124fd3ba36e5dc04d1cbb9487182babcb7db01</td></tr>
+      <tr><td>Deposit, BNB</td><td>30.0789 USDT from the buyer to the holding address <span class="mono">0x866d71c6…0085</span></td><td class="mono"><a href="https://bscscan.com/tx/0x59c18ac7b1c2398a9266ddec09ad56ebf270a62e82117c8d5b6798122d8e6234">0x59c18ac7b1c2398a9266ddec09ad56ebf270a62e82117c8d5b6798122d8e6234</a></td></tr>
+      <tr><td>Late execute, BNB</td><td>0.011761 USDT to Trails' fee collector <span class="mono">0x76008498…a2fc</span>, 30.06 USDT to Relay: Depository</td><td class="mono"><a href="https://bscscan.com/tx/0x6efc6af03094fd04c29490079c836dfcc58fd80faaf8183247fefb9ec78ab156">0x6efc6af03094fd04c29490079c836dfcc58fd80faaf8183247fefb9ec78ab156</a></td></tr>
+      <tr><td>Relay request</td><td>Status success</td><td class="mono">0x17981800442f615c2f20886e696b95ed296cf876be6d1fb4cd0049c020d5d61b</td></tr>
+      <tr><td>Delivery, Polygon</td><td>30 USDT0 to the destination intent address</td><td class="mono"><a href="https://polygonscan.com/tx/0xd6efdc4daba1dd4e76c53ddfa8f8ebb3cae39338f4d872b0d8686a289dce04a9">0xd6efdc4daba1dd4e76c53ddfa8f8ebb3cae39338f4d872b0d8686a289dce04a9</a></td></tr>
+      <tr><td>Now held at</td><td>30 USDT0, Polygon</td><td class="mono"><a href="https://polygonscan.com/address/0x3b52b083f2632cddd422476d2add3f57b5dcac73#tokentxns">0x3b52b083f2632cddd422476d2add3f57b5dcac73</a></td></tr>
+    </tbody>
+  </table></div>
+  <h3>Intent 2 (8 USDT)</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Step</th><th>Detail</th><th>Transaction or address</th></tr></thead>
+    <tbody>
+      <tr><td>Intent</td><td>Trace <span class="mono">01a2abe6-b9a1-7021-a767-6c75344ead5c</span></td><td class="mono">0x59ac507a0aa6e6f7017e0831e94239b862d36d69d45cd8f15b3c4055514a1a01</td></tr>
+      <tr><td>Deposit, BNB</td><td>8.0459 USDT from the buyer to the holding address <span class="mono">0xfa540c59…1c0d</span></td><td class="mono"><a href="https://bscscan.com/tx/0xa85110b28caf95d2cd445c4d5829364fc587f99c8e1e875d19a0b617ad962427">0xa85110b28caf95d2cd445c4d5829364fc587f99c8e1e875d19a0b617ad962427</a></td></tr>
+      <tr><td>Late execute, BNB</td><td>0.011759 USDT to Trails' fee collector, 8.034 USDT to Relay: Depository</td><td class="mono"><a href="https://bscscan.com/tx/0x8c25a3db849fdf74b5ff1ca6e63fb14155099bd3415aee38d42a319f7dcd5976">0x8c25a3db849fdf74b5ff1ca6e63fb14155099bd3415aee38d42a319f7dcd5976</a></td></tr>
+      <tr><td>Relay request</td><td>Status success</td><td class="mono">0x17981803366891409ff2d90c4743fb310032894f022d458ea1567efc7949abe4</td></tr>
+      <tr><td>Delivery, Polygon</td><td>8 USDT0 to the destination intent address</td><td class="mono"><a href="https://polygonscan.com/tx/0xd90c0b3ed1ad13f14e0d613d3bd7be179575cea03ce2baf4183ba4d8218451e0">0xd90c0b3ed1ad13f14e0d613d3bd7be179575cea03ce2baf4183ba4d8218451e0</a></td></tr>
+      <tr><td>Now held at</td><td>8 USDT0, Polygon</td><td class="mono"><a href="https://polygonscan.com/address/0x75ef68698dd119df6cc1368e0f751f036738fc58#tokentxns">0x75ef68698dd119df6cc1368e0f751f036738fc58</a></td></tr>
+    </tbody>
+  </table></div>
+  <p>The buyer's wallet is <span class="mono">0xACe5f739F45eD248eacfF69E9Ad407A66170477B</span>. Of the 38.12 USDT paid, about 0.12 went on Trails and bridge fees and 38 USDT0 is stuck.</p>
+  <div class="callout warn"><p><b>Correction to the first draft email.</b> The draft said the funds were "held at" the two BNB addresses. On 28 Dec those addresses hold 0 USDT. The money was not refunded from there; it moved on to Polygon as shown above.</p></div>
+</section>
+
+<section id="cause">
+  <span class="num">04</span>
+  <h2>Why Trails refused</h2>
+  <p>We read both intents from the Trails API. The batch Trails' relayer runs from the holding address has six calls, and call 4 is a USDT transfer of about 0.0118 to Trails' fee collector <span class="mono">0x76008498f26789dd8b691bebe24c889a3dd1a2fc</span>. So the fee was in the quote, built by Trails itself, and Trails' relayer then refused it as missing.</p>
+  <p>Two details in the quote may explain the clash. These are leads for Trails, not proven causes:</p>
+  <ol>
+    <li>The quote's gas fee options offer only the native coin (labelled "ETH", amount 0.000011, on chain 56), while the batch pays the fee in Binance peg USDT, which uses 18 decimals. The relayer may not count a USDT fee on BNB Chain.</li>
+    <li>Decoding the relayer's fee quote, it appears marked as whitelisted with no gas sponsor or gas tank attached. If that reading is right, it could point at sponsorship or plan settings on Trails' side. We are not certain of this decoding.</li>
+  </ol>
+  <p>The placeholder deposit hash <span class="mono">0x1111…0000</span> in both receipts is not part of the problem. Our first BNB purchase on 10 Nov had the same placeholder and completed (see <a href="trails-first-purchase-incident.html">trails-first-purchase-incident.html</a>).</p>
+  <p>What we can't explain from our side: who or what executed the BNB batches at 09:11 and 09:16, why the intents stayed ABORTED afterwards, and why the Polygon step never ran. Only Trails can answer those.</p>
+</section>
+
+<section id="ours">
+  <span class="num">05</span>
+  <h2>Is it our code?</h2>
+  <div class="callout ok"><p><b>No.</b> Our widget (<code>TrailsWidget.tsx</code>) passes Trails only the destination (chain, token, amount, recipient), our two Polygon calls (approve and the Seaport fill), the route provider and the slippage. We never set fees, fee tokens, sponsorship or relaying. The quote, the fee call, the relayer, the bridge and the destination execution are all Trails.</p></div>
+  <p>The Polygon calls themselves were never tried, so nothing suggests a problem with the listing or our Seaport data.</p>
+</section>
+
+<section id="screens">
+  <span class="num">06</span>
+  <h2>What our site showed the buyer</h2>
+  <p>We have no recordings or logs of the buyer's screen. This is what the code shows for exactly this case: deposit succeeded, intent ABORTED. Because the deposit succeeded, our status helper (<code>checkoutStatusFor</code> in <code>src/helpers/trails/intentStatus.ts</code>) treats it as a paid purchase that failed, not an abandoned quote. Our backend's tracker (<code>trails-tracker.rules.ts</code>) copies the same rule.</p>
+  <div class="screen"><div class="when">Right after paying</div><div class="head">Buying [domain]</div><div class="sub">Trails is converting your payment and buying the domain for you on Polygon. This usually takes a minute or two. You can close this, we'll let you know when it's done.</div></div>
+  <div class="screen"><div class="when">About 15 seconds later, once Trails reported ABORTED</div><div class="head">Taking longer than expected</div><div class="sub">Trails hit a problem and may refund your payment. We'll keep checking for up to 20 minutes.</div></div>
+  <div class="screen"><div class="when">After 20 minutes (drawer open)</div><div class="head">Payment didn't go through</div><div class="sub">Trails couldn't complete this payment. If money left your wallet, Trails refunds it. Contact support if it hasn't arrived within a few hours.</div></div>
+  <div class="screen"><div class="when">After 20 minutes (drawer closed): toast</div><div class="head">Payment didn't go through</div><div class="sub">If money left your wallet, Trails refunds it.</div></div>
+  <p>After that our side stopped checking. Our backend only emails the buyer when a refund happens, and none did, so no email went out. When Trails moved the money at 09:11 the intents still said ABORTED, so nothing on our side could have noticed.</p>
+  <div class="callout ok"><p><b>What held up.</b> The buyer was never told "Nothing was charged". That line belongs to a screen that only appears before payment. Everything shown was honest about the uncertainty and pointed to support.</p></div>
+  <div class="callout bad"><p><b>What didn't.</b> "Trails refunds it" was not true here: Trails neither refunded nor finished the purchase. Also, nobody on our team was alerted when a paid purchase ended as failed; we only learned of it through the buyer.</p></div>
+</section>
+
+<section id="history">
+  <span class="num">07</span>
+  <h2>History page bug (ours)</h2>
+  <p>On 28 Dec the buyer's History page still shows a blue box: <i>"Purchases in progress. 2 payments are still being processed by Trails. They will appear here once each purchase completes, usually within a few minutes."</i> It contradicts the drawer, which already told them the payment didn't go through.</p>
+  <h3>Why</h3>
+  <ol>
+    <li><code>useTrailsPendingCheckouts</code> asks our backend for the buyer's checkouts that are "executing" or "failed".</li>
+    <li><code>pendingFromList</code> in <code>src/helpers/trails/intentStatus.ts</code> keeps every failed one, however old.</li>
+    <li>Trails keeps an aborted intent ABORTED for good, so our backend keeps it "failed" for good, and the box shows it forever.</li>
+    <li>The wording in <code>HistoryTrailsNotice.tsx</code> was written only for payments that are actually moving.</li>
+  </ol>
+  <p>The drawer and the after reload toasts already stop after 20 minutes (<code>FAILED_WATCH_MS</code>, used by <code>resumableFromList</code>). The History box was the one place without that limit. Any future Trails purchase that fails without a refund would leave the same permanent box.</p>
+  <h3>Fix options</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Option</th><th>What it does</th><th>Needs</th></tr></thead>
+    <tbody>
+      <tr><td>A. 20 minute limit</td><td>A failed payment drops out of the box after 20 minutes, matching the drawer. Running purchases are unchanged. One helper, one hook call, one test.</td><td>No new wording.</td></tr>
+      <tr><td>B. Honest line for old failures</td><td>Instead of dropping out, an old failed payment shows something like "Trails couldn't complete this payment. Contact support if your money hasn't been returned."</td><td>New wording, shown as a mockup page for approval first.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><p><b>Status.</b> Option A was written and tested during the investigation (145 of 145 Trails tests passed, type check and lint clean), then reverted on request. No code is changed. When it is redone it belongs on its own branch off uat, not on <code>portfolio</code>. Note that once the box is gone the buyer has nothing on our site about this money, which is fine while support handles it directly.</p></div>
+</section>
+
+<section id="email">
+  <span class="num">08</span>
+  <h2>Email to Trails (revised draft)</h2>
+  <p>The first draft was written before we knew the money had moved. This version reflects the chain as of 28 Dec. It asks for a refund; see the decision in section 9 before sending.</p>
+<pre class="email">Subject: Two paid intents on BNB Chain marked ABORTED, funds now held on Polygon
+
+Hello Trails team,
+
+Two production intents on 25 Dec 2026 took the buyer's USDT deposit on BNB Chain and were aborted with "Aborted 1005: Request aborted: refusing to dispatch: missing required fee payment". Both still show ABORTED in GetIntentReceipt, but on chain the payment moved on afterwards and is now stuck on Polygon.
+
+Intent 1: 0x2fad85f74cfd6ef8029fe88288124fd3ba36e5dc04d1cbb9487182babcb7db01 (trace 01a2abe2-43ce-7591-bfa2-f62edabcebb1)
+Deposit 30.0789 USDT on BNB at 06:27 UTC, tx 0x59c18ac7b1c2398a9266ddec09ad56ebf270a62e82117c8d5b6798122d8e6234
+Origin batch executed anyway at 09:11 UTC, tx 0x6efc6af03094fd04c29490079c836dfcc58fd80faaf8183247fefb9ec78ab156 (fee to your collector, rest to Relay)
+Relay request 0x17981800442f615c2f20886e696b95ed296cf876be6d1fb4cd0049c020d5d61b delivered 30 USDT0 on Polygon, tx 0xd6efdc4daba1dd4e76c53ddfa8f8ebb3cae39338f4d872b0d8686a289dce04a9
+Now held at destination intent address 0x3b52b083f2632cddd422476d2add3f57b5dcac73 (Polygon)
+
+Intent 2: 0x59ac507a0aa6e6f7017e0831e94239b862d36d69d45cd8f15b3c4055514a1a01 (trace 01a2abe6-b9a1-7021-a767-6c75344ead5c)
+Deposit 8.0459 USDT on BNB at 06:32 UTC, tx 0xa85110b28caf95d2cd445c4d5829364fc587f99c8e1e875d19a0b617ad962427
+Origin batch executed anyway at 09:16 UTC, tx 0x8c25a3db849fdf74b5ff1ca6e63fb14155099bd3415aee38d42a319f7dcd5976
+Relay request 0x17981803366891409ff2d90c4743fb310032894f022d458ea1567efc7949abe4 delivered 8 USDT0 on Polygon, tx 0xd90c0b3ed1ad13f14e0d613d3bd7be179575cea03ce2baf4183ba4d8218451e0
+Now held at destination intent address 0x75ef68698dd119df6cc1368e0f751f036738fc58 (Polygon)
+
+The destination calls never ran. We use 0xtrails 0.20.0 with the RELAY provider. Each intent's origin calls already include a transfer of about 0.0118 USDT to your fee collector 0x76008498f26789dd8b691bebe24c889a3dd1a2fc, so the fee was part of your own quote.
+
+1. Why did the relayer report the fee as missing when the quote included it? Is it our project's sponsorship, billing or plan, or the quote itself?
+2. Who executed the origin batches after the abort, and why were the destination calls not run?
+3. Please refund 30 and 8 USDT0 to the buyer, 0xACe5f739F45eD248eacfF69E9Ad407A66170477B, or tell us the exact recovery steps. Please do not execute the destination calls or retry the purchases, as the buyer may no longer want them.
+4. Which origin chains and tokens are affected, and when will it be fixed? Until then we may pause BNB Chain payments.</pre>
+</section>
+
+<section id="next">
+  <span class="num">09</span>
+  <h2>Decisions and next steps</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Item</th><th>Owner</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><b>Refund or complete?</b> If Trails runs the Polygon step instead of refunding, and the listings are still live, the buyer ends up owning the domains. Decide which outcome we want before sending the email. The draft asks for a refund.</td><td>Team lead</td><td>Open</td></tr>
+      <tr><td>2</td><td>Send the revised email to Trails.</td><td>Frontend</td><td>Waiting on item 1</td></tr>
+      <tr><td>3</td><td>Tell the buyer, through support, where their money is and that we are working with Trails on it.</td><td>Support</td><td>Open</td></tr>
+      <tr><td>4</td><td>Consider pausing Trails for BNB Chain origin payments until Trails explains the fee error. Trails is switched per chain on the server (<code>/trails/config</code>).</td><td>Team lead, backend</td><td>Open</td></tr>
+      <tr><td>5</td><td>History page box: option A (20 minute limit) or option B (honest line, needs wording approval). Own branch off uat.</td><td>Frontend</td><td>Reverted, waiting for a go ahead</td></tr>
+      <tr><td>6</td><td>Alert the team when a paid Trails purchase ends as failed. The backend already sends Trails alert emails for other cases (<code>trails-alert.service.ts</code>); this one would have flagged the incident on 25 Dec.</td><td>Backend</td><td>Suggested, not raised yet</td></tr>
+      <tr><td>7</td><td>The drawer's "Trails refunds it" promise was not kept here. Consider softer wording, such as "Contact support if your money hasn't come back within a few hours", once Trails explains the case.</td><td>Frontend</td><td>Idea only</td></tr>
+      <tr><td>8</td><td>Relay's <code>/intents/status/v2</code> (used here only for diagnosis) is deprecated and throttled from 9 Jan 2027. Our code doesn't call it; noted in case anyone builds tooling on it.</td><td>Anyone</td><td>Info</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="method">
+  <span class="num">10</span>
+  <h2>How we checked</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>How</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Intent and receipt</td><td>Trails API <code>GetIntent</code> and <code>GetIntentReceipt</code> with our project key</td><td>Both ABORTED; deposit SUCCEEDED with placeholder hash; full error text; fee call found in origin calls</td></tr>
+      <tr><td>Deposits</td><td>BNB Chain transaction receipts (public node)</td><td>Both succeeded, exact amounts to the holding addresses</td></tr>
+      <tr><td>Holding balances</td><td>USDT <code>balanceOf</code> on BNB Chain</td><td>0 on both, 28 Dec</td></tr>
+      <tr><td>Where the money went on BNB</td><td>BscScan token transfers for both holding addresses (screenshots), then the execute transactions by block</td><td>Fee to Trails, rest to Relay: Depository at 09:11 and 09:16 UTC</td></tr>
+      <tr><td>Bridge</td><td>Relay status API with the request ids from the Trails quote</td><td>Both success, Polygon fill hashes returned</td></tr>
+      <tr><td>Polygon delivery</td><td>Polygon transaction receipts and USDT0 <code>balanceOf</code></td><td>30 and 8 USDT0 delivered and still held; no destination calls ran</td></tr>
+      <tr><td>What the buyer saw</td><td>Read <code>intentStatus.ts</code>, <code>BuyFlowModal.tsx</code>, <code>data/trails/copy.ts</code>, backend tracker rules (read only)</td><td>Section 6</td></tr>
+      <tr><td>History box</td><td>Buyer's History page screenshot plus <code>useTrailsPendingCheckouts</code>, <code>pendingFromList</code>, <code>HistoryTrailsNotice</code></td><td>Section 7</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Limits.</b> Free BNB Chain nodes refused log searches over the three days, so the outgoing transfers were found through BscScan instead. The backend copy read for section 6 is from 7 Dec; the deployed backend may be newer. The fee quote decoding in section 4 is our own reading of an undocumented format.</p>
+</section>
+
+<section id="plain">
+  <span class="num">11</span>
+  <h2>In plain words</h2>
+  <p>Think of it as a parcel with three stops. The buyer handed over the parcel (their money) and that worked. Trails then refused to ship it, saying the delivery fee was missing, even though Trails had already taken the fee out of the parcel. Almost three hours later Trails shipped it anyway without telling anyone, and the bridge carried it to Polygon. At the last stop the parcel was supposed to be swapped for the domains, but that never happened, so 38 dollars is sitting in two Trails boxes on Polygon.</p>
+  <p>Our site told the buyer the payment didn't go through and that Trails would refund it. Trails didn't. Separately, our History page still tells the buyer the payments will finish in a few minutes, which is our own bug and is easy to fix. What we need now is a decision on refund versus finishing the purchase, then the email to Trails asking them to explain and return the money.</p>
+</section>
+
+</main>
+</div>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>
