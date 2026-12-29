@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next 16: progress</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; } h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; } .callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+.callout.info { background: var(--accent-soft); } .callout.info b:first-child { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.pending { color: var(--muted); font-style: italic; }
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.done { background: var(--ok-soft); color: var(--ok); }
+.status.next { background: var(--warn-soft); color: var(--warn); }
+.status.wait { background: var(--sunk); color: var(--muted); }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.phase h3 { margin: 0; }
+.phase p, .phase ul, .phase ol { margin: 0; max-width: 72ch; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+@media (max-width: 560px) { .themebtn { position: static; margin-top: 16px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Upgrade track N · Next.js 16</p>
+  <h1>Next 16: progress</h1>
+  <p class="lede">The Next.js upgrade asked for by the team lead on 29 Dec, on its own branch so a break points at one upgrade. The plan, with every check and answer, is <code>upgrades-wagmi3-next16-plan.md</code> (track N). The wallet upgrade has its own branch and page (<code>wagmi3-appkit2-progress.html</code>).</p>
+  <div class="meta">
+    <span class="chip">Branch <code>fix/next16</code> from <code>fix/r15-dependencies</code> 1fc1e08</span>
+    <span class="chip ok">N0 done 29 Dec 2026</span>
+    <span class="chip ok">N1 committed 4a89527, build passed (29 Dec)</span>
+    <span class="chip ok">N3 committed b6614a8: Turbopack, build passed (29 Dec)</span>
+    <span class="chip">Not pushed</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#numbers">Numbers</a></li>
+    <li><a href="#phases">Phase status</a></li>
+    <li><a href="#baseline">Baseline detail</a></li>
+    <li><a href="#decisions">Decisions</a></li>
+    <li><a href="#log">Phase log</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="numbers">
+  <span class="num">Top</span>
+  <h2>Numbers</h2>
+  <p>Every phase adds a row. "Shipped" is <code>npm audit --omit=dev</code>. N1 matches the simulation exactly (plan §2.3).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>After</th><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th><th>Packages</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="2"><b>N0 baseline, 29 Dec</b></td><td>All</td><td class="n">0</td><td class="n">44</td><td class="n">24</td><td class="n">14</td><td class="n">82</td><td class="n" rowspan="2">1,227</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">40</td><td class="n">22</td><td class="n">14</td><td class="n">76</td></tr>
+      <tr><td rowspan="2"><b>N1, 29 Dec</b></td><td>All</td><td class="n">0</td><td class="n">42</td><td class="n">23</td><td class="n">14</td><td class="n">79</td><td class="n" rowspan="2">1,277</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">38</td><td class="n">21</td><td class="n">14</td><td class="n">73</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="phases">
+  <span class="num">Status</span>
+  <h2>Phase status</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>N0</td><td>Branch, baseline, this page, session cookies check</td><td><span class="status done">Done 29 Dec</span></td></tr>
+      <tr><td>N1</td><td>Checkout and <code>npm ci</code>, then <code>next</code> and <code>eslint-config-next</code> 16.5.3, remove the <code>eslint</code> key, <code>next build --webpack</code>, source only <code>lint</code> script, flat lint config, React Hooks v7 count (Q5); middleware rename only if session cookies has merged (Q3)</td><td><span class="status done">Done 29 Dec, 4a89527</span></td></tr>
+      <tr><td>N2</td><td>User build and page checks, then commit N1</td><td><span class="status wait">Waiting</span></td></tr>
+      <tr><td>N3</td><td>Turbopack trial (optional, own commit)</td><td><span class="status done">Kept, 29 Dec, b6614a8</span></td></tr>
+      <tr><td>N4</td><td>After W3 merges and passes on stage: update on uat (lockfile), rebuild, push, PR, merge, then stage checks</td><td><span class="status wait">Waiting</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="baseline">
+  <span class="num">Baseline</span>
+  <h2>Baseline detail (29 Dec)</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Item</th><th>Now (1fc1e08)</th><th>After N1 (plan)</th></tr></thead>
+    <tbody>
+      <tr><td><code>next</code></td><td><code>^15.5.31</code>, installed 15.5.31</td><td>16.5.3</td></tr>
+      <tr><td><code>eslint-config-next</code></td><td><code>^15.5.31</code>, installed 15.5.31</td><td>16.5.3</td></tr>
+      <tr><td><code>eslint</code></td><td><code>^9</code>, installed 9.39.1</td><td>unchanged (16.5.3 needs 9 or newer)</td></tr>
+      <tr><td><code>eslint-plugin-react-hooks</code></td><td>5.2.0</td><td>7.x (new rules, Q5)</td></tr>
+      <tr><td>postcss inside Next</td><td>8.4.31 (flagged)</td><td>8.5.23</td></tr>
+      <tr><td>React</td><td>18.3.1</td><td>unchanged (Next 16 accepts 18.2 or newer)</td></tr>
+      <tr><td>TypeScript</td><td>5.9.3</td><td>unchanged</td></tr>
+      <tr><td>Node on the servers</td><td>20.18.0</td><td>OK (Next 16 needs 20.9.0)</td></tr>
+      <tr><td><code>middleware.js</code></td><td><code>export function middleware</code></td><td>unchanged in N1 (session cookies PR not merged)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Result</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td><code>npm audit</code> all / shipped</td><td>82 / 76, 0 critical</td><td>This branch's lockfile, read in a scratch copy</td></tr>
+      <tr><td><code>npx tsc --noEmit</code></td><td>Clean</td><td>Measured in W0 on the same commit 1fc1e08</td></tr>
+      <tr><td><code>npx vitest run</code></td><td>46 files, 594 of 594</td><td>Same</td></tr>
+      <tr><td><code>npx eslint src pages middleware.js next.config.ts</code></td><td>0 errors, 169 warnings</td><td>Same</td></tr>
+      <tr><td><code>npx eslint .</code></td><td>250 errors, all in <code>.next</code>, <code>dev-docs</code>, <code>public</code>, <code>next-env.d.ts</code></td><td>Same; why N1's <code>lint</code> script covers source only</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <span class="num">Decisions</span>
+  <h2>Decisions (29 Dec, from the plan)</h2>
+  <ol>
+    <li>Branch from <code>fix/r15-dependencies</code> (Q1), never on top of <code>fix/wagmi3-appkit2</code>.</li>
+    <li>Webpack first: <code>"build": "next build --webpack"</code>; Turbopack only in N3 (Q4).</li>
+    <li>If React Hooks v7 flags existing code, only the new rules become warnings, with a comment (Q5).</li>
+    <li><code>middleware.js</code> becomes <code>proxy.js</code> only after the session cookies PR merges (Q3). Checked 29 Dec: <b>not merged</b>, so N1 leaves the file alone.</li>
+    <li>Servers run Node 20.18.0 (Q6). Lint and tests stay on a Node 22 machine (some dev tools want 20.19).</li>
+  </ol>
+</section>
+
+<section id="log">
+  <span class="num">Log</span>
+  <h2>Phase log</h2>
+
+  <div class="phase" id="phase-n0">
+    <h3>N0: branch, baseline, this page <span class="status done">Done 29 Dec 2026</span></h3>
+    <p><b>Built.</b> Branch <code>fix/next16</code> created from <code>fix/r15-dependencies</code> at 1fc1e08 (same as origin), upstream unset. <b>Not checked out</b>: the user's dev server was running on port 3002 and the working copy holds the wagmi 3 install from <code>fix/wagmi3-appkit2</code>; switching would have changed files under the running server and paired R15's code with wagmi 3 packages. Baseline read from a scratch copy of this branch's <code>package.json</code> and <code>package-lock.json</code>; tsc, tests and lint taken from W0, which ran on the identical commit. This page created. No installs, no code changes, no commit.</p>
+    <p><b>Session cookies check (Q3).</b> <code>git fetch</code>, then <code>origin/session-cookies-fix</code> is not an ancestor of <code>origin/uat</code> (uat at 85d4efd): the PR is open but not merged. N1 keeps <code>middleware.js</code> as it is (still works on Next 16, deprecated name).</p>
+    <p><b>For N1.</b> Start with the dev server stopped: <code>git checkout fix/next16</code>, then <code>npm ci</code>, so <code>node_modules</code> matches R15 before Next 16 goes in; then re-run tsc, tests and lint as the measured baseline.</p>
+    <p><b>In plain words.</b> A new branch for Next 16 is ready, starting from the same point as the wallet upgrade but separate from it. We noted the starting numbers. The middleware rename waits, because the session cookies PR that also edits that file hasn't merged yet.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Working tree clean, R15 local equals origin</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Clean, 1fc1e08 both</td></tr>
+        <tr><td>Session cookies merged into uat?</td><td>Automated (<code>git merge-base</code>)</td><td>Claude</td><td>origin</td><td>No</td></tr>
+        <tr><td><code>npm audit</code> all and shipped</td><td>Automated</td><td>Claude</td><td>Scratch copy of the lockfile</td><td>82 / 76, 0 critical</td></tr>
+        <tr><td>Next, lint and React versions</td><td>Automated</td><td>Claude</td><td>Scratch copy of the lockfile</td><td>Table above</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Gaps.</b> tsc, tests and lint not re-run on this branch (the working copy wasn't switched); N1 measures them after <code>npm ci</code>.</p>
+  </div>
+
+  <div class="phase" id="phase-n1">
+    <h3>N1: Next 16 install, config and lint <span class="status done">Done 29 Dec 2026, committed 4a89527</span></h3>
+    <p><b>Built.</b> Dev server stopped by the user (port 3002 free).</p>
+    <ol>
+      <li><code>git checkout fix/next16</code>, <code>npm ci</code>. Measured baseline: wagmi 2.19.5, Next 15.5.31, tsc clean, 594 of 594, source lint 0 errors / 169 warnings.</li>
+      <li><code>npm install next@16.5.3</code>, <code>npm install -D eslint-config-next@16.5.3</code> (npm 10, no trouble). <code>package.json</code>: <code>next</code> and <code>eslint-config-next</code> to <code>^16.5.3</code>. Installed: React Hooks rules 7.1.1, <code>@next/eslint-plugin-next</code> 16.5.3, eslint stays 9.39.1. 1,227 → 1,277 packages.</li>
+      <li><code>next.config.ts</code>: <code>eslint: { ignoreDuringBuilds: false }</code> removed (Next 16 dropped the option and build time linting), with a comment.</li>
+      <li><code>package.json</code> scripts: <code>"build": "next build --webpack"</code> (Q4); <b>also</b> <code>"dev": "next dev --webpack -p 3002"</code>, because Next 16 uses Turbopack for dev too and the plan's "webpack first" should cover what the user tests on (decision made in N1; N3 tries Turbopack for both); new <code>"lint": "eslint ."</code>.</li>
+      <li><code>eslint.config.mjs</code>: the <code>FlatCompat</code> bridge replaced by Next's flat configs (<code>eslint-config-next/core-web-vitals</code>, <code>/typescript</code>) with <code>defineConfig</code> and <code>globalIgnores</code>. Kept: the <code>src/_archive</code> ignore and both rule overrides, word for word. Added ignores for <code>.next</code>, <code>out</code>, <code>build</code>, <code>next-env.d.ts</code>, <code>public</code>, <code>dev-docs</code>, so <code>eslint .</code> checks only our code (W0 found 250 errors there, none in source).</li>
+      <li>React Hooks v7 count (Q5): the new rules flagged <b>84</b> existing lines: <code>set-state-in-effect</code> 52, <code>refs</code> 18, <code>purity</code> 9, <code>immutability</code> 3, <code>use-memo</code> 2. Nothing else became an error. Those five rules set to "warn" with a comment; any other new rule stays an error for new code.</li>
+      <li><code>middleware.js</code> untouched (Q3: session cookies PR not merged). Next 16 still runs it and may print a deprecation notice suggesting <code>proxy</code>; that's expected.</li>
+    </ol>
+    <p><b>Checks (automated, Claude).</b> <code>npx tsc --noEmit</code> clean. <code>npx vitest run</code> 594 of 594. <code>npm run lint</code> exit 0: 0 errors, 253 warnings (169 as before plus the 84 downgraded). <code>npm ls</code> clean. <code>npm audit</code> <b>79 / 73</b>, 0 critical; <code>next</code> and <code>postcss</code> no longer flagged; matches the simulation exactly.</p>
+    <p><b>Notes.</b> <code>@eslint/eslintrc</code> is no longer used by our config; it stays in devDependencies for now (removing it is a separate tidy up). On the first <code>next dev</code> or <code>next build</code>, Next 16 may rewrite <code>tsconfig.json</code> and <code>next-env.d.ts</code> by itself; if <code>git status</code> shows them changed after the build, they belong in the N1 commit.</p>
+    <p><b>In plain words.</b> The site now runs on Next 16, still building with the same tool as before. Linting moved out of the build into its own command, and the lint setup uses Next's new format. Lint rules that arrived with Next 16 flagged 84 existing lines; they show as warnings for now so they don't block anyone. The warning count went from 82 to 79.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>N2 check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run build</code> (webpack) and the sitemap postbuild</td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 29 Dec); sitemap generated</td></tr>
+        <tr><td><code>npm run lint</code></td><td>Manual</td><td>User or Claude</td><td>Main copy</td><td>0 errors (Claude, 29 Dec)</td></tr>
+        <tr><td>Every main page loads: home, marketplace, my domains, watchlist, history, portfolio, public portfolio, profile, promotions, notifications, login, 404</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Logged out, open <code>/profile</code>: redirects to <code>/login</code> (middleware)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Response headers still include CSP report only, HSTS, COOP, X-Frame-Options</td><td>Manual</td><td>User</td><td>Dev server (Network tab)</td><td class="pending">Pending</td></tr>
+        <tr><td>Images load; dark mode toggle works</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Wallet connect, list and delist (sanity)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commit.</b> 4a89527 "N1: Next 16.5.3 (webpack builds, lint as its own step)": <code>package.json</code>, <code>package-lock.json</code>, <code>next.config.ts</code>, <code>eslint.config.mjs</code>, and <code>tsconfig.json</code> and <code>next-env.d.ts</code> as Next 16 rewrote them on the first run (<code>jsx</code> to <code>react-jsx</code>, the route types path). <code>AGENTS.md</code>, a notes file for AI coding tools that Next 16's dev server created, left out (untracked). No co-author line. Not pushed.</p>
+    <p><b>Terminal output reviewed (29 Dec).</b> Build: a webpack "Module not found: @react-native-async-storage/async-storage" warning via MetaMask's SDK, pulled in because AppKit 1.8 imports wagmi 2's whole connectors index (on uat as well; goes away with the wagmi 3 branch, whose AppKit 2 imports single connectors); "bigint: Failed to load bindings, pure JS will be used" (no native build tools; JS fallback, harmless); the old "opted out of Automatic Static Optimization" notice from <code>getInitialProps</code> in <code>_app</code>; the route list now labels the middleware "Proxy (Middleware)". Dev: React's <code>useLayoutEffect</code> server warning (here from <code>initProvider.tsx</code>, old); and <b>new in Next 16</b>, browser warnings are copied into the terminal with a <code>[browser]</code> tag (<code>logging.browserToTerminal</code>, default "warn"), which is why there are more lines. Two such lines: Next 16's smooth scroll notice (Bootstrap's CSS sets <code>scroll-behavior: smooth</code> on the page; Next 16 no longer turns it off during page changes) and an old <code>next/image</code> notice on the login image (<code>fill</code> inside a <code>sticky</code> parent).</p>
+    <p><b>Rollback.</b> <code>git revert 4a89527</code>, then <code>npm ci</code>.</p>
+    <p><b>Gaps.</b> The build passed; the page by page checks and the logged out <code>/profile</code> redirect were not reported separately.</p>
+  </div>
+
+  <div class="phase" id="phase-n3">
+    <h3>N3: Turbopack trial <span class="status done">Done 29 Dec 2026, committed b6614a8</span></h3>
+    <p><b>Built.</b> <code>package.json</code>: <code>"dev": "next dev -p 3002"</code> and <code>"build": "next build"</code> (the <code>--webpack</code> flag removed from both, so Next 16 uses Turbopack). Nothing else. The user chose to skip the two optional fixes offered after N1 (smooth scroll attribute, fewer <code>[browser]</code> lines).</p>
+    <p><b>Checked before the change (Claude).</b> No <code>webpack</code> function or <code>turbopack</code> key in <code>next.config.ts</code> (a webpack config is what makes a Turbopack build fail); next-sitemap runs as <code>postbuild</code>, not as a plugin; no <code>require.context</code>, webpack magic comments or loader suffixes in our code. <b>Main risk:</b> 168 SCSS imports use the <code>@newstyles/</code> shortcut from <code>tsconfig.json</code> paths; if Turbopack doesn't resolve it in Sass, the fix is a <code>turbopack.resolveAlias</code> entry, or staying on webpack.</p>
+    <p><b>Decision rule.</b> Keep Turbopack only if the build, the sitemap and the page checks all pass; otherwise put <code>--webpack</code> back and record why.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run build</code> (Turbopack) and the sitemap postbuild</td><td>Manual</td><td>User</td><td>Main copy</td><td>First run failed (PostCSS config); after the fix <b>pass</b> (user, 29 Dec), checked by Claude in the terminal: Turbopack output format, exit 0, all 18 routes, sitemap generated</td></tr>
+        <tr><td>Styles load on every main page (the <code>@newstyles/</code> imports), light and dark</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Logged out <code>/profile</code> redirects to <code>/login</code></td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Wallet connect (sanity)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>First result (29 Dec).</b> The user's first "build passed" was the earlier N1 webpack build still in the terminal (webpack loader names, identical timings 43 s / 17.0 s / 32.8 s); Claude read the terminal and asked for a fresh build. The real Turbopack build <b>failed</b> on every style file: <code>Error: PostCSS config is undefined (make sure to export an function or object from config file)</code> from <code>postcss.config.mjs</code>. Not the <code>@newstyles/</code> shortcut.</p>
+    <p><b>Cause.</b> <code>postcss.config.mjs</code> is entirely commented out (an unused Tailwind stub from the first commit), so it exports nothing. Next's webpack path (<code>build/webpack/config/blocks/css/plugins.js</code>) reads that as <code>config == null</code> and uses Next's default PostCSS plugins (flexbugs fixes, preset env with autoprefixer), exactly as if the file weren't there; Turbopack errors instead.</p>
+    <p><b>Fix.</b> <code>git rm postcss.config.mjs</code> (nothing references it). Webpack behaviour is unchanged by construction (missing file and empty file take the same default branch); Turbopack now uses Next's defaults too.</p>
+    <p><b>Also seen.</b> <code>next-env.d.ts</code> flips between <code>.next/dev/types</code> (after <code>next dev</code>) and <code>.next/types</code> (after <code>next build</code>), so git shows it changed after every switch. Restored to the committed version for this phase; follow up: decide whether to keep committing it or ignore it in git.</p>
+    <p><b>Build output.</b> Only Sass deprecation warnings (<code>@import</code> will be removed in Dart Sass 3.0.0), which the webpack build printed too: a separate, non urgent tidy up (move to <code>@use</code>).</p>
+    <p><b>Commit.</b> b6614a8 "N3: Turbopack for dev and build (drop --webpack, remove empty postcss config)": <code>package.json</code> and the removal of <code>postcss.config.mjs</code>. <code>next-env.d.ts</code> (flipped by the build) restored, <code>AGENTS.md</code> still untracked. No co-author line. Not pushed.</p>
+    <p><b>Rollback.</b> <code>git revert b6614a8</code> brings back webpack (and the empty file).</p>
+    <p><b>Gaps.</b> Styles on the dev server (light and dark), the logged out <code>/profile</code> redirect and a wallet connect were not reported separately before the commit; check them during N4 / stage.</p>
+  </div>
+
+</section>
+
+</main>
+</div>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

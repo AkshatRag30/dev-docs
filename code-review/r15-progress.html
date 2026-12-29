@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R15 dependency audit: progress</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; } h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; } .callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+.callout.info { background: var(--accent-soft); } .callout.info b:first-child { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.pending { color: var(--muted); font-style: italic; }
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.done { background: var(--ok-soft); color: var(--ok); }
+.status.next { background: var(--warn-soft); color: var(--warn); }
+.status.wait { background: var(--sunk); color: var(--muted); }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.phase h3 { margin: 0; }
+.phase p, .phase ul, .phase ol { margin: 0; max-width: 72ch; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+@media (max-width: 560px) { .themebtn { position: static; margin-top: 16px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Audit item R15 · dependency audit</p>
+  <h1>R15 progress: cleaning up our npm packages</h1>
+  <p class="lede">One phase at a time, with the audit numbers before and after every phase. The plan is <code>r15-plan.md</code>; the plain explanation is <code>r15-dependency-audit-explained.html</code>.</p>
+  <div class="meta">
+    <span class="chip">Branch <code>fix/r15-dependencies</code> from origin/uat 82d189f</span>
+    <span class="chip ok">Phase 0 done 28 Dec 2026</span>
+    <span class="chip ok">Phase 1 done 28 Dec, committed 4cdfb17</span>
+    <span class="chip ok">Phase 2 done 28 Dec, committed c09813f</span>
+    <span class="chip ok">Phase 3 done 28 Dec, 0 critical (ef7c2b8, db87358, 325d99b)</span>
+    <span class="chip ok">Phase 4a done: user chose option D (small fix only), 29 Dec</span>
+    <span class="chip ok">Phase 4 done 29 Dec, committed 1fc1e08 (one wagmi core)</span>
+    <span class="chip ok">Phase 5 and 6 done 29 Dec (docs only)</span>
+    <span class="chip ok">Pushed to origin 29 Dec, no PR yet</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#numbers">Numbers</a></li>
+    <li><a href="#phases">Phase status</a></li>
+    <li><a href="#baseline">Baseline detail</a></li>
+    <li><a href="#unused">Unused search</a></li>
+    <li><a href="#questions">Questions</a></li>
+    <li><a href="#log">Phase log</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="numbers">
+  <span class="num">Top</span>
+  <h2>Audit numbers</h2>
+  <p>Every phase adds a row. "Shipped" is <code>npm audit --omit=dev</code>: what reaches the browser or the server, without test and build tools.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>After</th><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="2">24 Dec first check</td><td>All</td><td class="n">13</td><td class="n">85</td><td class="n">54</td><td class="n">20</td><td class="n">172</td></tr>
+      <tr><td>Shipped</td><td class="n">10</td><td class="n">83</td><td class="n">52</td><td class="n">20</td><td class="n">165</td></tr>
+      <tr><td rowspan="2"><b>Phase 0 baseline, 28 Dec</b></td><td>All</td><td class="n">13</td><td class="n">85</td><td class="n">54</td><td class="n">20</td><td class="n">172</td></tr>
+      <tr><td>Shipped</td><td class="n">10</td><td class="n">83</td><td class="n">52</td><td class="n">20</td><td class="n">165</td></tr>
+      <tr><td rowspan="2"><b>Phase 1, 28 Dec</b></td><td>All</td><td class="n">7</td><td class="n">46</td><td class="n">24</td><td class="n">12</td><td class="n">89</td></tr>
+      <tr><td>Shipped</td><td class="n">4</td><td class="n">42</td><td class="n">20</td><td class="n">12</td><td class="n">78</td></tr>
+      <tr><td rowspan="2"><b>Phase 2, 28 Dec</b></td><td>All</td><td class="n">4</td><td class="n">46</td><td class="n">22</td><td class="n">12</td><td class="n">84</td></tr>
+      <tr><td>Shipped</td><td class="n">4</td><td class="n">42</td><td class="n">20</td><td class="n">12</td><td class="n">78</td></tr>
+      <tr><td rowspan="2"><b>Phase 3, 28 Dec</b></td><td>All</td><td class="n">0</td><td class="n">44</td><td class="n">24</td><td class="n">14</td><td class="n">82</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">40</td><td class="n">22</td><td class="n">14</td><td class="n">76</td></tr>
+      <tr><td rowspan="2"><b>Phase 4b, 29 Dec</b></td><td>All</td><td class="n">0</td><td class="n">44</td><td class="n">24</td><td class="n">14</td><td class="n">82</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">40</td><td class="n">22</td><td class="n">14</td><td class="n">76</td></tr>
+    </tbody>
+  </table></div>
+  <p>After phase 1: 1,360 packages in the lockfile (895 fewer). Before: 2,255 packages (1,840 production, 247 dev, 206 optional, 107 peer). Phase 0 baseline is the same lockfile as 24 Dec: uat's <code>package.json</code> and <code>package-lock.json</code> are identical to <code>portfolio</code>'s, so the installed <code>node_modules</code> already matches this branch.</p>
+</section>
+
+<section id="phases">
+  <span class="num">Status</span>
+  <h2>Phase status</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>Branch, baseline, this page, questions</td><td><span class="status done">Done 28 Dec</span></td></tr>
+      <tr><td>1</td><td>Remove <code>web3</code>, <code>@walletconnect/web3-provider</code>, <code>@web3modal/wagmi</code>, <code>next-pwa</code>, <code>verbose</code></td><td><span class="status done">Done 28 Dec, 4cdfb17</span></td></tr>
+      <tr><td>2</td><td>Test tools: <code>vitest</code> (with <code>vite</code>, <code>tinypool</code>)</td><td><span class="status done">Done 28 Dec, c09813f</span></td></tr>
+      <tr><td>3</td><td>Safe single bumps: <code>axios</code>, <code>ethers</code> 5.8.0, build tools if possible</td><td><span class="status done">Done 28 Dec, 3 commits</span></td></tr>
+      <tr><td>4a, 4b, 4c</td><td>Wallet stack: AppKit 1.8.24 and adapters, <code>viem</code>, stray <code>@wagmi/core</code> 3.0.0, maybe Trails 0.22</td><td><span class="status done">Done 29 Dec, 1fc1e08; wallet checks partly open</span></td></tr>
+      <tr><td>5</td><td>Re-check the vendor items (Trails). The routine part was dropped (Q6, 28 Dec).</td><td><span class="status done">Done 29 Dec, message written</span></td></tr>
+      <tr><td>6</td><td>Wrap up: audit page R15 row, explainer, memory, status page</td><td><span class="status done">Done 29 Dec</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="baseline">
+  <span class="num">Baseline</span>
+  <h2>Baseline detail (28 Dec)</h2>
+  <h3>Critical findings, by package</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Package</th><th>Shipped?</th><th>Phase that should clear it</th></tr></thead>
+    <tbody>
+      <tr><td><code>tar</code>, <code>proxy-addr</code>, <code>request</code>, <code>xmlhttprequest</code></td><td>Yes</td><td>1 (they come only from the five unused packages)</td></tr>
+      <tr><td><code>engine.io-client</code>, <code>form-data</code>, <code>elliptic</code></td><td>Yes</td><td>Reduced in 1; the rest in 3 or 4</td></tr>
+      <tr><td><code>ethers</code>, <code>@ethersproject/signing-key</code></td><td>Yes</td><td>3 (<code>ethers</code> 5.8.0)</td></tr>
+      <tr><td><code>cross-spawn</code></td><td>Yes (via <code>env-cmd</code>, a build tool)</td><td>3 if a compatible fix exists, else Q7</td></tr>
+      <tr><td><code>vitest</code>, <code>vite</code>, <code>tinypool</code></td><td>No, dev only</td><td>2</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Our own packages that npm flags</h3>
+  <p>npm's suggested "fix" is shown as npm gives it. Several are wrong for us: npm offers a <b>downgrade</b> as a fix when the old version had fewer dependencies (Trails to 0.17.1, <code>next-pwa</code> to 2.0.2, <code>@walletconnect/web3-provider</code> to 1.3.1). We never follow those; this is why the plan bans a blanket <code>npm audit fix</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Package</th><th>Worst</th><th>npm's suggestion</th><th>Our plan</th></tr></thead>
+    <tbody>
+      <tr><td><code>ethers</code></td><td>Critical</td><td>ethers 5.8.0</td><td>Phase 3, exactly 5.8.0</td></tr>
+      <tr><td><code>@ethersproject/providers</code></td><td>High</td><td>ethers 5.8.0</td><td>Phase 3, comes with ethers</td></tr>
+      <tr><td><code>vitest</code></td><td>Critical (dev)</td><td>Yes, in range</td><td>Phase 2</td></tr>
+      <tr><td><code>web3</code></td><td>High</td><td>web3 4.16.0 (major)</td><td>Phase 1, remove (unused)</td></tr>
+      <tr><td><code>@walletconnect/web3-provider</code></td><td>Moderate</td><td>1.3.1 (downgrade)</td><td>Phase 1, remove (unused)</td></tr>
+      <tr><td><code>uuid</code></td><td>Moderate</td><td>Same downgrade as above</td><td>Phase 1 should clear it</td></tr>
+      <tr><td><code>@web3modal/wagmi</code></td><td>High</td><td>Yes, in range</td><td>Phase 1, remove (unused)</td></tr>
+      <tr><td><code>next-pwa</code></td><td>High</td><td>2.0.2 (downgrade)</td><td>Phase 1, remove (Q3)</td></tr>
+      <tr><td><code>axios</code></td><td>High</td><td>Trails 0.17.1 (downgrade)</td><td>Phase 3, our own copy to ^1.23.0; Trails' copy waits on Trails</td></tr>
+      <tr><td><code>@reown/appkit</code>, both adapters</td><td>High</td><td>Adapters in range; AppKit "wagmi 3.7.12" (major)</td><td>Phase 4, AppKit 1.8.24 (Q4: stay on 1.x)</td></tr>
+      <tr><td><code>viem</code>, <code>wagmi</code></td><td>High, moderate</td><td>wagmi 3.7.12 (major)</td><td>Phase 4, viem 2.58.x; wagmi stays 2.19.5</td></tr>
+      <tr><td><code>0xtrails</code></td><td>High</td><td>0.17.1 (downgrade)</td><td>Phase 4a decides on 0.22.0 (Q5)</td></tr>
+      <tr><td><code>@0xtrails/adapter-wagmi</code></td><td>High</td><td>No fix</td><td>Waits on Trails, re-checked in phase 5</td></tr>
+      <tr><td><code>next</code>, <code>postcss</code></td><td>Moderate, high</td><td>next 16.5.3 (major)</td><td>Out of scope (Next 16 is its own project)</td></tr>
+      <tr><td><code>cookies-next</code></td><td>Low</td><td>6.2.0 (major)</td><td>Out of scope, waits</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Fix paths across all 172 flagged packages</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kind of fix npm reports</th><th>All</th><th>Shipped</th></tr></thead>
+    <tbody>
+      <tr><td>Fix inside the current version range</td><td class="n">87</td><td class="n">79</td></tr>
+      <tr><td>Fix only through a major change (or a downgrade)</td><td class="n">76</td><td class="n">76</td></tr>
+      <tr><td>Fix by updating a named package in range</td><td class="n">7</td><td class="n">8</td></tr>
+      <tr><td>No fix available</td><td class="n">2</td><td class="n">2</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="unused">
+  <span class="num">Search</span>
+  <h2>Unused search for the five packages (28 Dec)</h2>
+  <p>Searched <code>src</code>, <code>pages</code>, <code>public</code>, <code>middleware.js</code> and every root config (<code>ecosystem.config.js</code>, <code>eslint.config.mjs</code>, <code>next-sitemap.config.js</code>, <code>next.config.ts</code>, <code>postcss.config.mjs</code>, <code>tailwind.config.ts</code>, <code>vitest.config.ts</code>) for an import, a require or a quoted name.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Package</th><th>Imports</th><th>Other references</th><th>Depended on by</th></tr></thead>
+    <tbody>
+      <tr><td><code>web3</code></td><td class="n">0</td><td>None</td><td>Only our package.json</td></tr>
+      <tr><td><code>@walletconnect/web3-provider</code></td><td class="n">0</td><td>None</td><td>Only our package.json (<code>npm ls</code>)</td></tr>
+      <tr><td><code>@web3modal/wagmi</code></td><td class="n">0</td><td>None</td><td>Only our package.json</td></tr>
+      <tr><td><code>next-pwa</code></td><td class="n">0</td><td>None; <code>next.config.ts</code> never wraps the config</td><td>Only our package.json</td></tr>
+      <tr><td><code>verbose</code></td><td class="n">0</td><td>None</td><td>Only our package.json</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout info">
+    <p><b>Things that look related but aren't.</b></p>
+    <p><code>new Web3Provider(...)</code> in <code>pages/initProvider.tsx</code> and <code>src/hooks/history/useHistoryActivities.ts</code> comes from ethers (<code>@ethersproject/providers</code>), not the <code>web3</code> package. The WalletConnect mentions in <code>wallet-signup</code> (an icon image) and <code>contentSecurityPolicy.ts</code> (allowed addresses) belong to AppKit's current WalletConnect, which brings its own packages. <code>@walletconnect/web3-provider</code> is WalletConnect version 1, whose servers were switched off in 2023.</p>
+    <p><code>public/</code> has more than the plan's note said (the plan says only <code>site.webmanifest</code> and two icons). It also holds images, <code>robots.txt</code>, <code>sitemap.xml</code> and three old vendor scripts (<code>bootstrap.bundle.min.js</code>, <code>owl.carousel.min.js</code>, <code>script.js</code>). None mentions web3, WalletConnect or workbox, and there is no service worker file, so the conclusion holds: <code>next-pwa</code> never ran.</p>
+  </div>
+</section>
+
+<section id="questions">
+  <span class="num">Questions</span>
+  <h2>Questions</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Q1</td><td>Branch from uat in the main copy?</td><td>Yes, 28 Dec. Created from origin/uat 82d189f; upstream unset so a plain push can't land on uat.</td></tr>
+      <tr><td>Q2</td><td>Who runs installs?</td><td>Claude, after the user stops the dev server (28 Dec).</td></tr>
+      <tr><td>Q3</td><td>Remove <code>next-pwa</code>?</td><td>Yes (28 Dec).</td></tr>
+      <tr><td>Q4</td><td>Stay on AppKit 1.x?</td><td>Yes, 1.8.24 (28 Dec).</td></tr>
+      <tr><td>Q5</td><td>Trails 0.22.0 and adapter 0.21.0 in phase 4?</td><td>4a: Trails 0.22.0 / adapter 0.21.0 fit (same peers, same API types) but clear nothing; included only in option C. Not taken: the user chose option D on 29 Dec, so Trails stays 0.20.0.</td></tr>
+      <tr><td>Q6</td><td>Monthly audit, <code>audit:prod</code> script, DevOps pipeline note?</td><td>Neither for now (28 Dec). Phase 5 keeps only the Trails re-check.</td></tr>
+      <tr><td>Q7</td><td><code>env-cmd</code> 11?</td><td>Leave on 10 (28 Dec): the cross-spawn fix 7.1.2 fits env-cmd 10's range, so no major update is needed.</td></tr>
+      <tr><td>Q8</td><td><code>vitest</code> 4 if no 3.x fixes the test tools?</td><td>Yes: vitest 4.1.12 (user, 28 Dec), since no 3.x clears tinypool and @vitest/mocker.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="log">
+  <span class="num">Log</span>
+  <h2>Phase log</h2>
+
+  <div class="phase" id="phase-0">
+    <h3>Phase 0: branch, baseline, progress page <span class="status done">Done 28 Dec 2026</span></h3>
+    <p><b>Built.</b> Branch <code>fix/r15-dependencies</code> from the latest <code>origin/uat</code> (82d189f, "Merged in portfolio (pull request #253)", 23 Dec) in the main working copy, with its upstream unset. Audit baseline for all and shipped packages. The unused search for the five packages. This page. Answers to Q1 to Q7 written into <code>r15-plan.md</code> §3 (backup of the plan taken first).</p>
+    <p><b>Decisions.</b></p>
+    <ol>
+      <li>Upstream unset: <code>git checkout -b … origin/uat</code> made the new branch track uat, so a plain <code>git push</code> would have gone to uat. The first push will be <code>git push -u origin fix/r15-dependencies</code>.</li>
+      <li>Q2 to Q4 as recommended. Q6 "neither for now": no <code>audit:prod</code> script and no DevOps note; phase 5 keeps only the Trails re-check.</li>
+      <li>npm's downgrade suggestions are recorded but will not be followed.</li>
+    </ol>
+    <p><b>Checks.</b> Audit numbers identical to 24 Dec (172 all, 165 shipped), so nothing new appeared in four days. uat's <code>package.json</code> and lockfile equal <code>portfolio</code>'s, so no reinstall was needed after switching branch. Working tree clean after the switch.</p>
+    <p><b>In plain words.</b> We made a separate branch for this work and took a "before" photo of all the security warnings, so every later step can show exactly what it removed. We double checked that the five old packages really are unused before touching them. Nothing was installed, removed or committed.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Test</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm audit --json</code> and <code>--omit=dev --json</code></td><td>Automated</td><td>Claude</td><td>Main copy, fix/r15-dependencies</td><td>172 / 165, recorded above</td></tr>
+        <tr><td>Unused search, five packages</td><td>Automated (grep)</td><td>Claude</td><td>Main copy</td><td>No imports or references</td></tr>
+        <tr><td><code>npm ls @walletconnect/web3-provider --all</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Only our package.json depends on it</td></tr>
+        <tr><td>Build, click through</td><td>Manual</td><td>User</td><td></td><td>Not needed: nothing changed</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Gaps.</b> None for this phase. The raw audit JSON was kept only in the session scratchpad, by design (it's huge).</p>
+  </div>
+
+  <div class="phase" id="phase-1">
+    <h3>Phase 1: remove the five unused packages <span class="status done">Done 28 Dec 2026, committed 4cdfb17</span></h3>
+    <p><b>Built.</b> With the dev server stopped by the user (port 3002 confirmed free), ran <code>npm uninstall web3 @walletconnect/web3-provider @web3modal/wagmi next-pwa verbose</code> on <code>fix/r15-dependencies</code>. <code>package.json</code> loses exactly those five lines; <code>package-lock.json</code> goes from 2,255 to 1,360 packages. Not committed.</p>
+    <p><b>Decisions.</b></p>
+    <ol>
+      <li>Checked that the uninstall changed nothing else: compared every lockfile entry before and after. 895 entries removed, <b>0</b> remaining packages changed version, 0 moved, 0 new. The large git diff (+10,241 / −20,816 lines) is only git realigning the shorter file.</li>
+      <li><code>npm ls</code> shows <code>@emnapi/runtime</code> and <code>@img/sharp-wasm32</code> as "extraneous". Not caused by this phase: both are sharp's optional fallback packages, in the lockfile at the same versions before and after. <code>react</code> and <code>react-dom</code> "overridden" is our own <code>overrides</code> pin. Left alone.</li>
+    </ol>
+    <p><b>What the audit lost.</b></p>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>All</th><th>Shipped</th></tr></thead>
+      <tbody>
+        <tr><td>Findings</td><td class="n">172 → 89</td><td class="n">165 → 78</td></tr>
+        <tr><td>Critical</td><td class="n">13 → 7</td><td class="n">10 → 4</td></tr>
+        <tr><td>Flagged packages gone entirely</td><td class="n">83</td><td class="n">87</td></tr>
+        <tr><td>Criticals cleared</td><td colspan="2"><code>tar</code>, <code>proxy-addr</code>, <code>request</code>, <code>xmlhttprequest</code> (gone), <code>engine.io-client</code> (critical → moderate), <code>form-data</code> (critical → high)</td></tr>
+        <tr><td>Other severity drops</td><td colspan="2"><code>semver</code> high → moderate</td></tr>
+        <tr><td>Criticals left</td><td colspan="2">Shipped: <code>ethers</code>, <code>@ethersproject/signing-key</code>, <code>elliptic</code> (phase 3), <code>cross-spawn</code> (phase 3 or Q7). Dev only: <code>vitest</code>, <code>vite</code>, <code>tinypool</code> (phase 2).</td></tr>
+        <tr><td>Fix paths left (all)</td><td colspan="2">39 in range, 39 major only, 10 by updating a named package, 1 no fix</td></tr>
+      </tbody>
+    </table></div>
+    <p>The plan expected "about 35 more findings gone"; the real drop is 83 (all) and 87 (shipped), because the five packages pulled in far more old code than estimated.</p>
+    <p><b>Checks (automated, Claude).</b> <code>npx tsc --noEmit</code> clean. <code>npx vitest run</code>: 46 files, 594 tests, all pass. <code>npx eslint next.config.ts next-sitemap.config.js</code> clean. Search for the five names again: no imports, and none left in <code>node_modules</code>.</p>
+    <p><b>In plain words.</b> We deleted five old add ons that nothing on the site used. That removed 895 packages hidden underneath them and roughly half of all the security warnings, including six of the thirteen critical ones. Nothing else changed version. The site's code still compiles and every test passes; the last proof is the user's build and a click through.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Test</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Lockfile before and after comparison</td><td>Automated</td><td>Claude</td><td>Main copy, fix/r15-dependencies</td><td>Only removals</td></tr>
+        <tr><td><code>tsc --noEmit</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Pass</td></tr>
+        <tr><td><code>vitest run</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>594 of 594 pass</td></tr>
+        <tr><td>eslint on configs</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Pass</td></tr>
+        <tr><td><code>npm audit</code> (all and shipped)</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>89 / 78, recorded above</td></tr>
+        <tr><td><code>npm run build</code> (includes next-sitemap)</td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 28 Dec)</td></tr>
+        <tr><td>Click through (list below), light and dark</td><td>Manual</td><td>User</td><td>Dev server 3002</td><td class="pending">Pending</td></tr>
+        <tr><td>Phone: Add to home screen still uses site.webmanifest</td><td>Manual</td><td>User</td><td>Phone</td><td class="pending">Pending (optional)</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>User's click through.</b> Homepage; a listing details page; connect MetaMask and Phantom (AppKit window opens, connects, disconnects); buy drawer opens with USDT and with Pay with any token (Trails); list one name; My Domains; Watchlist; History; Profile wallets tab; light and dark.</p>
+    <p><b>Commit.</b> 4cdfb17 "R15 phase 1: remove five unused packages" on <code>fix/r15-dependencies</code>, <code>package.json</code> and <code>package-lock.json</code> together, no co-author line. Not pushed.</p>
+    <p><b>Gaps.</b> The user reported the build as passed; the click through and the phone check were not reported separately.</p>
+  </div>
+  <div class="phase" id="phase-2">
+    <h3>Phase 2: test tools <span class="status done">Done 28 Dec 2026, committed c09813f</span></h3>
+    <p><b>Built.</b> <code>vitest</code> 3.2.4 → <b>4.1.12</b> and <code>vite</code> 7.3.7 → <b>7.3.8</b>, both dev dependencies (<code>vite</code> is now listed directly). <code>@walletconnect/ethereum-provider</code> pinned at exactly <b>2.21.10</b> as a direct dependency. One test file typed for vitest 4: <code>src/core/services/trails/checkoutTracker.test.ts</code> (the finished handler mock is now <code>vi.fn&lt;CheckoutFinishedHandler&gt;()</code>). Nothing the site runs changed except the restored provider.</p>
+    <p><b>Why vitest 4 (Q8).</b> No 3.x clears everything. 3.2.7 fixes the vitest critical and allows vite 7.3.8, but 3.x is tied to <code>tinypool</code> 1.x (critical, fixed only in 2.1.2) and <code>@vitest/mocker</code> is fixed only in 4.1.12. Vitest 4.1.12 drops <code>tinypool</code> entirely, supports Node 22.18, and our config is tiny. The user chose 4.1.12 on 28 Dec. npm's "latest" is already vitest 5.1.2; not taken.</p>
+    <p><b>What went wrong, and how it was fixed.</b></p>
+    <ol>
+      <li><b>npm 10.9.3 crashed</b> (<code>Cannot read properties of null (reading 'edgesOut')</code> in <code>#loadPeerSet</code>). It followed vitest 4's optional peers into vite 8's optional developer tools, which point back at "any vitest", fetched vitest 5.1.2 and crashed on its browser plugin. A known npm 10 bug; it wrote nothing. Naming <code>vite@7.3.8</code> in the same command didn't help.</li>
+      <li><b>Worked around with npm 11</b> for that one command (<code>npx -y npm@11 install -D vitest@4.1.12 vite@7.3.8</code>); the installed npm stays 10.9.3. npm 11 skips package install scripts by default and listed six (<code>esbuild</code>, <code>keccak</code>, <code>bufferutil</code>, <code>utf-8-validate</code>, <code>bigint-buffer</code>, <code>unrs-resolver</code>); none of them changed version, so nothing was rebuilt.</li>
+      <li><b>npm 11 also pruned leftovers</b> npm 10 had kept: the test tool extras (<code>terser</code> and its helpers, harmless) and <b><code>@walletconnect/ethereum-provider</code> 2.21.10</b> with its subtree. That copy was only an optional peer of <code>@wagmi/connectors</code> 7.0.2, which the AppKit wagmi adapter pulls in. Wagmi's own connectors keep their 2.21.1 and Trails keeps 2.26.0, and AppKit's wallet window uses <code>@walletconnect/universal-provider</code>, so wallets were not the risk; the build was.</li>
+      <li><b>The build failed</b> as predicted: <code>ENOENT … node_modules/@walletconnect/ethereum-provider/dist/index.es.js</code>, import trace <code>useHistoryActivities.ts</code> → <code>src/config/appKit.ts</code> → <code>src/config/wagmi.ts</code> → <code>@reown/appkit-adapter-wagmi</code> → <code>@wagmi/connectors</code> (exports, <code>walletConnect.js</code>) → the provider. Every other optional import of connectors 7 (<code>@base-org/account</code>, <code>@coinbase/wallet-sdk</code>, <code>@gemini-wallet/core</code>, <code>@metamask/sdk</code>, Safe, <code>porto</code>) still resolved; only this one was missing.</li>
+      <li><b>Fixed</b> with npm 10: <code>npm install --save-exact @walletconnect/ethereum-provider@2.21.10</code>, the same version as before, now an explicit line so npm can't drop it silently again. <code>npm ls --all</code> then showed no missing or invalid dependency (only the optional storage drivers that were never installed). A few nested copies (<code>query-string</code>, <code>strict-uri-encode</code>, <code>lru-cache</code>) moved up a level; Trails' nested <code>lru-cache</code> 11.5.3 is now served by the top level 11.6.8, same major.</li>
+      <li>The dev server had been started again during the fix and showed the old error from its cache; a restart cleared it. Lesson recorded: keep it stopped for every install, as the ground rules say.</li>
+    </ol>
+    <p><b>Decisions.</b> Q8 answered: vitest 4.1.12. <code>vite</code> stays on 7.x (7.3.8), not 8. The provider pin is deliberate and belongs to the wallet stack: phase 4a should decide whether it stays once AppKit and the stray <code>@wagmi/connectors</code> 7 / <code>@wagmi/core</code> 3 are sorted.</p>
+    <p><b>What the audit lost.</b></p>
+    <div class="tablewrap"><table>
+      <thead><tr><th></th><th>All</th><th>Shipped</th></tr></thead>
+      <tbody>
+        <tr><td>Findings</td><td class="n">89 → 84</td><td class="n">78 → 78</td></tr>
+        <tr><td>Critical</td><td class="n">7 → 4</td><td class="n">4 → 4</td></tr>
+        <tr><td>Cleared</td><td colspan="2"><code>vitest</code>, <code>vite</code>, <code>tinypool</code> (critical), <code>@vitest/mocker</code> (moderate). No test tool is flagged any more.</td></tr>
+        <tr><td>Criticals left</td><td colspan="2">All shipped: <code>ethers</code>, <code>@ethersproject/signing-key</code>, <code>elliptic</code>, <code>cross-spawn</code> (phase 3, Q7)</td></tr>
+        <tr><td>Lockfile</td><td colspan="2">1,360 → 1,338 packages</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>In plain words.</b> We updated the tools that run our automated tests, which cleared the last warnings in that area. The update had to go around a bug in npm, and the newer npm used for that tidied away one old wallet file the site still loads, so the build broke. We put that file back on purpose, pinned to the exact version it was before. Nothing about how wallets or purchases work has changed.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Test</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Lockfile comparison after the npm 11 install</td><td>Automated</td><td>Claude</td><td>Main copy, fix/r15-dependencies</td><td>Found the pruned provider</td></tr>
+        <tr><td>Optional imports of <code>@wagmi/connectors</code> 7 resolve</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>All resolve after the pin</td></tr>
+        <tr><td><code>npm ls --all</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>No missing or invalid dependency</td></tr>
+        <tr><td><code>tsc --noEmit</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Pass (after the test type fix)</td></tr>
+        <tr><td><code>vitest run</code> on 4.1.12</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>594 of 594 pass</td></tr>
+        <tr><td>eslint on the changed test and <code>vitest.config.ts</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Pass</td></tr>
+        <tr><td><code>npm audit</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>84 / 78, 4 critical</td></tr>
+        <tr><td><code>npm run build</code>, first try</td><td>Manual</td><td>User</td><td>Main copy</td><td>Failed: ENOENT on the provider (above)</td></tr>
+        <tr><td><code>npm run build</code> after the pin</td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (28 Dec)</td></tr>
+        <tr><td>Wallet connect and login</td><td>Manual</td><td>User</td><td>Dev server 3002</td><td>Pass (user, 28 Dec)</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commit.</b> c09813f "R15 phase 2: vitest 4.1.12, vite 7.3.8, pin the WalletConnect provider" on <code>fix/r15-dependencies</code>: <code>package.json</code>, <code>package-lock.json</code> and the test file. No co-author line. Not pushed.</p>
+    <p><b>Gaps.</b> None blocking. The user confirmed wallet connect and login work after the pin (28 Dec). Which wallets were tried was not specified; a WalletConnect QR connection with a phone wallet is still worth one try on uat, since the pinned provider is what that connector loads.</p>
+  </div>
+
+  <div class="phase" id="phase-3">
+    <h3>Phase 3: safe single bumps <span class="status done">Done 28 Dec 2026, committed ef7c2b8, db87358, 325d99b</span></h3>
+    <p><b>Built.</b> Three separate changes on <code>fix/r15-dependencies</code>, each with its own lockfile comparison, type check, tests and audit, so each can be its own commit. Dev server stopped by the user (port 3002 confirmed free). All with the installed npm 10.9.3; no npm 11 needed.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Step</th><th>Command</th><th>Lockfile change</th><th>Audit after (all / shipped)</th></tr></thead>
+      <tbody>
+        <tr><td>3.1 axios</td><td><code>npm install axios@^1.23.0</code></td><td><code>axios</code> 1.18.0 → 1.23.0, <code>form-data</code> 4.0.5 → 4.0.7, <code>hasown</code> 2.0.2 → 2.0.4; added a nested <code>axios</code> 1.18.0 under <code>@meshconnect/node-api</code> (a Trails dependency that pins it exactly). Nothing removed.</td><td class="n">83 / 77, 4 critical</td></tr>
+        <tr><td>3.2 ethers</td><td><code>npm install --save-exact ethers@5.8.0 @ethersproject/providers@5.8.0</code></td><td>12 changed (11 in the ethers family plus top level <code>ws</code> 7.4.6 → 8.18.0), 23 removed: ethers' own nested 5.7 copies of 20 <code>@ethersproject/*</code> packages and <code>elliptic</code> 6.5.4, plus a now redundant nested <code>ws</code> under wagmi. No ethers package left on 5.7.</td><td class="n">83 / 77, 1 critical</td></tr>
+        <tr><td>3.3 cross-spawn</td><td><code>npm update cross-spawn</code></td><td><code>cross-spawn</code> 7.0.6 → 7.1.2 only; <code>package.json</code> unchanged</td><td class="n">82 / 76, <b>0 critical</b></td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Decisions.</b></p>
+    <ol>
+      <li><b><code>@ethersproject/providers</code> moved with ethers.</b> The plan only named <code>ethers</code>, but <code>package.json</code> also pins <code>@ethersproject/providers</code> 5.7.2 directly (used by <code>pages/initProvider.tsx</code> and <code>useHistoryActivities.ts</code>). Moving only ethers would have left two providers versions. Both stay pinned exactly.</li>
+      <li><b><code>ws</code> 7 → 8 at the top level</b> came with providers 5.8.0 (its websocket library). <code>npm ls --all</code> shows no missing or invalid dependency afterwards.</li>
+      <li><b>Q7 settled: <code>env-cmd</code> stays on 10.</b> The <code>cross-spawn</code> fix (7.1.2) is inside the ranges <code>env-cmd</code> 10 (<code>^7.0.0</code>) and <code>eslint</code> 9 (<code>^7.0.6</code>) already accept, so no major update was needed. The three findings were Windows only command injection issues in a build tool.</li>
+      <li>The <code>axios</code> finding that remains is only Trails' nested 1.18.0 copy (waiting on the vendor, phase 5).</li>
+    </ol>
+    <p><b>What is left from the ethers family.</b> <code>ethers</code> and <code>@ethersproject/providers</code> moderate, <code>@ethersproject/signing-key</code> and <code>elliptic</code> low. These are the 5.x line's remaining advisories; clearing them means ethers 6, a separate project (not planned). No code signs with a raw private key, so the real risk is low.</p>
+    <p><b>Checks (automated, Claude).</b> After each step: <code>npx tsc --noEmit</code> clean, <code>npx vitest run</code> 594 of 594, lockfile compared entry by entry. After step 3.2: <code>npm ls --all</code> clean. After step 3.3: eslint on <code>next.config.ts</code> clean.</p>
+    <p><b>In plain words.</b> We updated three things to newer versions in the same family: the library the site uses to call our backend (axios), the library that talks to wallets and the blockchain (ethers), and a small build helper. The blockchain library used to carry its own older copies of twenty pieces inside it; now it uses the newer shared ones. That took away every critical warning: none are left.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Test</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Lockfile comparison after each step</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Only the changes listed above</td></tr>
+        <tr><td><code>tsc --noEmit</code> after each step</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Pass</td></tr>
+        <tr><td><code>vitest run</code> after each step</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>594 of 594</td></tr>
+        <tr><td><code>npm ls --all</code></td><td>Automated</td><td>Claude</td><td>Main copy</td><td>No missing or invalid</td></tr>
+        <tr><td><code>npm audit</code> after each step</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>83/77 → 83/77 → 82/76; critical 4 → 4 → 1 → 0</td></tr>
+        <tr><td><code>npm run build</code></td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 28 Dec)</td></tr>
+        <tr><td>Listing: sign the Seaport order</td><td>Manual</td><td>User</td><td>Dev server or stage</td><td>Pass (user, 28 Dec)</td></tr>
+        <tr><td>Delist</td><td>Manual</td><td>User</td><td>Dev server or stage</td><td>Pass (user, 28 Dec)</td></tr>
+        <tr><td>Buy with USDT (cheap name)</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">Pending</td></tr>
+        <tr><td>Buy with Pay with any token (Trails)</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">Pending</td></tr>
+        <tr><td>Take control on one name</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">Pending</td></tr>
+        <tr><td>History loads (uses the providers package directly)</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 28 Dec)</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commits.</b> Three on <code>fix/r15-dependencies</code>, each holding only its own step (restored from the saved states): ef7c2b8 "R15 phase 3.1: axios ^1.23.0", db87358 "R15 phase 3.2: ethers and @ethersproject/providers 5.8.0", 325d99b "R15 phase 3.3: cross-spawn 7.1.2". No co-author line. Not pushed. Working files and node_modules match the final state; <code>npm ls</code> clean.</p>
+    <p><b>Gaps.</b> USDT buy, Trails buy and take control are stage tests: they wait for the branch to be pushed and deployed.</p>
+  </div>
+
+  <div class="phase" id="phase-4a">
+    <h3>Phase 4a: wallet stack investigation <span class="status done">Done 28 Dec 2026; option D chosen 29 Dec</span></h3>
+    <p><b>Built.</b> Nothing installed in the project. Mapped every copy of the wallet packages, read the peer requirements of each candidate version, compared Trails 0.20.0 and 0.22.0 type definitions, and simulated four candidate sets with <code>npm install --package-lock-only</code> on copies of <code>package.json</code> and the lockfile in the session scratchpad, then audited each.</p>
+
+    <h3>Finding 1: two copies of the wagmi core today</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Package</th><th>Copy used by wagmi 2.19.5 (our hooks)</th><th>Copy used by AppKit's wagmi adapter</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td><code>@wagmi/core</code></td><td>2.22.1 (nested under wagmi)</td><td><b>3.0.0</b> (top level)</td><td>The adapter asks for <code>@wagmi/core &gt;=2.21.2</code> as a peer; npm picks the newest, a new major.</td></tr>
+        <tr><td><code>@wagmi/connectors</code></td><td>6.2.0 (nested under wagmi)</td><td><b>7.0.2</b> (top level)</td><td>Optional dependency <code>&gt;=5.9.9</code>; same effect.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Our config is created by <code>WagmiAdapter</code> (<code>src/config/wagmi.ts</code>, so with core 3.0.0) and handed to wagmi 2's <code>WagmiProvider</code> in <code>pages/_app.tsx</code>; our 16 files with wagmi hooks run on core 2.22.1. It type checks and works today, but it is the same split that broke on 21 Dec (<code>audit-fixes-progress.html</code>: AppKit 1.8.24 brought a newer core, <code>_app.tsx</code> stopped type checking). Connectors 7 is also why phase 2 needed the <code>@walletconnect/ethereum-provider</code> 2.21.10 pin.</p>
+
+    <h3>Finding 2: none of the candidate sets lowers the audit</h3>
+    <p>All four simulations stay at <b>82 findings, 0 critical</b> (76 shipped), with no finding cleared and none added. Reason: <code>wagmi</code> 2.19.5 (already the newest 2.x) pins <code>@wagmi/connectors</code> 6.2.0, which pins <code>@walletconnect/ethereum-provider</code> 2.21.1, which carries AppKit 1.7.8, WalletConnect 2.21.0 and <code>viem</code> 2.23.2. Those pinned copies (and the vulnerable <code>ws</code>, <code>zod</code>, <code>uuid</code>, <code>query-string</code>, <code>es-toolkit</code> inside them) hold most of the 35 wallet stack findings. Only wagmi 3 replaces them (npm's own suggestion is "wagmi@3.7.12, major"), which is out of scope (plan §0 rule 7). So phase 4's value is structural, not the audit count.</p>
+
+    <h3>Finding 3: Trails 0.22.0 fits (Q5)</h3>
+    <p><code>0xtrails</code> 0.22.0 (24 Nov) and <code>@0xtrails/adapter-wagmi</code> 0.21.0 (16 Nov) have the same peer ranges as 0.20.0 (<code>viem ^2.56.7</code>, <code>wagmi ^2.19.0 || ^3.2.0</code>, react-query). No changelog or repository link is published. We use only <code>Pay</code>, <code>custom()</code> and <code>wagmiAdapter</code>: their type definitions are identical (same 40 widget props, same <code>BuildCustomParams</code>, same callbacks including <code>onQuote</code>'s <code>intentId</code>). It clears no audit finding: <code>@0xtrails/adapter-wagmi</code> and <code>@0xtrails/wallet</code> still have "no fix".</p>
+
+    <h3>The options</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Option</th><th>What changes</th><th>Result (simulated)</th><th>Risk</th></tr></thead>
+      <tbody>
+        <tr><td><b>D. Align the core only (recommended)</b></td><td>Pin <code>@wagmi/core</code> 2.22.1 and <code>@wagmi/connectors</code> 6.2.0 (exactly wagmi 2.19.5's own). Remove the <code>@walletconnect/ethereum-provider</code> 2.21.10 pin. AppKit, viem, Trails untouched.</td><td>One core, one connectors, the WalletConnect provider becomes wagmi's own 2.21.1 (shared). 1,316 → 1,227 packages. Audit 82, 0 critical.</td><td>Lowest. The adapter now runs on the same core as our hooks, which is what its <code>&gt;=2.21.2</code> range allows. Wallet connect, sign and network switch need retesting.</td></tr>
+        <tr><td>C. Full set</td><td>D plus AppKit and both adapters 1.8.24, <code>viem</code> 2.58.15, Trails 0.22.0 and adapter 0.21.0.</td><td>Same single core. 1,316 → 1,235 packages. Audit 82, 0 critical. 61 versions change.</td><td>Medium. Latest 1.x fixes from Reown and Trails, but more moving parts; Trails changes are unknown beyond the unchanged API. Needs the full 4c checklist on stage.</td></tr>
+        <tr><td>A / B</td><td>Like C, but keeping the provider pin (B with Trails, A without)</td><td>Audit 82; leaves an extra provider copy</td><td>No reason to prefer over C or D.</td></tr>
+        <tr><td>Skip phase 4</td><td>Nothing</td><td>Audit 82</td><td>The two core split stays; the next AppKit update may break like 21 Dec.</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Recommendation.</b> D now: it removes the real hazard (two cores) with the smallest change and drops a workaround from phase 2. Leave AppKit 1.8.24, viem 2.58 and Trails 0.22 for when a bug fix or feature needs them; with the core pinned, a later AppKit update can no longer drag in a second core. Record wagmi 3 (with AppKit 2) as the project that would clear most remaining wallet findings.</p>
+    <p><b>Phase 4b for D</b> would be one command with the dev server stopped: <code>npm uninstall @walletconnect/ethereum-provider</code> then <code>npm install --save-exact @wagmi/core@2.22.1 @wagmi/connectors@6.2.0</code>, then <code>npm ls @wagmi/core --all</code> (one copy), type check (<code>_app.tsx</code>, <code>src/config/wagmi.ts</code>, <code>src/config/appKit.ts</code>), tests, audit, and the user's build. Phase 4c: connect and disconnect MetaMask, Phantom, WalletConnect by QR, Coinbase Wallet; switch across the five chains; list, delist, buy with USDT and Trails; take control; Profile link wallet; History.</p>
+    <p><b>In plain words.</b> The site's wallet code currently runs on two different versions of the same core library at once: it works, but it's the exact situation that broke things on 21 Dec. We can make it use one version by naming it ourselves. None of the options lowers the number of warnings, because most wallet warnings live inside wagmi 2's own fixed copies and only the much bigger wagmi 3 upgrade would remove them.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Copies of wagmi, core, connectors, viem, AppKit, WalletConnect, Trails</td><td>Automated</td><td>Claude</td><td>Project lockfile</td><td>Two cores, two connectors (above)</td></tr>
+        <tr><td>Peer requirements of every candidate</td><td>Automated (<code>npm view</code>)</td><td>Claude</td><td>Registry</td><td>All fit</td></tr>
+        <tr><td>Trails 0.20 vs 0.22 types for <code>Pay</code>, <code>custom</code>, callbacks</td><td>Automated</td><td>Claude</td><td>Unpacked package in scratchpad</td><td>Identical</td></tr>
+        <tr><td>Simulated sets A, B, C, D with audit</td><td>Automated</td><td>Claude</td><td>Scratchpad copies only</td><td>All 82 / 0 critical</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Decision (29 Dec).</b> The user chose <b>option D, small fix only</b>, after a plain explanation (two versions of the wallet core; one shared version fixes it; no change to the warning count). AppKit, viem and Trails stay as they are.</p>
+    <p><b>Gaps.</b> Simulations check resolution and audit only; the type check and the build happen in 4b on the real install.</p>
+  </div>
+
+  <div class="phase" id="phase-4b">
+    <h3>Phase 4b: one wagmi core (option D) <span class="status done">Done 29 Dec 2026, committed 1fc1e08</span></h3>
+    <p><b>Built.</b> With the dev server stopped (port 3002 confirmed free), using the installed npm 10.9.3: <code>npm uninstall @walletconnect/ethereum-provider</code>, then <code>npm install --save-exact @wagmi/core@2.22.1 @wagmi/connectors@6.2.0</code>. <code>package.json</code>: the provider pin from phase 2 is gone; <code>@wagmi/core</code> 2.22.1 and <code>@wagmi/connectors</code> 6.2.0 are new exact lines (the same versions wagmi 2.19.5 uses inside). The resulting lockfile is byte for byte identical to simulation D from phase 4a. 1,316 → 1,227 packages.</p>
+    <p><b>Checks (automated, Claude).</b></p>
+    <ol>
+      <li><code>npm ls @wagmi/core @wagmi/connectors</code>: <b>one copy each</b> (2.22.1 and 6.2.0), shared by wagmi and AppKit's wagmi adapter. The stray core 3.0.0 and connectors 7.0.2 are gone. <code>wagmi</code> stays 2.19.5.</li>
+      <li>Every optional import of <code>@wagmi/connectors</code> resolves, including <code>@walletconnect/ethereum-provider</code> (now wagmi's own 2.21.1): the phase 2 build failure can't come back.</li>
+      <li><code>npm ls --all</code>: no missing or invalid dependency.</li>
+      <li><code>npx tsc --noEmit</code> clean (covers <code>pages/_app.tsx</code>, <code>src/config/wagmi.ts</code>, <code>src/config/appKit.ts</code>, the 21 Dec break point). <code>npx vitest run</code> 594 of 594.</li>
+      <li><code>npm audit</code>: 82 / 76, 0 critical, unchanged as phase 4a predicted.</li>
+    </ol>
+    <p><b>In plain words.</b> The wallet code now uses one version of its core library everywhere instead of two, and a workaround we added in phase 2 is no longer needed. The warning count doesn't change; that was expected. What's left is to build and try the wallet features.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Phase 4c check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run build</code></td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Connect and disconnect MetaMask</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Connect Phantom (Solana) on Profile, link wallet</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>WalletConnect by QR with a phone wallet</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Coinbase Wallet (if available)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Optional</td></tr>
+        <tr><td>Switch network across the five chains</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Login with wallet</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>List and delist one name</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Buy with USDT, buy with Trails</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">After push</td></tr>
+        <tr><td>Take control (ENS v1 or SPACE ID)</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">After push</td></tr>
+        <tr><td>History loads</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commit.</b> 1fc1e08 "R15 phase 4: one wagmi core (pin @wagmi/core 2.22.1, connectors 6.2.0)" on <code>fix/r15-dependencies</code>, <code>package.json</code> and <code>package-lock.json</code>. No co-author line. Not pushed.</p>
+    <p><b>Rollback.</b> One commit; <code>git revert</code> brings back the two core setup and the provider pin, then <code>npm ci</code>.</p>
+    <p><b>Gaps.</b> The user reported the build as passed; the local wallet checks above (MetaMask, Phantom, WalletConnect QR, network switch, login, list and delist, History) were not reported. They, and the stage checks, should run before this branch merges into uat.</p>
+  </div>
+
+  <div class="phase" id="phase-5">
+    <h3>Phase 5: vendor re-check and a message for the team lead <span class="status done">Done 29 Dec 2026</span></h3>
+    <p><b>Built.</b> Only the vendor table, because the routine part was dropped (Q6). Each package was checked again on the registry today. Nothing was installed or changed; no commit.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Item</th><th>We have</th><th>Newest today</th><th>Why we can't fix it</th><th>What would fix it</th></tr></thead>
+      <tbody>
+        <tr><td><code>@0xtrails/adapter-wagmi</code>, <code>@0xtrails/wallet</code></td><td>0.20.0</td><td>0.21.0</td><td>Old WalletConnect bundled inside; npm says no fix. 0.21 clears nothing (phase 4a simulation).</td><td>A new Trails release</td></tr>
+        <tr><td>Trails' nested <code>axios</code> (via <code>@meshconnect/node-api</code>)</td><td>1.18.0</td><td>Mesh 2.0.29 still locks 1.18.0</td><td>Locked inside the vendor package; our own axios is 1.23 since phase 3.</td><td>Mesh or Trails release</td></tr>
+        <tr><td><code>0xtrails</code></td><td>0.20.0</td><td>0.22.0</td><td>Carries the two items above. npm's only "fix" is going back to 0.17.1.</td><td>A new Trails release</td></tr>
+        <tr><td>Old wallet libraries inside wagmi 2 (<code>@wagmi/connectors</code>, <code>uuid</code>, AppKit and viem copies)</td><td>wagmi 2.19.5</td><td>wagmi 3.7.12, AppKit 2.0.0</td><td>wagmi 2 pins them; npm's fix is connectors 8.2.5, which needs wagmi 3.</td><td>wagmi 3 + AppKit 2 upgrade (own project)</td></tr>
+        <tr><td><code>next</code> and its <code>postcss</code></td><td>15.5.31</td><td>16.5.3</td><td>Next 15 ships the flagged postcss.</td><td>Next 16 (major upgrade)</td></tr>
+        <tr><td><code>ethers</code>, <code>@ethersproject/providers</code> (<code>elliptic</code>, <code>ws</code>)</td><td>5.8.0</td><td>6.18.0</td><td>5.8.0 is the last ethers 5; the flags are in its own parts.</td><td>ethers 6 (code changes)</td></tr>
+        <tr><td><code>cookies-next</code> (old <code>cookie</code>)</td><td>2.1.1</td><td>6.x</td><td>Low severity; fix is a major bump.</td><td>Major bump, small project</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Message for the team lead</b> (also in <code>r15-status-update.html</code>):</p>
+    <div class="callout info"><p>Hi sir,</p>
+<p>A quick update on R15, the npm package audit from the 14 Dec review. It's done on the branch <code>fix/r15-dependencies</code> (6 commits, pushed, PR into uat next).</p>
+<p><b>What changed:</b> I removed 5 packages we don't use and updated the test tools, axios, ethers (5.8.0) and the wallet core. Warnings went from 172 to 82, critical ones from 13 to 0, and the project now installs 1,227 packages instead of 2,255. The build passes and all 594 tests pass.</p>
+<p><b>What's left</b> (82, none critical) can't be fixed with a small update:</p>
+<ol>
+  <li><b>Trails:</b> their wallet adapter bundles an old WalletConnect and an old axios. Their newest version (0.22) doesn't fix it either, so only Trails can. Should we ask them?</li>
+  <li><b>wagmi 2</b> keeps old copies of WalletConnect, AppKit and viem inside it. The fix is moving to wagmi 3 and AppKit 2, which is its own project.</li>
+  <li><b>Next.js 15:</b> the flagged postcss is fixed only in Next 16.</li>
+  <li><b>ethers 5:</b> fixed only in ethers 6, which needs code changes.</li>
+</ol>
+<p><b>Next from my side:</b> wallet checks on localhost, then a PR into uat and the stage tests (USDT buy, Trails buy, take control).</p>
+<p>Could you tell me which of these four you'd like us to pick up, and when?</p>
+</div>
+    <p><b>In plain words.</b> The warnings left over live inside other companies' packages or need big upgrades. No small update fixes any of them today, so the message asks the team lead which of them to take up and when.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm view</code> newest versions of every vendor package</td><td>Automated</td><td>Claude</td><td>Registry</td><td>Table above</td></tr>
+        <tr><td><code>npm audit</code> by direct package with fix hints</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>82 / 76, 0 critical, no compatible fix left</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Gaps.</b> Trails 0.22 was simulated in phase 4a, not again today; the registry shows no newer Trails since then.</p>
+  </div>
+
+  <div class="phase" id="phase-6">
+    <h3>Phase 6: wrap up <span class="status done">Done 29 Dec 2026</span></h3>
+    <p><b>Built.</b> R15 row in <code>marketplace-audit-14dec.html</code> updated (what was fixed, 172 → 82, 13 → 0 critical, what's left, commits). New section 15 "What we did" in <code>r15-dependency-audit-explained.html</code>. Short status page for the team lead: <code>r15-status-update.html</code>, with the phase 5 message inside. Memory updated. Not synced to the Desktop backup (not asked). Docs only, no code, no commit.</p>
+    <p><b>Still open.</b> Phase 4 local wallet checks, push <code>fix/r15-dependencies</code> and a PR into uat, stage tests (USDT buy, Trails buy, take control).</p>
+  </div>
+
+</section>
+
+</main>
+</div>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

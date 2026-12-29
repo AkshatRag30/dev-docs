@@ -98,6 +98,7 @@
     <li><a href="#notes">Practical notes</a></li>
     <li><a href="#data">The raw data</a></li>
     <li><a href="#gloss">Word list</a></li>
+    <li><a href="#done">What we did (28 and 29 Dec)</a></li>
   </ol>
 </nav>
 
@@ -412,7 +413,27 @@
   <dt>Private key</dt><dd>The secret that controls a wallet. Ours never touch it; it stays inside the user's wallet app.</dd>
 </dl>
 
-<p class="muted" style="margin-top:48px">Related: <code>marketplace-audit-14dec.html</code> (R15 row), <code>audit-fixes-progress.html</code> (phase 1, 21 Dec numbers), <code>audit-fixes-explained.html</code> (phase 1 explained). Not started yet: a phased R15 plan with prompts, when you decide.</p>
+<!-- ============================================================ -->
+<h2 id="done">15. What we did (28 and 29 Dec)</h2>
+<p>All work is on the branch <code>fix/r15-dependencies</code>, one commit per step, not pushed yet.</p>
+<ol>
+  <li><strong>Group 1, unused packages:</strong> removed <code>web3</code>, <code>@walletconnect/web3-provider</code>, <code>@web3modal/wagmi</code>, <code>next-pwa</code> and <code>verbose</code>. This alone took the findings from 172 to 89 (4cdfb17).</li>
+  <li><strong>Groups 2 and 3, test and build tools:</strong> vitest 4.1.12 with vite 7.3.8 (c09813f), and cross-spawn 7.1.2 under env-cmd (325d99b).</li>
+  <li><strong>Safe single updates:</strong> axios 1.23 (ef7c2b8), ethers and its providers 5.8.0 (db87358). After this, zero critical findings.</li>
+  <li><strong>Group 4, wallet libraries:</strong> the wallet code was running on two copies of the wagmi core, the same thing that broke on 21 Dec. We pinned one copy (core 2.22.1, connectors 6.2.0) so it can't split again (1fc1e08). This didn't change the count, as expected.</li>
+  <li><strong>Group 5, no fix yet:</strong> re-checked on 29 Dec. Still nothing to install.</li>
+</ol>
+<table>
+  <tr><th></th><th>Before</th><th>After</th></tr>
+  <tr><td>Packages in the lockfile</td><td>2,255</td><td>1,227</td></tr>
+  <tr><td>All findings</td><td>172</td><td>82</td></tr>
+  <tr><td>Shipped findings</td><td>165</td><td>76</td></tr>
+  <tr><td>Critical</td><td>13</td><td>0</td></tr>
+  <tr><td>High</td><td>85</td><td>44</td></tr>
+</table>
+<p><strong>What's left and why.</strong> The remaining 82 live inside Trails' packages (only Trails can fix them), inside wagmi 2 (needs the wagmi 3 upgrade), in Next 15's postcss (needs Next 16) and in ethers 5 (needs ethers 6). Each of those is a bigger project for the team lead to schedule. Details in <code>r15-progress.html</code>; a short summary for the team lead in <code>r15-status-update.html</code>.</p>
+
+<p class="muted" style="margin-top:48px">Related: <code>marketplace-audit-14dec.html</code> (R15 row), <code>audit-fixes-progress.html</code> (phase 1, 21 Dec numbers), <code>audit-fixes-explained.html</code> (phase 1 explained). Plan: <code>r15-plan.md</code>. Progress: <code>r15-progress.html</code>. Status for the team lead: <code>r15-status-update.html</code>.</p>
 
 </div>
 <script>

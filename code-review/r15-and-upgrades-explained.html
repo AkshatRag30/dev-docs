@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R15 and the upgrades, explained</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; } h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; } .callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+.callout.info { background: var(--accent-soft); } .callout.info b:first-child { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.pending { color: var(--muted); font-style: italic; }
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.done { background: var(--ok-soft); color: var(--ok); }
+.status.next { background: var(--warn-soft); color: var(--warn); }
+.status.wait { background: var(--sunk); color: var(--muted); }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.phase h3 { margin: 0; }
+.phase p, .phase ul, .phase ol { margin: 0; max-width: 72ch; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+@media (max-width: 560px) { .themebtn { position: static; margin-top: 16px; } }
+section h3 { margin-top: 18px; }
+.callout ol { margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">For you · read once, top to bottom · 28 and 29 Dec 2026</p>
+  <h1>Everything we did on R15 and the upgrades, explained</h1>
+  <p class="lede">Three branches, ten commits, from 172 security warnings down to 79 and 71, no critical ones left, and three big libraries moved to their newest versions. This page tells the whole story in easy words: what each step did, why, what went wrong, where we had to stop and think again, and what's left.</p>
+  <div class="meta">
+    <span class="chip">fix/r15-dependencies · 6 commits · pushed</span>
+    <span class="chip">fix/wagmi3-appkit2 · R15 + 2 commits · pushed</span>
+    <span class="chip">fix/next16 · R15 + 2 commits · pushed</span>
+    <span class="chip">No PR opened yet</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#minute">1. The whole thing in one minute</a></li>
+    <li><a href="#words">2. Words you need</a></li>
+    <li><a href="#start">3. Where we started</a></li>
+    <li><a href="#rules">4. The ground rules we kept</a></li>
+    <li><a href="#r15">5. Branch 1: R15</a></li>
+    <li><a href="#mohit">6. Mohit sir's reply</a></li>
+    <li><a href="#plan">7. Planning the upgrades</a></li>
+    <li><a href="#wagmi">8. Branch 2: wagmi 3 + AppKit 2</a></li>
+    <li><a href="#next">9. Branch 3: Next 16</a></li>
+    <li><a href="#rethink">10. Every time we stopped and rethought</a></li>
+    <li><a href="#numbers">11. All the numbers</a></li>
+    <li><a href="#branches">12. How the three branches fit</a></li>
+    <li><a href="#left">13. What's left</a></li>
+    <li><a href="#files">14. Where everything is written</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="minute">
+  <span class="num">1</span>
+  <h2>The whole thing in one minute</h2>
+  <p>On 14 Dec a website audit listed item <b>R15: "no dependency audit"</b>. It meant nobody had checked the outside code libraries our site uses for known security holes. When we checked, npm reported <b>172 warnings, 13 of them critical</b>, across <b>2,255 installed packages</b>.</p>
+  <p>Over 28 and 29 Dec we fixed it in small, safe steps on the branch <code>fix/r15-dependencies</code>:</p>
+  <ol>
+    <li>Removed five old packages the site didn't use at all. This alone halved the warnings.</li>
+    <li>Updated the test tools.</li>
+    <li>Updated axios, ethers and one build helper. That cleared the last critical warning.</li>
+    <li>Made the wallet code use one copy of its core library instead of two (the problem that broke wallets on 21 Dec).</li>
+  </ol>
+  <p>Result: <b>82 warnings, 0 critical, 1,227 packages</b>. We sent Mohit sir a short status page with a message.</p>
+  <p>He replied asking for three bigger upgrades: <b>wagmi 3 with AppKit 2</b> (the wallet libraries) on one branch, and <b>Next.js 16</b> on its own branch. We checked his four questions, wrote a plan, answered seven questions together, and built both:</p>
+  <ol>
+    <li><code>fix/wagmi3-appkit2</code>: wallet libraries upgraded, still one core copy, 71 warnings. Plus one extra fix for a new server log error.</li>
+    <li><code>fix/next16</code>: Next 16, now building with the new Turbopack tool, 79 warnings.</li>
+  </ol>
+  <p>All three branches are pushed. No PR yet. Stage deploys from uat, so stage testing comes after each PR merges, one at a time: wagmi 3 first, then Next 16.</p>
+</section>
+
+<!-- 2 -->
+<section id="words">
+  <span class="num">2</span>
+  <h2>Words you need</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Word</th><th>What it means here</th></tr></thead>
+    <tbody>
+      <tr><td><b>Package</b></td><td>Ready made code from someone else that our site reuses (for example wagmi, Next.js, axios). One package often brings many other packages with it.</td></tr>
+      <tr><td><b>package.json</b></td><td>The list of packages <i>we chose</i>, with the versions we accept.</td></tr>
+      <tr><td><b>package-lock.json (lockfile)</b></td><td>The exact list of <i>every</i> package actually installed, including all the hidden ones, so every computer installs the same versions.</td></tr>
+      <tr><td><b>node_modules</b></td><td>The folder where all installed packages live on your computer.</td></tr>
+      <tr><td><b>npm audit</b></td><td>The command that compares our packages with a public list of known security holes. Each flagged package is one <b>warning</b> (a "finding").</td></tr>
+      <tr><td><b>Critical / high / moderate / low</b></td><td>How serious a hole is in general. It says nothing about whether our site actually uses the weak part.</td></tr>
+      <tr><td><b>Shipped</b></td><td>Packages that end up in the live site. The rest are <b>dev</b> packages, only used on a developer's computer (tests, lint).</td></tr>
+      <tr><td><b>Version numbers</b></td><td>Three whole numbers, like 20.18.0: major . minor . patch. Compared one part at a time: 20.18 is <i>newer</i> than 20.9, because 18 is bigger than 9. A major change may break things; minor and patch shouldn't.</td></tr>
+      <tr><td><b>Peer dependency</b></td><td>"I need this package too, but you install it." Used when two packages must share one copy, like AppKit's adapter and wagmi.</td></tr>
+      <tr><td><b>Optional peer</b></td><td>"I can use this if you install it." wagmi 3 made every wallet library (MetaMask, Coinbase, WalletConnect…) optional like this.</td></tr>
+      <tr><td><b>wagmi</b></td><td>The library our React code uses to talk to wallets (address, switch chain, sign message).</td></tr>
+      <tr><td><b>wagmi core / connectors</b></td><td>The engine under wagmi, and the pieces that know each wallet type. There must be <b>one copy</b> of each, or wallet state splits in two.</td></tr>
+      <tr><td><b>AppKit (Reown)</b></td><td>The "Connect wallet" window. Its <b>wagmi adapter</b> connects it to wagmi.</td></tr>
+      <tr><td><b>Trails</b></td><td>The "Pay with any token" checkout. It brings its own copies of some wallet libraries inside.</td></tr>
+      <tr><td><b>npm 10 / npm 11</b></td><td>Two versions of the install tool. Your computer has npm 10. Twice we borrowed npm 11 for one command (<code>npx -y npm@11 …</code>) because npm 10 couldn't work out the packages.</td></tr>
+      <tr><td><b>Simulation</b></td><td>Running the install on <i>copies</i> of package.json and the lockfile in a scratch folder (<code>--package-lock-only</code>), to see the result without touching the project.</td></tr>
+      <tr><td><b>Server side rendering (SSR)</b></td><td>Next builds each page on the server first, then the browser takes over. Code that runs during rendering also runs on the server, where there is no browser and no wallet.</td></tr>
+      <tr><td><b>webpack / Turbopack</b></td><td>The tools that turn our code into the website files. Next 15 used webpack; Next 16 uses the newer, faster Turbopack by default.</td></tr>
+      <tr><td><b>Lint</b></td><td>An automatic code style and mistake checker (eslint).</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 3 -->
+<section id="start">
+  <span class="num">3</span>
+  <h2>Where we started</h2>
+  <ul>
+    <li>Audit item R15 (14 Dec audit page): "no dependency audit of ethers, wagmi and AppKit".</li>
+    <li>On 24 Dec we ran the first check and wrote a plain explainer (<code>r15-dependency-audit-explained.html</code>) and a plan (<code>r15-plan.md</code>) with eight open questions.</li>
+    <li>Starting numbers: <b>172 warnings</b> (165 shipped), <b>13 critical</b> (10 shipped), <b>2,255 packages</b>.</li>
+    <li>We sorted the warnings into five groups: packages we don't use; test tools; build tools; the wallet libraries; and things only an outside company can fix.</li>
+  </ul>
+  <p><b>The eight questions and your answers (28 Dec):</b></p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Q</th><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Q1</td><td>New branch from uat?</td><td>Yes, <code>fix/r15-dependencies</code> from uat 82d189f</td></tr>
+      <tr><td>Q2</td><td>Who runs installs?</td><td>Claude, but only after you stop the dev server</td></tr>
+      <tr><td>Q3</td><td>Remove next-pwa?</td><td>Yes</td></tr>
+      <tr><td>Q4</td><td>AppKit 1.x or 2?</td><td>Stay on 1.x (for R15)</td></tr>
+      <tr><td>Q5</td><td>Upgrade Trails?</td><td>No, stays 0.20.0</td></tr>
+      <tr><td>Q6</td><td>Monthly audit routine, DevOps note?</td><td>Neither for now</td></tr>
+      <tr><td>Q7</td><td>env-cmd version?</td><td>Leave it on 10 (its helper cross-spawn can be updated alone)</td></tr>
+      <tr><td>Q8</td><td>Which vitest?</td><td>4.1.12</td></tr>
+    </tbody>
+  </table></div>
+  <p>Before starting, you asked whether removing <code>@walletconnect/web3-provider</code> was okay. Yes: nothing in our code imported it; it was the old WalletConnect version 1 library.</p>
+</section>
+
+<!-- 4 -->
+<section id="rules">
+  <span class="num">4</span>
+  <h2>The ground rules we kept the whole time</h2>
+  <ol>
+    <li><b>One change at a time.</b> So if something breaks, we know which change did it.</li>
+    <li><b>Never a blanket <code>npm audit fix</code>.</b> It would change many packages at once, including major versions.</li>
+    <li><b>Installs only with the dev server stopped.</b> A running server reads files while npm rewrites them.</li>
+    <li><b>Claude never builds or starts the site.</b> You run <code>npm run build</code> and the dev server; Claude runs the type check (tsc), the 594 tests (vitest), lint and the audit.</li>
+    <li><b>Simulate first</b> on scratch copies whenever the result was uncertain.</li>
+    <li><b>One commit per phase,</b> package.json and package-lock.json together, only when you say so, never with a Claude co-author line.</li>
+    <li><b>Write everything down:</b> each branch has a progress page with numbers before and after, and a testing table for every phase.</li>
+  </ol>
+</section>
+
+<!-- 5 -->
+<section id="r15">
+  <span class="num">5</span>
+  <h2>Branch 1: <code>fix/r15-dependencies</code> (R15 itself)</h2>
+
+  <h3>Phase 0: get ready (28 Dec)</h3>
+  <p>Created the branch from uat, recorded the starting numbers, created <code>r15-progress.html</code>, asked the questions above. No installs.</p>
+
+  <h3>Phase 1: remove five unused packages · commit <code>4cdfb17</code></h3>
+  <p><b>What:</b> removed <code>web3</code>, <code>@walletconnect/web3-provider</code>, <code>@web3modal/wagmi</code>, <code>next-pwa</code> and <code>verbose</code>. We first searched the whole code: nothing imported any of them.</p>
+  <p><b>Why it helped so much:</b> these five dragged in <b>895 hidden packages</b>, many of them old. Removing them took the lockfile from 2,255 to 1,360 packages.</p>
+  <p><b>Result:</b> 172 → <b>89</b> warnings, critical 13 → <b>7</b>. Six criticals disappeared (tar, proxy-addr, request, xmlhttprequest, and two others dropped below critical). We also checked that no remaining package changed version: only removals.</p>
+  <p><b>Tested:</b> tsc, 594 tests, your build.</p>
+
+  <h3>Phase 2: test tools · commit <code>c09813f</code></h3>
+  <p><b>What:</b> vitest 3.2.4 → <b>4.1.12</b> and vite 7.3.7 → <b>7.3.8</b>. Version 4 was needed because no vitest 3 cleared all of its flagged parts (Q8).</p>
+  <p><b>What went wrong (stop and rethink #1):</b></p>
+  <ol>
+    <li>npm 10 <b>crashed</b> ("Cannot read properties of null (reading 'edgesOut')"). It followed vitest's optional extras into vite 8, then back to vitest 5, and fell over. A known npm 10 bug.</li>
+    <li>We used <b>npm 11 for just that one command</b>. It worked, but npm 11 also tidies up "leftover" packages, and it removed the WalletConnect provider that the wallet code loads on demand.</li>
+    <li>Your build failed: <code>ENOENT … @walletconnect/ethereum-provider/dist/index.es.js</code>. We traced it (History page → appKit config → wagmi config → AppKit adapter → wagmi connectors → the missing provider) and put the provider back as an <b>exact, named line</b> in package.json, so npm can't drop it silently again.</li>
+    <li>The dev server showed the old error from its cache until restarted. Lesson: keep it stopped during installs.</li>
+  </ol>
+  <p><b>One code change:</b> a test file (<code>checkoutTracker.test.ts</code>) needed a typed mock, because vitest 4 is stricter about types.</p>
+  <p><b>Result:</b> 84 warnings, critical 7 → <b>4</b>. No test tool flagged any more. You checked wallet connect and login.</p>
+
+  <h3>Phase 3: three small updates · commits <code>ef7c2b8</code>, <code>db87358</code>, <code>325d99b</code></h3>
+  <ol>
+    <li><b>axios</b> 1.18 → 1.23: our own copy had prototype pollution holes. (Trails keeps its own old axios inside; we can't touch that.)</li>
+    <li><b>ethers</b> and its providers 5.7 → <b>5.8.0</b>: this removed 20 old nested ethers parts and the old <code>elliptic</code> copy. Critical down to 1.</li>
+    <li><b>cross-spawn</b> 7.0.6 → 7.1.2: a helper under env-cmd. Critical down to <b>0</b>.</li>
+  </ol>
+  <p>Each one was its own commit, with its own checks. <b>Result: 82 warnings, 0 critical.</b> You checked list, delist and History.</p>
+
+  <h3>Phase 4a: the wallet libraries, investigation only (stop and rethink #2)</h3>
+  <p>We found the wallet code was running on <b>two copies of the wagmi core</b>: wagmi used core 2.22.1, while AppKit's adapter had picked core 3.0.0. It worked, but that is exactly the situation that broke wallets on 21 Dec.</p>
+  <p>We simulated four options (A, B, C, D) on scratch copies. The surprise: <b>none of them lowered the warning count</b>, because wagmi 2 keeps old library copies inside itself. My first explanation was too technical; you asked me to explain again simply and then choose. You chose <b>D, "small fix only"</b>: name one core version ourselves.</p>
+
+  <h3>Phase 4b: one wagmi core · commit <code>1fc1e08</code></h3>
+  <p><b>What:</b> pinned <code>@wagmi/core</code> 2.22.1 and <code>@wagmi/connectors</code> 6.2.0, the same versions wagmi uses inside, and removed the phase 2 WalletConnect pin (no longer needed). The result matched simulation D byte for byte. 1,227 packages.</p>
+  <p><b>Result:</b> one copy of each; warnings unchanged at 82 (as predicted); build passed.</p>
+
+  <h3>Phase 5: the warnings only other companies can fix</h3>
+  <p>We checked the registry again for each one: Trails' adapter and wallet package (old WalletConnect inside), Trails' own axios 1.18 (locked by its payment partner Mesh), wagmi 2's old internal copies (cured only by wagmi 3), Next 15's postcss (cured only by Next 16), ethers 5 (cured only by ethers 6). No newer fixed versions existed. We wrote a <b>message for Mohit sir</b> listing those four leftovers and asking which to take up.</p>
+
+  <h3>Phase 6: wrap up</h3>
+  <p>Updated the R15 row on the audit page to "Done on branch", added "What we did" to the explainer, and made the short status page <code>r15-status-update.html</code> with the message inside. Then you asked me to push, and <code>fix/r15-dependencies</code> went to Bitbucket.</p>
+
+  <div class="callout ok"><p><b>How R15 got fixed, in one line each:</b> unused packages gone (−83 warnings, −6 critical); test tools updated (−5, −3 critical); axios, ethers and cross-spawn updated (−2, −4 critical, the last ones); one wallet core (no count change, but removes the 21 Dec risk).</p></div>
+</section>
+
+<!-- 6 -->
+<section id="mohit">
+  <span class="num">6</span>
+  <h2>Mohit sir's reply: before and after</h2>
+  <p><b>Before his reply:</b> R15 was done (82 warnings, 0 critical). Four bigger items were left: Trails internals, wagmi 3, Next 16 and ethers 6.</p>
+  <p><b>His reply asked for:</b></p>
+  <ol>
+    <li>wagmi 3 and AppKit 2 <b>together</b> on one branch (they depend on each other).</li>
+    <li>Next 16 on <b>its own branch</b>, so a break points at one upgrade.</li>
+    <li>Four checks first: does Trails need to move up for wagmi 3; does the AppKit 2 adapter support wagmi 3; do we keep one wagmi core; and look at our webpack config and middleware file for Next 16.</li>
+  </ol>
+  <p>Not asked: ethers 6 and contacting Trails. Those stay as they are.</p>
+  <p><b>What we found for his four checks:</b></p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Trails for wagmi 3</td><td><b>No upgrade needed.</b> He thought only Trails 0.21 supports wagmi 3, but our 0.20 already does. Catch found later: Trails' adapter holds wagmi 2 in place, so it has to be removed and put back (still 0.20) in the same install.</td></tr>
+      <tr><td>AppKit 2 adapter</td><td><b>Yes, it even requires wagmi 3.</b> AppKit 2's only big change is wagmi 3 support; its setup code stays the same.</td></tr>
+      <tr><td>One wagmi core</td><td><b>Yes</b>, confirmed by simulation (core 3.6.10, connectors 8.2.5, wagmi 3.7.12), after moving our phase 4 pins to the new versions.</td></tr>
+      <tr><td>Next 16 webpack config</td><td>We have <b>no custom webpack config</b>. But Next 16 uses Turbopack by default, and all our builds so far had used webpack.</td></tr>
+      <tr><td>Next 16 middleware</td><td>Renamed to "proxy" in Next 16. Our <code>middleware.js</code> is small (sends logged out users from /profile to /login). But the unmerged <b>session cookies branch also edits that file</b>.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><p><b>A correction we made here:</b> in the R15 message I had said wagmi 3 "would clear most remaining wallet warnings". The simulation showed it only goes from 82 to 71. AppKit 2 still carries some flagged libraries, and so does Trails. These upgrades are mostly about staying on supported versions, not about the count.</p></div>
+</section>
+
+<!-- 7 -->
+<section id="plan">
+  <span class="num">7</span>
+  <h2>Planning the upgrades</h2>
+  <p>Before any code, we read the official upgrade guides (wagmi 3, AppKit 2, Next 16), looked at our code, and simulated both upgrades. The plan is <code>upgrades-wagmi3-next16-plan.md</code>.</p>
+  <p><b>What the simulations taught us (stop and rethink #3):</b> the wagmi 3 install would not resolve at first. npm 10 refused; npm 11 refused; naming every package in one command refused. Removing the wallet packages first and then installing still refused, because the Trails adapter kept wagmi 2 alive. Removing the Trails adapter too then hit a Solana library conflict. What finally worked: <b>remove 7 wallet packages (including Trails' adapter), then install all 7 again with npm 11</b>. That exact recipe became step 1 and step 2 of W1.</p>
+  <p><b>The seven questions and your answers:</b></p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Q</th><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Q1</td><td>Where to branch from</td><td>Both from <code>fix/r15-dependencies</code></td></tr>
+      <tr><td>Q2</td><td>Which first</td><td>wagmi 3 + AppKit 2 first</td></tr>
+      <tr><td>Q3</td><td>Middleware vs the session cookies branch</td><td>Session cookies PR is already open; rename only after it merges</td></tr>
+      <tr><td>Q4</td><td>Turbopack or webpack</td><td>webpack first, Turbopack as its own later step</td></tr>
+      <tr><td>Q5</td><td>If new lint rules flag old code</td><td>Make only those new rules warnings for now</td></tr>
+      <tr><td>Q6</td><td>Node on stage and prod</td><td>20.18.0 (you had told me; I asked again by mistake)</td></tr>
+      <tr><td>Q7</td><td>npm 11 for the wagmi install</td><td>Yes, for that one step</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>The Node question (stop and rethink #4):</b> you asked how 20.18.0 can work if Next 16 needs 20.9. Version parts are whole numbers compared one at a time: 18 is bigger than 9, so 20.18 is newer. We also checked every package against 20.18.0: Next 16 is fine. Eight older packages ask for more, but uat (live today) has the same eight, and npm only warns about them. Tests and lint want 20.19, so they stay on your computer (Node 22).</p>
+</section>
+
+<!-- 8 -->
+<section id="wagmi">
+  <span class="num">8</span>
+  <h2>Branch 2: <code>fix/wagmi3-appkit2</code></h2>
+
+  <h3>W0: branch and baseline</h3>
+  <p>Branch from R15 (1fc1e08). Recorded: 82 warnings, tsc clean, 594 tests, lint 0 errors on our code. <b>Found:</b> linting the whole folder showed 250 errors, but all in build output and docs, none in our code. This mattered later for Next 16.</p>
+
+  <h3>W1: the upgrade · commit <code>4e557a1</code></h3>
+  <ol>
+    <li>Removed the 7 wallet packages, then installed with npm 11: wagmi <b>3.7.12</b>, core <b>3.6.10</b>, connectors <b>8.2.5</b>, AppKit and both adapters <b>2.0.0</b>, Trails adapter back on 0.20.0, plus the <b>Base Account</b> library (2.6.0), which AppKit 2 loads.</li>
+    <li><b>Checked every library the wallet code loads on demand</b> with a small script over 377 files. My first version of the script missed imports written across several lines; the fixed version found four libraries not installed: WalletConnect's provider, MetaMask's library, one for wagmi's "Tempo" wallet, and Vue. We traced each one: none is reachable from our app (AppKit 2 uses its own WalletConnect and only loads Safe, Coinbase and Base Account). So we didn't install them. Your build later confirmed it.</li>
+    <li><b>Surprise (stop and rethink #5):</b> the type check passed <i>before</i> any code change. wagmi 3.7.12 still accepts the old names (<code>useAccount</code>, <code>switchChainAsync</code>…) as "deprecated" aliases. We made the renames anyway, because wagmi 4 may remove them, but <b>only at the hook call</b>, for example <code>const { mutateAsync: switchChainAsync } = useSwitchChain()</code>. So every variable, call and dependency list stayed the same. 13 files, 2 to 6 lines each.</li>
+  </ol>
+  <p><b>Result:</b> one copy each of wagmi, core and connectors; tsc clean; 594 tests; lint 0 errors; <b>71 warnings</b> (65 shipped), exactly as simulated. Build passed, then your wallet checks passed.</p>
+
+  <h3>The telemetry error (stop and rethink #6)</h3>
+  <p>After W1 you saw in the terminal: <code>Error: Telemetry is not supported in non-browser environments</code>, plus a long <code>useLayoutEffect</code> warning.</p>
+  <ul>
+    <li><b>useLayoutEffect warning:</b> old, from our History filter dropdown, development only. Not from the upgrade.</li>
+    <li><b>Telemetry error:</b> from the Base wallet library trying to load Coinbase's analytics script on the server, where there is no browser.</li>
+  </ul>
+  <p>You asked <b>why it started now</b>. We compared old and new code piece by piece: the Base library's telemetry, the wagmi Base connector and AppKit's way of adding Base were all identical. The real difference was in <b>wagmi core's reconnect</b>:</p>
+  <ol>
+    <li>Our wagmi setup had no <code>ssr</code> option, so wagmi reconnects the last wallet <b>during rendering, also on the server</b>. That was already true before.</li>
+    <li>wagmi 2's reconnect <b>gave up</b> when one wallet's check failed, and kept a global "already reconnecting" switch stuck on. On the server it most likely never reached the Base wallet.</li>
+    <li>wagmi 3's reconnect <b>carries on</b> past failures, reaches Base, and Base's library starts its analytics, which fails without a browser.</li>
+  </ol>
+  <p>Instead of hiding the Base wallet, we chose the documented fix: <b><code>ssr: true</code></b>.</p>
+
+  <h3>W2b: wallet reconnect only in the browser · commit <code>352af5a</code></h3>
+  <p><b>What:</b> one line in <code>src/config/wagmi.ts</code>, <code>ssr: true</code>, with a comment. wagmi now reconnects only in the browser after the first render, and no wallet code runs on the server.</p>
+  <p><b>Trade off we checked:</b> on first load the wallet looks disconnected for a moment. We read every screen that uses the wallet (header, home, buy, listing, approvals, take control, History, Profile link wallet, old login and signup) and confirmed they all <i>wait</i> for a connected wallet instead of acting on "disconnected". Take control already handled "reconnecting".</p>
+  <p>Build passed; then you asked me to push, and the branch went to Bitbucket.</p>
+</section>
+
+<!-- 9 -->
+<section id="next">
+  <span class="num">9</span>
+  <h2>Branch 3: <code>fix/next16</code></h2>
+
+  <h3>N0: branch without switching</h3>
+  <p>Your dev server was running and the folder held the wagmi 3 packages. Switching branches would have changed files under the running server and mixed R15 code with wagmi 3 packages. So we <b>created the branch without switching</b> and read its numbers from a scratch copy. We also checked: the session cookies PR had <b>not</b> merged, so the middleware stays as it is.</p>
+
+  <h3>N1: Next 16 · commit <code>4a89527</code></h3>
+  <ol>
+    <li>Switched to the branch and ran <code>npm ci</code>, so the packages matched R15 again. Confirmed the baseline.</li>
+    <li>Installed <b>Next 16.5.3</b> and its lint config 16.5.3 (plain npm 10 this time).</li>
+    <li><code>next.config.ts</code>: removed the <code>eslint</code> setting (Next 16 dropped it and no longer lints during the build).</li>
+    <li>Scripts: <code>build</code> and <code>dev</code> with <code>--webpack</code> (Q4; dev too, so you test on the same tool as the build), and a new <code>lint</code> command.</li>
+    <li><code>eslint.config.mjs</code>: moved to Next's new lint format, kept our archive ignore and both old rule exceptions, and ignored build output and docs. That's the W0 finding paying off: <code>npm run lint</code> now checks only our code.</li>
+    <li>Next 16's newer React Hooks rules flagged <b>84 existing lines</b> in five rules. As agreed (Q5), just those five became warnings, with a comment saying to clean them up later.</li>
+    <li>Next 16 rewrote <code>tsconfig.json</code> and <code>next-env.d.ts</code> on its first run; both went into the commit. It also created <code>AGENTS.md</code> (notes for AI coding tools), which we left out.</li>
+  </ol>
+  <p><b>Result:</b> tsc clean, 594 tests, lint 0 errors, <b>79 warnings</b> (73 shipped), with <code>next</code> and <code>postcss</code> no longer flagged. Build passed.</p>
+
+  <h3>The busy terminal (stop and rethink #7)</h3>
+  <p>You asked whether all the terminal lines were okay. Yes. Next 16 now also <b>copies browser warnings into the terminal</b> with a <code>[browser]</code> tag, so there are simply more lines. Each line was harmless: a MetaMask library asking for a phone storage package (gone with wagmi 3), a maths library using its JavaScript fallback, old notices, a smooth scroll notice from Bootstrap, an old image notice on the login page. We offered two small optional fixes; you chose to skip them.</p>
+
+  <h3>N3: Turbopack · commit <code>b6614a8</code> (stop and rethink #8)</h3>
+  <ol>
+    <li>Removed <code>--webpack</code> from both scripts.</li>
+    <li>Your first "build passed" turned out to be the <b>old webpack build</b> still in the terminal: same webpack loader names and exactly the same timings (43 s, 17.0 s, 32.8 s). So we asked for a fresh build.</li>
+    <li>The real Turbopack build <b>failed</b>: "PostCSS config is undefined". The cause: <code>postcss.config.mjs</code> was <b>entirely commented out</b>, a leftover Tailwind stub from the project's first commit. We read Next's webpack code: when that file gives nothing, webpack uses Next's default CSS setup, exactly as if the file didn't exist. Turbopack is stricter and stops instead.</li>
+    <li>Fix: <b>deleted the dead file</b>. That can't change webpack's result (missing and empty take the same path), and Turbopack now uses the same defaults.</li>
+    <li>The next build passed on Turbopack, and we checked it in the terminal: Turbopack format, no errors, all 18 pages, sitemap generated. The only long lines were old Sass <code>@import</code> deprecation notices, which webpack printed too.</li>
+    <li>Noticed: <code>next-env.d.ts</code> flips each time you switch between <code>dev</code> and <code>build</code>. We restore it before commits for now.</li>
+  </ol>
+  <p>Then you asked to push, and <code>fix/next16</code> went to Bitbucket.</p>
+
+  <h3>Testing on stage (stop and rethink #9)</h3>
+  <p>My plan said "push, test on stage, then PR". You pointed out that <b>stage is deployed from uat</b>, so nothing can be tested there before a PR merges. The plan is corrected: PR, merge, then stage test, <b>one branch at a time</b>.</p>
+</section>
+
+<!-- 10 -->
+<section id="rethink">
+  <span class="num">10</span>
+  <h2>Every time we stopped and rethought</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>#</th><th>When</th><th>What happened</th><th>What we did</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>R15 phase 2</td><td>npm 10 crashed; npm 11 worked but dropped the WalletConnect provider; your build failed (ENOENT)</td><td>Traced it and pinned the provider as a named line. Learned: dev server stays off during installs</td></tr>
+      <tr><td>2</td><td>R15 phase 4a</td><td>Two wagmi cores; no option lowered the count; my explanation was too technical</td><td>Explained again simply; you chose D (small fix only)</td></tr>
+      <tr><td>3</td><td>Upgrade plan</td><td>The wagmi 3 install wouldn't resolve, five different ways</td><td>Found the working recipe: remove 7 wallet packages incl. Trails' adapter, reinstall with npm 11</td></tr>
+      <tr><td>4</td><td>Upgrade plan</td><td>I asked your Node version again; "20.18 is older than 20.9?"</td><td>Saved 20.18.0 in my notes; explained version numbers; checked every package against it</td></tr>
+      <tr><td>5</td><td>W1</td><td>The type check passed before any code change (old names still work)</td><td>Renamed anyway for wagmi 4, only at the hook call, so nothing else changed</td></tr>
+      <tr><td>6</td><td>After W1</td><td>New "Telemetry is not supported" server error; "why now?"</td><td>Compared code: wagmi 3's sturdier reconnect reaches the Base wallet on the server. Fixed with <code>ssr: true</code> (W2b)</td></tr>
+      <tr><td>7</td><td>After N1</td><td>Many more terminal lines</td><td>Read your terminal: Next 16 copies browser warnings; every line harmless</td></tr>
+      <tr><td>8</td><td>N3</td><td>The first "build passed" was the old webpack build; the real Turbopack build failed on an empty PostCSS file</td><td>Asked for a fresh build; deleted the dead file; checked the new build myself</td></tr>
+      <tr><td>9</td><td>After N3</td><td>"How do I test on stage without a PR?"</td><td>Corrected the plan: stage comes from uat, so PR → merge → stage test, one branch at a time</td></tr>
+      <tr><td>+</td><td>Along the way</td><td>My earlier claim that wagmi 3 would clear "most" wallet warnings</td><td>Corrected with real numbers: 82 → 71</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 11 -->
+<section id="numbers">
+  <span class="num">11</span>
+  <h2>All the numbers</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>After</th><th>Warnings (all)</th><th>Shipped</th><th>Critical</th><th>Packages</th></tr></thead>
+    <tbody>
+      <tr><td>Start (24 and 28 Dec)</td><td class="n">172</td><td class="n">165</td><td class="n">13</td><td class="n">2,255</td></tr>
+      <tr><td>R15 phase 1 (unused packages)</td><td class="n">89</td><td class="n">78</td><td class="n">7</td><td class="n">1,360</td></tr>
+      <tr><td>R15 phase 2 (test tools)</td><td class="n">84</td><td class="n">78</td><td class="n">4</td><td class="n">about 1,316</td></tr>
+      <tr><td>R15 phase 3 (axios, ethers, cross-spawn)</td><td class="n">82</td><td class="n">76</td><td class="n">0</td><td class="n">about 1,316</td></tr>
+      <tr><td>R15 phase 4 (one wagmi core)</td><td class="n">82</td><td class="n">76</td><td class="n">0</td><td class="n">1,227</td></tr>
+      <tr><td><b>wagmi 3 + AppKit 2 branch</b></td><td class="n"><b>71</b></td><td class="n"><b>65</b></td><td class="n">0</td><td class="n">1,322</td></tr>
+      <tr><td><b>Next 16 branch</b></td><td class="n"><b>79</b></td><td class="n"><b>73</b></td><td class="n">0</td><td class="n">1,277</td></tr>
+      <tr><td>Both merged (estimate)</td><td class="n">about 68</td><td class="n">about 62</td><td class="n">0</td><td class="n">–</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>What the remaining warnings are:</b> inside Trails' packages (only Trails can fix), inside AppKit 2's own parts (only Reown can fix), and in ethers 5 (fixed only by ethers 6, which needs code changes and wasn't asked for).</p>
+</section>
+
+<!-- 12 -->
+<section id="branches">
+  <span class="num">12</span>
+  <h2>How the three branches fit together</h2>
+<pre style="font-family:var(--font-mono);font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;margin:0">uat (82d189f)
+ └─ fix/r15-dependencies      4cdfb17 · c09813f · ef7c2b8 · db87358 · 325d99b · 1fc1e08
+     ├─ fix/wagmi3-appkit2    + 4e557a1 (wagmi 3 + AppKit 2) · 352af5a (ssr: true)
+     └─ fix/next16            + 4a89527 (Next 16) · b6614a8 (Turbopack)</pre>
+  <ul>
+    <li>Both upgrade branches <b>contain all of R15</b>, so R15 doesn't need its own PR.</li>
+    <li>They are <b>separate</b> from each other on purpose: if stage breaks, we know which upgrade did it.</li>
+    <li>Both change package.json and package-lock.json, so whichever merges second needs its lockfile updated on top of the first. Plan: wagmi 3 first, then update Next 16 on the new uat.</li>
+  </ul>
+</section>
+
+<!-- 13 -->
+<section id="left">
+  <span class="num">13</span>
+  <h2>What's left</h2>
+  <ol>
+    <li><b>PR 1:</b> <code>fix/wagmi3-appkit2</code> into uat. After it merges and stage deploys, test on stage: USDT buy, Trails buy (Base, Arbitrum, BNB, Ethereum), take control after a page refresh, Profile link wallet, login, wallet connect after a refresh.</li>
+    <li><b>Then PR 2:</b> update <code>fix/next16</code> on the new uat (lockfile), run tsc, tests, lint and your build again, open the PR, and after it merges test on stage: every main page, styles in light and dark, the logged out /profile redirect, headers, a USDT buy and a login.</li>
+    <li><b>Local checks not yet reported on the Next 16 branch:</b> dev server styles in light and dark, the /profile redirect, a wallet connect.</li>
+    <li><b>Small follow ups (none urgent):</b> rename <code>middleware.js</code> to <code>proxy.js</code> after the session cookies PR merges; decide what to do with <code>next-env.d.ts</code> flipping; delete or keep <code>AGENTS.md</code>; clean up the 84 React Hooks lint warnings; move SCSS from <code>@import</code> to <code>@use</code>; optional smooth scroll attribute; remove the now unused <code>@eslint/eslintrc</code>; update Git Credential Manager (Bitbucket warns about the old version).</li>
+    <li><b>Not asked, so not done:</b> ethers 6, contacting Trails.</li>
+  </ol>
+</section>
+
+<!-- 14 -->
+<section id="files">
+  <span class="num">14</span>
+  <h2>Where everything is written</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>File (in <code>dev-docs/code-review/</code>)</th><th>What's in it</th></tr></thead>
+    <tbody>
+      <tr><td><code>r15-dependency-audit-explained.html</code></td><td>What R15 is, the five groups, plus "What we did" (section 15)</td></tr>
+      <tr><td><code>r15-plan.md</code></td><td>The R15 plan and the eight answers</td></tr>
+      <tr><td><code>r15-progress.html</code></td><td>Every R15 phase in detail, with the vendor table and the message</td></tr>
+      <tr><td><code>r15-status-update.html</code></td><td>The short page for Mohit sir</td></tr>
+      <tr><td><code>marketplace-audit-14dec.html</code></td><td>The audit page; R15 row now "Done on branch"</td></tr>
+      <tr><td><code>upgrades-wagmi3-next16-plan.md</code></td><td>The upgrade plan: checks, simulations, seven answers, phases, risks</td></tr>
+      <tr><td><code>wagmi3-appkit2-progress.html</code></td><td>W0, W1, W2b in detail</td></tr>
+      <tr><td><code>next16-progress.html</code></td><td>N0, N1, N3 in detail</td></tr>
+      <tr><td><code>r15-and-upgrades-explained.html</code></td><td>This page</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+</div>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

@@ -198,7 +198,7 @@
   <h4>Decisions</h4>
   <ul>
     <li><code>useTrailsTracker</code> also listens to session changes (a small addition to the doc): for a user who is already logged in, the startup check doesn't change <code>authenticated</code> (true stays true), so without it the purchase list would wait for the next page change.</li>
-    <li><code>jwt-decode</code> stays in <code>package.json</code> for now: nothing imports it any more, but <code>npm uninstall</code> in this worktree would change the <code>node_modules</code> it shares with the main copy and could disturb the user's running dev server. One line for the user: <code>npm uninstall jwt-decode</code> on this branch.</li>
+    <li><code>jwt-decode</code> stays in <code>package.json</code> for now: nothing imports it any more, but <code>npm uninstall</code> in this worktree would change the <code>node_modules</code> it shares with the main copy and could disturb the user's running dev server. One line for the user: <code>npm uninstall jwt-decode</code> on this branch. <strong>Done 28 Dec (c167068, pushed): removed from package.json and the lockfile, tsc clean.</strong></li>
   </ul>
   <h4>Checks</h4>
   <ul>
@@ -315,7 +315,7 @@
   <div class="phase-head"><span class="num">8</span><h3>Final cleanup (OLD_ACCESS, OLD_REFRESH)</h3><span class="tag todo">Not started (waits for the backend's final release date)</span></div>
   <ol>
     <li>Before the backend's final release (which removes the old login and the redirect API): remove <code>OLD_ACCESS</code>, <code>OLD_REFRESH</code> and the old refresh token fallback from <code>session-cookies.ts</code> and <code>session.service.ts</code>.</li>
-    <li><code>npm uninstall jwt-decode</code> if not done earlier.</li>
+    <li><s><code>npm uninstall jwt-decode</code> if not done earlier.</s> Done 28 Dec (c167068).</li>
     <li>Update the audit page (C3 fixed, R18 checked), this page, CLAUDE.md if a rule changed, and memory.</li>
   </ol>
 </div>
@@ -327,7 +327,7 @@
   <tr><td>Backend</td><td>Stage uses the production marker name: intended? (stage and production share .endlessdomains.io)</td><td>No</td><td>No</td></tr>
   <tr><td>Backend</td><td>Production CORS same as stage</td><td>No</td><td>No</td></tr>
   <tr><td>Backend</td><td>Change password with a wrong current password is sent twice (retry after the session check): does that count as two failed attempts?</td><td>No</td><td>No</td></tr>
-  <tr><td>User</td><td><code>npm uninstall jwt-decode</code> on this branch (kept to protect the shared node_modules)</td><td>n/a</td><td>No</td></tr>
+  <tr><td>User</td><td><code>npm uninstall jwt-decode</code> on this branch (kept to protect the shared node_modules)</td><td>n/a</td><td>Done 28 Dec (c167068, pushed)</td></tr>
   <tr><td>User</td><td>Push <code>session-cookies-fix</code></td><td>n/a</td><td>Done 24 Dec (52f32ad, 7acb7a4)</td></tr>
   <tr><td>Backend</td><td>Failed refresh deletes the marker</td><td>Yes</td><td>Yes, 23 Dec</td></tr>
   <tr><td>DevOps</td><td><code>SESSION_MARKER_COOKIE</code> per environment, joint release</td><td>No</td><td>No</td></tr>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R15 status update</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; } h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; } .callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+.callout.info { background: var(--accent-soft); } .callout.info b:first-child { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.pending { color: var(--muted); font-style: italic; }
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.done { background: var(--ok-soft); color: var(--ok); }
+.status.next { background: var(--warn-soft); color: var(--warn); }
+.status.wait { background: var(--sunk); color: var(--muted); }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.phase h3 { margin: 0; }
+.phase p, .phase ul, .phase ol { margin: 0; max-width: 72ch; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+@media (max-width: 560px) { .themebtn { position: static; margin-top: 16px; } }
+main.single { max-width: 820px; margin: 0 auto; }
+header.top { max-width: 820px; }
+.callout ol { margin: 8px 0 0; padding-left: 22px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Audit item R15 · status update · 29 Dec 2026</p>
+  <h1>R15: npm packages cleaned up</h1>
+  <p class="lede">A short summary for the team lead: what was done, what changed, and what's left to decide.</p>
+  <div class="meta">
+    <span class="chip">Branch <code>fix/r15-dependencies</code> (from uat)</span>
+    <span class="chip ok">6 commits, build and 594 tests pass</span>
+    <span class="chip ok">Pushed 29 Dec, PR into uat next</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<main class="single">
+
+<section id="message">
+  <span class="num">1</span>
+  <h2>The message</h2>
+  <div class="callout info">
+<p>Hi sir,</p>
+<p>A quick update on R15, the npm package audit from the 14 Dec review. It's done on the branch <code>fix/r15-dependencies</code> (6 commits, pushed, PR into uat next).</p>
+<p><b>What changed:</b> I removed 5 packages we don't use and updated the test tools, axios, ethers (5.8.0) and the wallet core. Warnings went from 172 to 82, critical ones from 13 to 0, and the project now installs 1,227 packages instead of 2,255. The build passes and all 594 tests pass.</p>
+<p><b>What's left</b> (82, none critical) can't be fixed with a small update:</p>
+<ol>
+  <li><b>Trails:</b> their wallet adapter bundles an old WalletConnect and an old axios. Their newest version (0.22) doesn't fix it either, so only Trails can. Should we ask them?</li>
+  <li><b>wagmi 2</b> keeps old copies of WalletConnect, AppKit and viem inside it. The fix is moving to wagmi 3 and AppKit 2, which is its own project.</li>
+  <li><b>Next.js 15:</b> the flagged postcss is fixed only in Next 16.</li>
+  <li><b>ethers 5:</b> fixed only in ethers 6, which needs code changes.</li>
+</ol>
+<p><b>Next from my side:</b> wallet checks on localhost, then a PR into uat and the stage tests (USDT buy, Trails buy, take control).</p>
+<p>Could you tell me which of these four you'd like us to pick up, and when?</p>
+
+  </div>
+</section>
+
+<section id="difference">
+  <span class="num">2</span>
+  <h2>The difference</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Measure</th><th>Before (28 Dec)</th><th>After (29 Dec)</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>Packages installed</td><td class="n">2,255</td><td class="n">1,227</td><td class="n">−1,028 (46% fewer)</td></tr>
+      <tr><td>All warnings</td><td class="n">172</td><td class="n">82</td><td class="n">−90 (52% fewer)</td></tr>
+      <tr><td>Warnings in what we ship</td><td class="n">165</td><td class="n">76</td><td class="n">−89</td></tr>
+      <tr><td>Critical</td><td class="n">13</td><td class="n">0</td><td class="n">all gone</td></tr>
+      <tr><td>High</td><td class="n">85</td><td class="n">44</td><td class="n">−41</td></tr>
+      <tr><td>Copies of the wallet core (wagmi)</td><td class="n">2</td><td class="n">1</td><td>The split that broke wallets on 21 Dec can't come back</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="work">
+  <span class="num">3</span>
+  <h2>What was done</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Step</th><th>Change</th><th>Commit</th><th>Warnings after</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Removed 5 unused packages: <code>web3</code>, <code>@walletconnect/web3-provider</code>, <code>@web3modal/wagmi</code>, <code>next-pwa</code>, <code>verbose</code></td><td><code>4cdfb17</code></td><td class="n">89</td></tr>
+      <tr><td>2</td><td>Test tools: vitest 4.1.12 with vite 7.3.8 (one test file's typing updated)</td><td><code>c09813f</code></td><td class="n">84</td></tr>
+      <tr><td>3</td><td>axios 1.23, ethers and its providers 5.8.0, cross-spawn 7.1.2</td><td><code>ef7c2b8</code>, <code>db87358</code>, <code>325d99b</code></td><td class="n">82, 0 critical</td></tr>
+      <tr><td>4</td><td>One wagmi core: pinned <code>@wagmi/core</code> 2.22.1 and <code>@wagmi/connectors</code> 6.2.0</td><td><code>1fc1e08</code></td><td class="n">82</td></tr>
+      <tr><td>5</td><td>Re-checked the vendor packages today: no fixed version to install yet</td><td>none (check only)</td><td class="n">82</td></tr>
+    </tbody>
+  </table></div>
+  <p>Tested so far: build, type check, 594 of 594 tests, wallet connect and login, list and delist, History page.</p>
+</section>
+
+<section id="left">
+  <span class="num">4</span>
+  <h2>What's left, and what fixes it</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Where</th><th>Why we can't fix it now</th><th>What fixes it</th></tr></thead>
+    <tbody>
+      <tr><td>Trails (0xtrails 0.20, newest 0.22)</td><td>Old WalletConnect and axios bundled inside; 0.22 has the same</td><td>A new Trails release</td></tr>
+      <tr><td>wagmi 2</td><td>Keeps old WalletConnect, AppKit and viem copies inside</td><td>wagmi 3 + AppKit 2 upgrade</td></tr>
+      <tr><td>Next.js 15</td><td>Ships the flagged postcss</td><td>Next 16 upgrade</td></tr>
+      <tr><td>ethers 5.8.0</td><td>Last ethers 5; the flags are in its own parts</td><td>ethers 6, with code changes</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="next">
+  <span class="num">5</span>
+  <h2>Next steps</h2>
+  <ol>
+    <li>Wallet checks on localhost: MetaMask, Phantom, WalletConnect QR, network switch.</li>
+    <li>Push the branch and open a PR into uat.</li>
+    <li>Stage tests after deploy: USDT buy, Trails buy, take control.</li>
+    <li>Team lead decides on the four leftover items above.</li>
+  </ol>
+</section>
+
+</main>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>

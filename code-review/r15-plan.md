@@ -121,14 +121,14 @@ Rollback: one commit, so `git revert` brings the old set back; `npm ci` afterwar
 
 | # | Question | Recommendation | Answer |
 |---|---|---|---|
-| Q1 | Branch `fix/r15-dependencies` from uat, in your main copy? | Yes | |
-| Q2 | Who runs the installs: Claude in your main copy after you stop the dev server, or you? | Claude, after you stop the dev server | |
-| Q3 | Remove `next-pwa`? It's installed but never turned on, so the site isn't an installable app today and won't be after. | Yes, remove; an installable app would be its own feature later | |
-| Q4 | Stay on AppKit 1.x (1.8.24) and leave AppKit 2.0 for later? | Yes | |
-| Q5 | Include Trails 0.22.0 / adapter 0.21.0 in phase 4, if 4a shows they fit? | Decide after 4a; include only if their checkout API is unchanged | |
-| Q6 | The habit: monthly manual check plus an `audit:prod` script, and a note asking DevOps for a pipeline step? | Yes, both | |
-| Q7 | `env-cmd` 11 (major, build tool only, `cross-spawn` finding): update now or leave? | Leave until after phase 3's re-audit | |
-| Q8 | Only if needed: `vitest` 4 (major, dev only) when no 3.x clears the test tool findings? | Ask when it comes up | |
+| Q1 | Branch `fix/r15-dependencies` from uat, in your main copy? | Yes | Yes (28 Dec): branch created from origin/uat 82d189f, upstream unset |
+| Q2 | Who runs the installs: Claude in your main copy after you stop the dev server, or you? | Claude, after you stop the dev server | Claude, after the user stops the dev server (28 Dec) |
+| Q3 | Remove `next-pwa`? It's installed but never turned on, so the site isn't an installable app today and won't be after. | Yes, remove; an installable app would be its own feature later | Yes, remove (28 Dec) |
+| Q4 | Stay on AppKit 1.x (1.8.24) and leave AppKit 2.0 for later? | Yes | Stay on 1.x (28 Dec) |
+| Q5 | Include Trails 0.22.0 / adapter 0.21.0 in phase 4, if 4a shows they fit? | Decide after 4a; include only if their checkout API is unchanged | No (29 Dec): user chose option D (align the wagmi core only); Trails stays 0.20.0 |
+| Q6 | The habit: monthly manual check plus an `audit:prod` script, and a note asking DevOps for a pipeline step? | Yes, both | Neither for now (28 Dec): no audit:prod script, no DevOps note; phase 5 shrinks to the vendor re-check |
+| Q7 | `env-cmd` 11 (major, build tool only, `cross-spawn` finding): update now or leave? | Leave until after phase 3's re-audit | Leave on 10 (28 Dec): cross-spawn 7.1.2 fits env-cmd 10 and eslint 9 ranges, fixed with npm update |
+| Q8 | Only if needed: `vitest` 4 (major, dev only) when no 3.x clears the test tool findings? | Ask when it comes up | Yes, vitest 4.1.12 (28 Dec): no 3.x clears tinypool or @vitest/mocker |
 
 ---
 

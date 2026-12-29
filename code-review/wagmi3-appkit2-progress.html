@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wagmi 3 + AppKit 2: progress</title>
+<script>
+  try { var saved = localStorage.getItem('dmplan-theme'); if (saved) document.documentElement.setAttribute('data-theme', saved); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f6f9; --surface: #ffffff; --sunk: #eeedf4; --fg: #1b1a24; --muted: #5c5a6b; --line: #dddbe7;
+  --accent: #6a3fd6; --accent-soft: #ece6fb; --warn: #9a5b00; --warn-soft: #fff3df; --ok: #1d7a4c; --ok-soft: #e3f4ea;
+  --bad: #b3261e; --bad-soft: #fdeceb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+    --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+    --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0e14; --surface: #18171f; --sunk: #211f2a; --fg: #ecebf2; --muted: #a3a1b3; --line: #2e2c3a;
+  --accent: #ac90ff; --accent-soft: #2a2240; --warn: #f0b45a; --warn-soft: #332611; --ok: #6fd39d; --ok-soft: #142a1e;
+  --bad: #ff8a80; --bad-soft: #351817; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+header.top { max-width: 1160px; margin: 0 auto 40px; padding-block: 48px 32px; border-bottom: 1px solid var(--line); position: relative; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 5vw, 44px); margin-top: 8px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 70ch; margin: 14px 0 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.chip { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--sunk); color: var(--muted); }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+nav.toc { position: sticky; top: 24px; align-self: start; font-size: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { background: var(--sunk); color: var(--fg); outline: none; }
+nav.toc .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); padding: 10px 10px 6px; }
+main { min-width: 0; display: flex; flex-direction: column; gap: 56px; }
+section { scroll-margin-top: 24px; display: flex; flex-direction: column; gap: 16px; }
+section > p, section > ul, section > ol { max-width: 72ch; margin: 0; }
+li + li { margin-top: 6px; }
+h2 { font-size: 28px; } h3 { font-size: 19px; margin-top: 8px; }
+.num { font-family: var(--font-mono); font-size: 13px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 4px; }
+.callout { border-radius: 10px; padding: 14px 18px; max-width: 72ch; }
+.callout p { margin: 0; } .callout p + p { margin-top: 8px; }
+.callout.ok { background: var(--ok-soft); } .callout.ok b:first-child { color: var(--ok); }
+.callout.warn { background: var(--warn-soft); } .callout.warn b:first-child { color: var(--warn); }
+.callout.info { background: var(--accent-soft); } .callout.info b:first-child { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: .86em; background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+th { background: var(--sunk); font-weight: 600; font-size: 13px; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--font-mono); text-align: right; white-space: nowrap; }
+.pending { color: var(--muted); font-style: italic; }
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.status.done { background: var(--ok-soft); color: var(--ok); }
+.status.next { background: var(--warn-soft); color: var(--warn); }
+.status.wait { background: var(--sunk); color: var(--muted); }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.phase h3 { margin: 0; }
+.phase p, .phase ul, .phase ol { margin: 0; max-width: 72ch; }
+.themebtn { position: absolute; right: 0; top: 48px; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+@media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; } }
+@media (max-width: 560px) { .themebtn { position: static; margin-top: 16px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <p class="eyebrow">Upgrade track W · wagmi 3 + AppKit 2</p>
+  <h1>wagmi 3 + AppKit 2: progress</h1>
+  <p class="lede">The wallet libraries upgrade asked for by the team lead on 29 Dec, one phase at a time. The plan, with every check and answer, is <code>upgrades-wagmi3-next16-plan.md</code> (track W). Next 16 has its own branch and page.</p>
+  <div class="meta">
+    <span class="chip">Branch <code>fix/wagmi3-appkit2</code> from <code>fix/r15-dependencies</code> 1fc1e08</span>
+    <span class="chip ok">W0 done 29 Dec 2026</span>
+    <span class="chip ok">W1 committed 4e557a1, build passed (29 Dec)</span>
+    <span class="chip ok">W2 wallet checks passed (29 Dec)</span>
+    <span class="chip ok">W2b committed 352af5a, build passed (29 Dec)</span>
+    <span class="chip">Next: W3 (push, stage checks, PR)</span>
+    <span class="chip ok">Pushed to origin 29 Dec, no PR yet</span>
+  </div>
+  <button class="themebtn" type="button" id="themebtn">Switch theme</button>
+</header>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="label">Contents</div>
+  <ol>
+    <li><a href="#numbers">Numbers</a></li>
+    <li><a href="#phases">Phase status</a></li>
+    <li><a href="#baseline">Baseline detail</a></li>
+    <li><a href="#decisions">Decisions</a></li>
+    <li><a href="#log">Phase log</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="numbers">
+  <span class="num">Top</span>
+  <h2>Numbers</h2>
+  <p>Every phase adds a row. "Shipped" is <code>npm audit --omit=dev</code>. W1 matches the simulation exactly (1,320 predicted packages plus the Base Account library).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>After</th><th>Scope</th><th>Critical</th><th>High</th><th>Moderate</th><th>Low</th><th>Total</th><th>Packages</th></tr></thead>
+    <tbody>
+      <tr><td rowspan="2"><b>W0 baseline, 29 Dec</b></td><td>All</td><td class="n">0</td><td class="n">44</td><td class="n">24</td><td class="n">14</td><td class="n">82</td><td class="n" rowspan="2">1,227</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">40</td><td class="n">22</td><td class="n">14</td><td class="n">76</td></tr>
+      <tr><td rowspan="2"><b>W1, 29 Dec</b></td><td>All</td><td class="n">0</td><td class="n">40</td><td class="n">17</td><td class="n">14</td><td class="n">71</td><td class="n" rowspan="2">1,322</td></tr>
+      <tr><td>Shipped</td><td class="n">0</td><td class="n">36</td><td class="n">15</td><td class="n">14</td><td class="n">65</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="phases">
+  <span class="num">Status</span>
+  <h2>Phase status</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>W0</td><td>Branch, baseline, this page</td><td><span class="status done">Done 29 Dec</span></td></tr>
+      <tr><td>W1</td><td>Two step install (npm 11 for step 2), Base Account library, connector import check, code changes (<code>useConnection</code>, <code>mutate</code> / <code>mutateAsync</code>)</td><td><span class="status done">Done 29 Dec, 4e557a1</span></td></tr>
+      <tr><td>W2</td><td>Local wallet checks by the user, then commit W1</td><td><span class="status done">Passed 29 Dec (user)</span></td></tr>
+      <tr><td>W2b</td><td><code>ssr: true</code> on the wagmi adapter: wallet reconnect only in the browser (stops the server side Base telemetry rejection). Own commit after W2. Added 29 Dec.</td><td><span class="status done">Done 29 Dec, 352af5a</span></td></tr>
+      <tr><td>W3</td><td>PR into uat (contains R15), merge, then stage checks (stage deploys from uat; order corrected 29 Dec)</td><td><span class="status next">Pushed 29 Dec; stage checks and PR next</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="baseline">
+  <span class="num">Baseline</span>
+  <h2>Baseline detail (29 Dec)</h2>
+  <p>Wallet packages in the lockfile, one line per distinct version (npm lists the same copy several times when many packages share it).</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Package</th><th>Version(s)</th><th>Where</th><th>After W1 (simulation)</th></tr></thead>
+    <tbody>
+      <tr><td><code>wagmi</code></td><td>2.19.5</td><td>ours, one copy</td><td>3.7.12, one copy</td></tr>
+      <tr><td><code>@wagmi/core</code></td><td>2.22.1</td><td>ours (pinned in R15 phase 4), one copy</td><td>3.6.10, one copy</td></tr>
+      <tr><td><code>@wagmi/connectors</code></td><td>6.2.0</td><td>ours (pinned), one copy</td><td>8.2.5, one copy</td></tr>
+      <tr><td><code>@reown/appkit</code></td><td>1.8.14 · 1.8.19 · 1.7.8</td><td>ours · inside Trails' wallet · inside wagmi 2's WalletConnect provider</td><td>2.0.0 (ours) · 1.8.19 (Trails)</td></tr>
+      <tr><td><code>@reown/appkit-adapter-wagmi</code>, <code>-adapter-solana</code></td><td>1.8.14</td><td>ours</td><td>2.0.0</td></tr>
+      <tr><td><code>@0xtrails/adapter-wagmi</code></td><td>0.20.0</td><td>ours</td><td>0.20.0 (removed and added back in W1)</td></tr>
+      <tr><td><code>viem</code></td><td>2.57.16 · 2.23.2</td><td>ours · inside wagmi 2's WalletConnect provider</td><td>2.57.16 only</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td><code>npx tsc --noEmit</code></td><td>Clean</td></tr>
+      <tr><td><code>npx vitest run</code></td><td>46 files, 594 of 594 tests</td></tr>
+      <tr><td><code>npx eslint src pages middleware.js next.config.ts</code> (our source)</td><td>0 errors, 169 warnings</td></tr>
+      <tr><td><code>npx eslint .</code> (whole folder)</td><td>250 errors, 4,891 warnings, all errors in <code>.next</code> (240), <code>dev-docs</code> (8), <code>public</code> (1), <code>next-env.d.ts</code> (1): build output and non source files, none in our code</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="decisions">
+  <span class="num">Decisions</span>
+  <h2>Decisions (29 Dec, from the plan)</h2>
+  <ol>
+    <li>Branch from <code>fix/r15-dependencies</code> (Q1). wagmi 3 + AppKit 2 before Next 16 (Q2).</li>
+    <li>Trails stays on 0.20.0; its adapter already accepts wagmi 3. It is removed and added back in the same install so npm can swap wagmi.</li>
+    <li><code>npx -y npm@11</code> for W1 step 2 only (Q7); everything else on the installed npm 10.</li>
+    <li>Servers run Node 20.18.0 (Q6); nothing in this track needs more.</li>
+  </ol>
+</section>
+
+<section id="log">
+  <span class="num">Log</span>
+  <h2>Phase log</h2>
+
+  <div class="phase" id="phase-w0">
+    <h3>W0: branch, baseline, this page <span class="status done">Done 29 Dec 2026</span></h3>
+    <p><b>Built.</b> Branch <code>fix/wagmi3-appkit2</code> created from <code>fix/r15-dependencies</code> at 1fc1e08, upstream unset. Baseline recorded (above). This page created. No installs, no code changes, no commit.</p>
+    <p><b>Found.</b> A plain <code>eslint .</code> fails on build output and docs (250 errors, none in source). This matters for Next 16 (N1), where the build stops linting and the plan adds a <code>lint</code> script: it must lint only source (or ignore <code>.next</code>, <code>dev-docs</code>, <code>public</code>, <code>next-env.d.ts</code>). Added to the plan. For this track, lint checks use the source only command above.</p>
+    <p><b>In plain words.</b> A fresh branch for the wallet upgrade, and a written record of how things look before we touch anything, so every later step can be compared against it.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Working tree clean before branching</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Clean</td></tr>
+        <tr><td><code>npm audit</code> all and shipped</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>82 / 76, 0 critical</td></tr>
+        <tr><td>Wallet package copies (<code>npm ls</code>)</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Table above</td></tr>
+        <tr><td>tsc, vitest, eslint (source)</td><td>Automated</td><td>Claude</td><td>Main copy</td><td>Clean, 594/594, 0 errors</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Gaps.</b> None for W0; nothing was changed.</p>
+  </div>
+
+  <div class="phase" id="phase-w1">
+    <h3>W1: install and code changes <span class="status done">Done 29 Dec 2026, committed 4e557a1</span></h3>
+    <p><b>Built.</b> Dev server stopped by the user (port 3002 confirmed free), branch <code>fix/wagmi3-appkit2</code>, clean tree.</p>
+    <ol>
+      <li><code>npm uninstall wagmi @wagmi/core @wagmi/connectors @reown/appkit @reown/appkit-adapter-wagmi @reown/appkit-adapter-solana @0xtrails/adapter-wagmi</code> (npm 10.9.3).</li>
+      <li><code>npx -y npm@11 install --save-exact wagmi@3.7.12 @wagmi/core@3.6.10 @wagmi/connectors@8.2.5 @reown/appkit@2.0.0 @reown/appkit-adapter-wagmi@2.0.0 @reown/appkit-adapter-solana@2.0.0 @0xtrails/adapter-wagmi@0.20.0 @base-org/account@^2.5.1</code>. Resolved first time, as in the simulation. npm saved <code>@base-org/account</code> as <code>2.6.0</code>. <code>package.json</code>: AppKit packages from <code>^1.6.5</code> to exact <code>2.0.0</code>, <code>wagmi</code> from <code>^2.5.7</code> to exact <code>3.7.12</code>, core and connectors pins moved to 3.6.10 and 8.2.5, <code>@base-org/account</code> new. 1,227 → 1,322 packages.</li>
+      <li>On demand imports checked with a script that walks every file of <code>@wagmi/connectors</code>, <code>@wagmi/core</code>, <code>wagmi</code>, the AppKit packages and the Trails adapter (377 files, 433 imports). Four libraries are not installed: <code>@walletconnect/ethereum-provider</code> and <code>@metamask/connect-evm</code> (only in wagmi's own WalletConnect and MetaMask connector files), <code>accounts</code> (only in wagmi core's separate <code>tempo</code> entry) and <code>vue</code> (only AppKit's Vue entries). Nothing we bundle reaches those files: AppKit 2's adapter loads only <code>@wagmi/connectors/safe</code>, <code>/coinbaseWallet</code> and <code>/baseAccount</code> (all installed) and has its own WalletConnect connector; no package outside wagmi imports the connectors index, <code>wagmi/connectors</code>, the WalletConnect or MetaMask connector, or <code>tempo</code>. <b>So none were added.</b> If the build ever names one, add only that one.</li>
+      <li>Code: wagmi 3.7.12 turned out to keep the old names as deprecated aliases (<code>useAccount</code> is exported as <code>useConnection</code>; <code>switchChainAsync</code>, <code>signMessageAsync</code>, <code>signMessage</code>, <code>disconnect</code> are the same functions as <code>mutateAsync</code> / <code>mutate</code>), so tsc passed even before any change. The renames were made anyway as planned, because wagmi 4 can drop the aliases. Renamed only at the hook call (for example <code>const { mutateAsync: switchChainAsync } = useSwitchChain()</code>), so every variable name, call and dependency array stays the same. 13 files: <code>pages/index.tsx</code>, <code>header/index.tsx</code>, <code>useBuyFlowActions.ts</code>, <code>useHistoryActivities.ts</code>, <code>useClaimControl.ts</code>, <code>useClaimControlBatch.ts</code>, <code>useListingFlowActions.ts</code>, <code>useNftApprovals.ts</code>, <code>useLinkWallet.ts</code>, <code>wallet.service.ts</code> (a type), and in place edits in <code>src/component/wallet-connect</code>, <code>wallet-signup</code>, <code>domain-self-item</code> (an unused import). No change to <code>src/config/wagmi.ts</code>, <code>src/config/appKit.ts</code> or <code>pages/_app.tsx</code>. <code>src/_archive</code> left alone (excluded from tsc and the build).</li>
+    </ol>
+    <p><b>Checks (automated, Claude).</b></p>
+    <ol>
+      <li><code>npm ls</code>: <b>one</b> <code>wagmi</code> 3.7.12, <b>one</b> <code>@wagmi/core</code> 3.6.10, <b>one</b> <code>@wagmi/connectors</code> 8.2.5; no missing or invalid dependency.</li>
+      <li><code>npx tsc --noEmit</code> clean. <code>npx vitest run</code> 46 files, 594 of 594. <code>npx eslint src pages middleware.js next.config.ts</code> 0 errors, 169 warnings (same as W0); no deprecation hits.</li>
+      <li><code>npm audit</code>: <b>71 / 65</b>, 0 critical, exactly the simulation's numbers.</li>
+      <li>npm 11 skipped install scripts (as in R15 phase 2): <code>utf-8-validate</code> has prebuilt files and a JS fallback, <code>bigint-buffer</code> falls back to plain JS, <code>unrs-resolver</code> uses its prebuilt binding (lint ran fine), <code>@reown/appkit</code>'s script is only a version notice.</li>
+    </ol>
+    <p><b>In plain words.</b> The wallet libraries are now on wagmi 3 and AppKit 2, still with exactly one copy of the wallet core. Our code needed only name changes, and even the old names would still have worked. The warning count went from 82 to 71. What's left is your build and trying the wallet features.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>W2 check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run build</code></td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Connect and disconnect MetaMask</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>WalletConnect by QR with a phone wallet</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Coinbase Wallet (if available)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Optional</td></tr>
+        <tr><td>Login with wallet (sign message)</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Phantom (Solana) on Profile, link wallet</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Switch across Ethereum, Arbitrum, Polygon, BNB, Base</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>List and delist one name (approval + switch chain)</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>History loads; header shows the address</td><td>Manual</td><td>User</td><td>Dev server</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>USDT buy, Trails buy, take control</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">W3, after push</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commit.</b> 4e557a1 "W1: wagmi 3.7.12 and AppKit 2.0.0 (one wagmi core 3.6.10)" on <code>fix/wagmi3-appkit2</code>: <code>package.json</code>, <code>package-lock.json</code> and the 13 files. No co-author line. Not pushed.</p>
+    <p><b>Rollback.</b> One commit: <code>git revert 4e557a1</code>, then <code>npm ci</code>.</p>
+    <p><b>Gaps.</b> The build passed, which confirms the four uninstalled libraries are never reached. The wallet checks above were reported as passed by the user after the commit (29 Dec). Coinbase Wallet (optional) was not reported. Stage checks remain for W3.</p>
+  </div>
+
+  <div class="phase" id="phase-w2b">
+    <h3>W2b: wallet reconnect only in the browser (<code>ssr: true</code>) <span class="status done">Done 29 Dec 2026, committed 352af5a</span></h3>
+    <p><b>Why.</b> After W1 the dev server terminal showed <code>Error: Telemetry is not supported in non-browser environments</code> as an unhandledRejection. Our wagmi adapter had no <code>ssr</code>, so wagmi ran reconnect during render, on the server too (already so on wagmi 2). wagmi core 3's reconnect no longer stops when a wallet check fails and resets its guard per config, so on the server it now reaches the Base wallet, whose SDK starts Coinbase telemetry and that rejects without a browser. Certain from the code diff (core 2.22.1 vs 3.6.10 <code>reconnect.js</code>); very likely the cause. Details in plan W2b.</p>
+    <p><b>Built.</b> <code>src/config/wagmi.ts</code>: <code>ssr: true</code> on <code>WagmiAdapter</code>, with a comment. Nothing else (9 lines added, 1 changed).</p>
+    <p><b>Code review of the trade off (Claude).</b> With <code>ssr: true</code> the first browser render also starts as "disconnected", then wagmi reconnects in an effect. Every screen that reads the wallet was checked for an automatic action on "no wallet":</p>
+    <ol>
+      <li>Header, home page, buy flow, listing flow, approvals, take control batch, Profile link wallet, old login and signup components: effects only act once a wallet is connected (<code>if (!address) return</code>, <code>if (isConnected ...)</code>) and run again when it arrives. Safe.</li>
+      <li>History: the "not connected" branch is inside a click handler (opens the wallet modal), not on mount. Safe.</li>
+      <li>Take control (<code>useClaimControl</code>): already treats <code>reconnecting</code> as "checking", and every async check is dropped when the wallet status changes (<code>stale()</code>). Worst case: the panel stays hidden for a moment on first load.</li>
+    </ol>
+    <p><b>Checks (automated, Claude).</b> <code>npx tsc --noEmit</code> clean; <code>npx vitest run</code> 594 of 594; source lint 0 errors, 169 warnings (unchanged). Audit unchanged (no package change).</p>
+    <p><b>In plain words.</b> The site now reconnects your wallet only in your browser, never on the server. That removes the telemetry error in the server logs. On first load the wallet may look disconnected for a split second before it reconnects.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Check</th><th>Kind</th><th>Who</th><th>Where</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run build</code></td><td>Manual</td><td>User</td><td>Main copy</td><td>Pass (user, 29 Dec)</td></tr>
+        <tr><td>Dev server terminal: no telemetry rejection on page loads (home, History, Profile, My Domains)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Connected, then refresh: header shows the address, still logged in</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Refresh on My Domains, then list and delist (approval and switch chain)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Refresh on a listing, open buy (balance and allowance load)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Refresh on Profile, link wallet (EVM and Phantom)</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Refresh on History with the wallet connected</td><td>Manual</td><td>User</td><td>Dev server</td><td class="pending">Pending</td></tr>
+        <tr><td>Take control panel after refresh</td><td>Manual</td><td>User</td><td>Stage</td><td class="pending">W3</td></tr>
+      </tbody>
+    </table></div>
+    <p><b>Commit.</b> 352af5a "W2b: wallet reconnect only in the browser (ssr: true on the wagmi adapter)", <code>src/config/wagmi.ts</code> only. No co-author line. Not pushed.</p>
+    <p><b>Rollback.</b> <code>git revert 352af5a</code>.</p>
+    <p><b>Gaps.</b> The user reported the build as passed; the refresh checks and the terminal check above were not reported separately before the commit. Worth a look during W3.</p>
+  </div>
+
+</section>
+
+</main>
+</div>
+<script>
+  document.getElementById('themebtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var current = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var next = current === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dmplan-theme', next); } catch (e) {}
+  });
+</script>
+</body>
+</html>
